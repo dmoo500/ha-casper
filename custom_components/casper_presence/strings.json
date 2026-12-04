@@ -1,0 +1,64 @@
+{
+  "config_panel": {
+    "days": {"monday": "Mon", "tuesday": "Tue", "wednesday": "Wed", "thursday": "Thu", "friday": "Fri", "saturday": "Sat", "sunday": "Sun"},
+    "retry": "Retry", "loading": "Loading CASPER…", "menu": "Open menu",
+    "enable": "Turn simulation on", "disable": "Turn simulation off",
+    "last_error": "Last execution error: {error}",
+    "unsaved": "Unsaved changes.", "save": "Save changes", "discard": "Discard and reload",
+    "control_on": "Master control: on", "control_off": "Master control: off",
+    "schedule_on": "Scheduled activation is on.", "schedule_off": "Scheduled activation is off; the master switch can still be controlled manually.",
+    "schedule_enable": "Enable schedule", "schedule_disable": "Disable schedule",
+    "control_help": "Devices are controlled only while CASPER is on. Turning CASPER off does not change devices. Activation periods only control CASPER itself. Boundaries missed while Home Assistant is stopped are not replayed.",
+    "inactive": "(inactive)", "edit": "Edit", "delete": "Delete",
+    "add_window": "Add activation period", "edit_window": "Edit activation period",
+    "timezone": "Home Assistant time zone: {zone}", "start": "Start", "end": "End",
+    "active": "Active", "apply": "Apply", "cancel": "Cancel",
+    "device_schedule": "Device weekly schedule", "device": "Device", "select_device": "Select a device",
+    "add_entry": "Add entry", "history_days": "History (days)", "learn": "Analyse history",
+    "calendar_help": "Drag entries or resize their bottom edge. With a keyboard, open an entry and use the fields or buttons. Each displayed entry is an example of a weekly recurrence.",
+    "time": "Time", "week_label": "{day}, week {week}", "add_day": "Add day", "add_week": "Add week",
+    "event_label": "{day} {time}, {duration} minutes; edit",
+    "resize_label": "Change duration of {day} {time}; alternatively edit the entry",
+    "choose_device": "Choose a device.", "entry": "Entry: {name}", "weekday": "Day of week",
+    "duration": "Duration (minutes)", "earlier": "Start five minutes earlier", "later": "Start five minutes later",
+    "shorter": "Duration five minutes shorter", "longer": "Duration five minutes longer",
+    "start_minus": "Start −5", "start_plus": "Start +5", "duration_minus": "Duration −5", "duration_plus": "Duration +5",
+    "jitter": "Random variation ± minutes", "jitter_label": "Random variation {minutes} minutes",
+    "probability": "Probability %", "actions": "Actions", "on_start": "At start",
+    "power_on": "Turn on / open device", "play_media": "Play media", "run_script": "Run Home Assistant script",
+    "media_id": "Media ID", "media_type": "Media type", "script": "Script", "select": "Please select",
+    "on_end": "At end", "power_off": "Turn off / close device", "stop_media": "Stop playback", "no_action": "No action",
+    "jitter_help": "Random variation shifts the start and end together. For script actions, the script controls the device.",
+    "history_title": "History suggestions ({days} usable days)",
+    "history_help": "Please review: probability reflects observed frequency. History can include earlier simulations and automations.",
+    "history_count": "{probability}%, {observed}/{total} days", "apply_selected": "Apply selected",
+    "no_history": "No complete matching intervals found.", "close": "Close",
+    "preview": "Next seven days", "saved_preview": "The preview shows the last saved plan.",
+    "selected": "selected", "skipped": "skipped this time", "no_preview": "No scheduled entries.",
+    "not_connected": "Home Assistant is not connected",
+    "invalid_entry": "Enter valid times, duration and randomisation values.",
+    "invalid_media": "Enter a media ID and media type.", "invalid_script": "Select a script.",
+    "invalid_window": "Enter a valid start and a later end.",
+    "error_invalid_plan": "Unable to save the plan", "error_not_ready": "CASPER is not ready", "error_history": "Unable to analyse history"
+  },
+  "entity": {
+    "switch": {"schedule": {"name": "Schedule"}},
+    "calendar": {"activation_periods": {"name": "Activation periods"}},
+    "sensor": {
+      "next_activation": {"name": "Next activation"},
+      "next_deactivation": {"name": "Next deactivation"},
+      "next_device_action": {"name": "Next planned device action"}
+    }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "CASPER",
+        "description": "Set up CASPER. The simulation starts disabled."
+      }
+    },
+    "abort": {
+      "already_configured": "CASPER is already configured."
+    }
+  }
+}

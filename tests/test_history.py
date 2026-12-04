@@ -1,0 +1,60 @@
+"""Verify Recorder state conversion without using a real installation."""
+
+from datetime import datetime
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
+
+from custom_components.casper_presence.history import learn_from_states
+
+ZONE = ZoneInfo("Europe/Zurich")
+
+
+def sample(year, month, day, hour, minute, value):
+    return SimpleNamespace(
+        last_updated=datetime(year, month, day, hour, minute, tzinfo=ZONE),
+        state=value,
+    )
+
+
+def test_frequency_uses_complete_days_and_ignores_unknown_data():
+    states = [
+        sample(2026, 11, 30, 0, 0, "off"),
+        sample(2026, 11, 30, 5, 30, "on"),
+        sample(2026, 11, 30, 7, 30, "off"),
+        sample(2026, 12, 7, 5, 40, "on"),
+        sample(2026, 12, 7, 7, 10, "off"),
+        sample(2026, 12, 14, 12, 0, "unavailable"),
+        sample(2026, 12, 15, 0, 0, "off"),
+    ]
+    result = learn_from_states(
+        "light.test",
+        states,
+        datetime(2026, 11, 30).date(),
+        datetime(2026, 12, 21).date(),
+        ZONE,
+    )
+    (candidate,) = [item for item in result["proposals"] if item["day"] == 0]
+    assert candidate["start"] == 335
+    assert candidate["duration"] == 105
+    assert candidate["probability"] == 100
+    assert (candidate["observed_days"], candidate["total_days"]) == (2, 2)
+
+
+def test_cross_midnight_interval_and_unfinished_event():
+    states = [
+        sample(2026, 11, 30, 0, 0, "off"),
+        sample(2026, 11, 30, 23, 30, "on"),
+        sample(2026, 12, 1, 0, 30, "off"),
+        sample(2026, 12, 7, 23, 30, "on"),
+    ]
+    result = learn_from_states(
+        "light.test",
+        states,
+        datetime(2026, 11, 30).date(),
+        datetime(2026, 12, 8).date(),
+        ZONE,
+    )
+    (candidate,) = [item for item in result["proposals"] if item["day"] == 0]
+    assert candidate["start"] == 1410
+    assert candidate["duration"] == 60
+    assert candidate["total_days"] == 1

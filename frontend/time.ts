@@ -1,0 +1,75 @@
+import type { Entry } from "./types";
+
+export const MAX_DURATION = 52 * 7 * 1440;
+export const CALENDAR_DAYS = 53 * 7;
+
+export interface CalendarSegment {
+  entry: Entry;
+  start: number;
+  duration: number;
+  first: boolean;
+  last: boolean;
+}
+
+export function calendarSegments(
+  entries: Entry[],
+  visibleDays = CALENDAR_DAYS,
+): CalendarSegment[][] {
+  const days: CalendarSegment[][] = Array.from(
+    { length: visibleDays },
+    () => [],
+  );
+  for (const entry of entries) {
+    let remaining = entry.duration;
+    let day = entry.day;
+    let start = entry.start;
+    while (remaining > 0 && day < days.length) {
+      const duration = Math.min(1440 - start, remaining);
+      days[day]?.push({
+        entry,
+        start,
+        duration,
+        first: day === entry.day,
+        last: duration === remaining,
+      });
+      remaining -= duration;
+      day++;
+      start = 0;
+    }
+  }
+  return days;
+}
+
+export function parseTime(value: string): number | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  return hour < 24 && minute < 60 ? hour * 60 + minute : null;
+}
+
+export function formatTime(minutes: number): string {
+  const dayMinutes = ((minutes % 1440) + 1440) % 1440;
+  return `${String(Math.floor(dayMinutes / 60)).padStart(2, "0")}:${String(dayMinutes % 60).padStart(2, "0")}`;
+}
+
+export function moveEntry(entry: Entry, day: number, minute: number): Entry {
+  return {
+    ...entry,
+    day,
+    start: Math.max(0, Math.min(1439, Math.round(minute / 5) * 5)),
+  };
+}
+
+export function resizeEntry(entry: Entry, deltaMinutes: number): Entry {
+  return {
+    ...entry,
+    duration: Math.max(
+      1,
+      Math.min(
+        MAX_DURATION,
+        Math.round((entry.duration + deltaMinutes) / 5) * 5,
+      ),
+    ),
+  };
+}

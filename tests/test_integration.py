@@ -1,0 +1,195 @@
+"""Integration tests against an isolated Home Assistant."""
+
+import json
+from datetime import datetime, timedelta
+from pathlib import Path
+from uuid import uuid4
+
+import pytest
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_recorder_block_till_done,
+)
+
+from custom_components.casper_presence.model import control_time
+
+
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir):
+    """Make only CASPER available to the isolated HA test instance."""
+    root = Path(hass_tmp_config_dir)
+    target = Path(__file__).parent.parent / "custom_components" / "casper_presence"
+    (root / "custom_components" / "casper_presence").symlink_to(target, target_is_directory=True)
+    return str(root)
+
+
+async def test_setup_switch_and_websocket(
+    recorder_mock,
+    enable_custom_integrations,
+    hass,
+    hass_ws_client,
+    hass_read_only_access_token,
+    hass_client_no_auth,
+    monkeypatch,
+    freezer,
+):
+    import custom_components
+
+    monkeypatch.setattr(
+        custom_components, "__path__", [str(Path(hass.config.config_dir) / "custom_components")]
+    )
+    entry = MockConfigEntry(domain="casper_presence", title="CASPER", unique_id="casper_presence")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.casper").state == "off"
+    assert hass.states.get("switch.casper_schedule").state == "on"
+    assert hass.states.get("calendar.casper_activation_periods") is not None
+    assert hass.states.get("sensor.casper_next_activation").state == "unknown"
+    assert hass.states.get("sensor.casper_next_deactivation").state == "unknown"
+    assert hass.states.get("sensor.casper_next_planned_device_action").state == "unknown"
+    http = await hass_client_no_auth()
+    response = await http.get("/casper_presence_static/icon.png")
+    assert response.status == 200
+    assert response.content_type == "image/png"
+
+    client = await hass_ws_client(hass)
+    await client.send_json({"id": 1, "type": "casper_presence/get"})
+    response = await client.receive_json()
+    assert response["success"]
+    assert response["result"]["enabled"] is False
+    assert response["result"]["entries"] == []
+
+    await client.send_json({"id": 2, "type": "casper_presence/set_enabled", "enabled": True})
+    response = await client.receive_json()
+    assert response["success"]
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.casper").state == "on"
+
+    await hass.services.async_call(
+        "switch", "turn_off", {"entity_id": "switch.casper"}, blocking=True
+    )
+    await client.send_json({"id": 3, "type": "casper_presence/get"})
+    response = await client.receive_json()
+    assert response["result"]["enabled"] is False
+
+    readonly = await hass_ws_client(hass, hass_read_only_access_token)
+    await readonly.send_json({"id": 1, "type": "casper_presence/get"})
+    assert not (await readonly.receive_json())["success"]
+    await readonly.send_json(
+        {"id": 2, "type": "casper_presence/set_schedule_enabled", "enabled": False}
+    )
+    assert not (await readonly.receive_json())["success"]
+
+    await client.send_json(
+        {"id": 4, "type": "casper_presence/set_schedule_enabled", "enabled": False}
+    )
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.casper_schedule").state == "off"
+
+    await hass.async_start()
+    hass.states.async_set("light.recorded", "off")
+    await hass.async_block_till_done()
+    await async_recorder_block_till_done(hass)
+    freezer.move_to(dt_util.utcnow() + timedelta(seconds=1))
+    await client.send_json(
+        {"id": 5, "type": "casper_presence/learn", "entity_id": "light.recorded", "days": 7}
+    )
+    response = await client.receive_json()
+    assert response["success"]
+    assert response["result"]["proposals"] == []
+
+    start_local = (dt_util.now() + timedelta(days=30)).replace(
+        hour=12, minute=0, second=0, microsecond=0
+    )
+    end_local = start_local + timedelta(days=28)
+    window = {
+        "id": str(uuid4()),
+        "start": start_local.strftime("%Y-%m-%dT%H:%M"),
+        "end": end_local.strftime("%Y-%m-%dT%H:%M"),
+        "enabled": True,
+    }
+    disabled_window = window | {
+        "id": str(uuid4()),
+        "start": (end_local + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M"),
+        "end": (end_local + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),
+        "enabled": False,
+    }
+    await client.send_json(
+        {
+            "id": 6,
+            "type": "casper_presence/save",
+            "revision": 0,
+            "entries": [],
+            "windows": [window, disabled_window],
+        }
+    )
+    assert (await client.receive_json())["success"]
+    await hass.async_block_till_done()
+    events = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {
+            "entity_id": "calendar.casper_activation_periods",
+            "start_date_time": (start_local - timedelta(days=1)).isoformat(),
+            "end_date_time": (end_local + timedelta(days=3)).isoformat(),
+        },
+        blocking=True,
+        return_response=True,
+    )
+    (event,) = events["calendar.casper_activation_periods"]["events"]
+    assert event["summary"] == "CASPER"
+    assert datetime.fromisoformat(event["start"]) == control_time(
+        window["start"], dt_util.get_default_time_zone()
+    )
+    assert datetime.fromisoformat(event["end"]) == control_time(
+        window["end"], dt_util.get_default_time_zone()
+    )
+    start = control_time(window["start"], dt_util.get_default_time_zone())
+    outside = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {
+            "entity_id": "calendar.casper_activation_periods",
+            "start_date_time": (start - timedelta(hours=1)).isoformat(),
+            "end_date_time": start.isoformat(),
+        },
+        blocking=True,
+        return_response=True,
+    )
+    assert outside["calendar.casper_activation_periods"]["events"] == []
+    assert hass.states.get("sensor.casper_next_activation").state != "unknown"
+    assert hass.states.get("sensor.casper_next_deactivation").state != "unknown"
+    assert hass.states.get("calendar.casper_activation_periods").state == "off"
+    freezer.move_to(start)
+    await hass.data["casper_presence"]["manager"].async_tick(start)
+    await hass.async_block_till_done()
+    assert hass.states.get("calendar.casper_activation_periods").state == "on"
+    assert hass.states.get("sensor.casper_next_activation").state == "unknown"
+    assert hass.states.get("switch.casper").state == "off"
+    end = control_time(window["end"], dt_util.get_default_time_zone())
+    freezer.move_to(end)
+    await hass.data["casper_presence"]["manager"].async_tick(end)
+    await hass.async_block_till_done()
+    assert hass.states.get("calendar.casper_activation_periods").state == "off"
+    assert hass.states.get("sensor.casper_next_deactivation").state == "unknown"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await client.send_json({"id": 7, "type": "casper_presence/get"})
+    response = await client.receive_json()
+    assert response["result"]["enabled"] is False
+    assert response["result"]["schedule_enabled"] is False
+    assert response["result"]["windows"] == [window, disabled_window]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_panel_translations_match_source():
+    root = Path(__file__).parent.parent / "custom_components" / "casper_presence"
+    source = json.loads((root / "strings.json").read_text())["config_panel"]
+    english = json.loads((root / "translations" / "en.json").read_text())["config_panel"]
+    german = json.loads((root / "translations" / "de.json").read_text())["config_panel"]
+    assert source == english
+    assert source.keys() == german.keys()
+    assert source["days"].keys() == german["days"].keys()

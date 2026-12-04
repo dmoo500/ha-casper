@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ha-casper"
+version = "0.1.0"
+description = "CASPER presence simulation for Home Assistant"
+requires-python = ">=3.13"
+
+[project.optional-dependencies]
+dev = [
+    "home-assistant-frontend==20260930.5",
+    "pytest>=8",
+    "pytest-homeassistant-custom-component==0.13.375",
+    "ruff>=0.9",
+]
+
+[tool.setuptools.packages.find]
+include = ["custom_components*"]
+namespaces = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "C4"]

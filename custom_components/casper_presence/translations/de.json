@@ -1,0 +1,64 @@
+{
+  "config_panel": {
+    "days": {"monday": "Mo", "tuesday": "Di", "wednesday": "Mi", "thursday": "Do", "friday": "Fr", "saturday": "Sa", "sunday": "So"},
+    "retry": "Erneut versuchen", "loading": "Lade CASPER…", "menu": "Menü öffnen",
+    "enable": "Simulation einschalten", "disable": "Simulation ausschalten",
+    "last_error": "Letzter Ausführungsfehler: {error}",
+    "unsaved": "Ungespeicherte Änderungen.", "save": "Änderungen speichern", "discard": "Verwerfen und neu laden",
+    "control_on": "Gesamtsteuerung: eingeschaltet", "control_off": "Gesamtsteuerung: ausgeschaltet",
+    "schedule_on": "Zeitgesteuerte Aktivierung ist eingeschaltet.", "schedule_off": "Zeitgesteuerte Aktivierung ist ausgeschaltet; der Hauptschalter bleibt manuell bedienbar.",
+    "schedule_enable": "Zeitplan einschalten", "schedule_disable": "Zeitplan ausschalten",
+    "control_help": "Geräteaktionen laufen nur bei eingeschaltetem CASPER. Beim Ausschalten werden Geräte nicht verändert. Aktivierungszeiträume schalten nur CASPER selbst. Während eines Stillstands verpasste Zeitgrenzen werden nicht nachgeholt.",
+    "inactive": "(inaktiv)", "edit": "Bearbeiten", "delete": "Löschen",
+    "add_window": "Aktivierungszeitraum hinzufügen", "edit_window": "Aktivierungszeitraum bearbeiten",
+    "timezone": "Zeitzone von Home Assistant: {zone}", "start": "Start", "end": "Ende",
+    "active": "Aktiv", "apply": "Übernehmen", "cancel": "Abbrechen",
+    "device_schedule": "Geräte-Wochenplan", "device": "Gerät", "select_device": "Gerät auswählen",
+    "add_entry": "Eintrag hinzufügen", "history_days": "Historie (Tage)", "learn": "Historie auswerten",
+    "calendar_help": "Einträge ziehen oder am unteren Rand verlängern. Per Tastatur: Eintrag öffnen und Zeiten oder Knöpfe verwenden. Dargestellt ist je ein exemplarischer Termin; er wiederholt sich wöchentlich.",
+    "time": "Zeit", "week_label": "{day}, Woche {week}", "add_day": "Tag hinzufügen", "add_week": "Woche hinzufügen",
+    "event_label": "{day} {time}, {duration} Minuten; bearbeiten",
+    "resize_label": "Dauer von {day} {time} ändern; alternativ Eintrag bearbeiten",
+    "choose_device": "Wähle ein Gerät aus.", "entry": "Eintrag: {name}", "weekday": "Wochentag",
+    "duration": "Dauer (Minuten)", "earlier": "Start fünf Minuten früher", "later": "Start fünf Minuten später",
+    "shorter": "Dauer fünf Minuten kürzer", "longer": "Dauer fünf Minuten länger",
+    "start_minus": "Start −5", "start_plus": "Start +5", "duration_minus": "Dauer −5", "duration_plus": "Dauer +5",
+    "jitter": "Zufallsabweichung ± Minuten", "jitter_label": "Zufallsabweichung {minutes} Minuten",
+    "probability": "Wahrscheinlichkeit %", "actions": "Aktionen", "on_start": "Beim Start",
+    "power_on": "Gerät einschalten / öffnen", "play_media": "Medium abspielen", "run_script": "Home-Assistant-Script ausführen",
+    "media_id": "Medien-ID", "media_type": "Medientyp", "script": "Script", "select": "Bitte auswählen",
+    "on_end": "Am Ende", "power_off": "Gerät ausschalten / schliessen", "stop_media": "Wiedergabe stoppen", "no_action": "Keine Aktion",
+    "jitter_help": "Die Zufallsabweichung verschiebt Start und Ende gemeinsam. Bei Script-Aktionen steuert das Script das Gerät selbst.",
+    "history_title": "Historienvorschläge ({days} auswertbare Tage)",
+    "history_help": "Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Die Historie kann frühere Simulationen und Automationen enthalten.",
+    "history_count": "{probability} %, {observed}/{total} Tage", "apply_selected": "Ausgewählte übernehmen",
+    "no_history": "Keine vollständigen passenden Intervalle gefunden.", "close": "Schliessen",
+    "preview": "Vorschau der nächsten sieben Tage", "saved_preview": "Die Vorschau zeigt den zuletzt gespeicherten Plan.",
+    "selected": "ausgewählt", "skipped": "diesmal ausgelassen", "no_preview": "Keine geplanten Einträge.",
+    "not_connected": "Home Assistant ist nicht verbunden",
+    "invalid_entry": "Bitte gültige Zeiten, Dauer und Zufallswerte eingeben.",
+    "invalid_media": "Bitte Medien-ID und Medientyp eingeben.", "invalid_script": "Bitte ein Script auswählen.",
+    "invalid_window": "Bitte einen gültigen Start und ein späteres Ende eingeben.",
+    "error_invalid_plan": "Der Plan konnte nicht gespeichert werden", "error_not_ready": "CASPER ist nicht bereit", "error_history": "Die Historie konnte nicht ausgewertet werden"
+  },
+  "entity": {
+    "switch": {"schedule": {"name": "Zeitplan"}},
+    "calendar": {"activation_periods": {"name": "Aktivierungszeiträume"}},
+    "sensor": {
+      "next_activation": {"name": "Nächste Aktivierung"},
+      "next_deactivation": {"name": "Nächste Deaktivierung"},
+      "next_device_action": {"name": "Nächste geplante Geräteaktion"}
+    }
+  },
+  "config": {
+    "step": {
+      "user": {
+        "title": "CASPER",
+        "description": "CASPER einrichten. Die Simulation startet ausgeschaltet."
+      }
+    },
+    "abort": {
+      "already_configured": "CASPER ist bereits eingerichtet."
+    }
+  }
+}

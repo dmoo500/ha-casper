@@ -1,0 +1,72 @@
+export interface State {
+  entity_id: string;
+  state: string;
+  attributes: Record<string, unknown> & {
+    friendly_name?: string;
+    casper_control?: boolean;
+  };
+}
+
+export interface HomeAssistant {
+  states: Record<string, State>;
+  config: { time_zone: string };
+  language: string;
+  callWS<T>(message: Record<string, unknown>): Promise<T>;
+}
+
+export interface PanelState {
+  hass: HomeAssistant | null;
+  narrow: boolean;
+}
+
+export interface Entry {
+  id: string;
+  entity_id: string;
+  day: number;
+  start: number;
+  duration: number;
+  jitter: number;
+  probability: number;
+  enabled: boolean;
+  mode: "power" | "media" | "script";
+  end_action: "off" | "stop" | "none";
+  script: string;
+  media_id: string;
+  media_type: string;
+}
+
+export interface ControlWindow {
+  id: string;
+  start: string;
+  end: string;
+  enabled: boolean;
+}
+
+export interface Preview {
+  entry_id: string;
+  entity_id: string;
+  source_date: string;
+  start: string;
+  end: string;
+  selected: boolean;
+}
+
+export interface Plan {
+  enabled: boolean;
+  schedule_enabled: boolean;
+  entries: Entry[];
+  windows: ControlWindow[];
+  revision: number;
+  last_error: string | null;
+  preview: Preview[];
+}
+
+export interface Proposal extends Entry {
+  observed_days: number;
+  total_days: number;
+}
+
+export interface HistoryResult {
+  proposals: Proposal[];
+  usable_days: number;
+}
