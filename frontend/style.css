@@ -25,6 +25,19 @@ dialog::backdrop { background: #0008; }
 dialog h3:first-child { margin-top: 0; }
 .muted { color: var(--secondary-text-color); font-size: .9rem; }
 .history-diagnostics { box-sizing: border-box; width: 100%; max-width: 100%; color: var(--primary-text-color); background: var(--secondary-background-color); }
+.history-coverage { display: inline-block; padding: 5px 9px; border-radius: 6px; background: var(--secondary-background-color); font-weight: 600; }
+.proposal-groups { display: grid; gap: 12px; margin: 16px 0; }
+.proposal-group { border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; min-width: 0; }
+.proposal-group legend { padding: 0 6px; font-weight: 600; }
+.proposal { display: flex; align-items: flex-start; gap: 10px; padding: 9px; border-radius: 6px; cursor: pointer; }
+.proposal + .proposal { border-top: 1px solid var(--divider-color); }
+.proposal input { flex: 0 0 auto; margin: 2px 0 0; }
+.proposal-content, .overview-entry { display: grid; gap: 3px; min-width: 0; }
+.overview-group { border: 1px solid var(--divider-color); border-radius: 8px; padding: 12px; margin-top: 12px; }
+.overview-group h3 { margin: 0; overflow-wrap: anywhere; }
+.entity-id { margin: 3px 0 8px; overflow-wrap: anywhere; }
+.overview-list { list-style: none; margin: 0; padding: 0; }
+.overview-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--divider-color); }
 .list { margin: 0; padding: 0; list-style: none; }
 .list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--divider-color); }
 .list li span { flex: 1; }

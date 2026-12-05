@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import ModalDialog from "./ModalDialog.vue";
 import type { ControlWindow } from "./types";
 
 defineProps<{
@@ -8,6 +9,7 @@ defineProps<{
   busy: boolean;
   windows: ControlWindow[];
   timezone: string;
+  error: string;
 }>();
 const draft = defineModel<ControlWindow | null>("draft", { required: true });
 const emit = defineEmits<{
@@ -49,8 +51,13 @@ const { t } = useI18n();
       </li>
     </ul>
     <button @click="emit('add')">{{ t("add_window") }}</button>
-    <div v-if="draft" class="editor">
-      <h3>{{ t("edit_window") }}</h3>
+    <ModalDialog
+      v-if="draft"
+      labelledby="window-dialog-title"
+      @close="emit('cancel')"
+    >
+      <h3 id="window-dialog-title">{{ t("edit_window") }}</h3>
+      <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <p class="muted">{{ t("timezone", { zone: timezone }) }}</p>
       <div class="row">
         <label
@@ -66,6 +73,6 @@ const { t } = useI18n();
         <button class="primary" @click="emit('apply')">{{ t("apply") }}</button>
         <button @click="emit('cancel')">{{ t("cancel") }}</button>
       </div>
-    </div>
+    </ModalDialog>
   </section>
 </template>

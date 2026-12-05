@@ -5,7 +5,9 @@ import ActivationPeriods from "./ActivationPeriods.vue";
 import DeviceCalendar from "./DeviceCalendar.vue";
 import EntityPicker from "./EntityPicker.vue";
 import EntryEditor from "./EntryEditor.vue";
+import EntriesOverview from "./EntriesOverview.vue";
 import ModalDialog from "./ModalDialog.vue";
+import { groupProposals } from "./groups";
 import { createId } from "./ha";
 import { MAX_DURATION, formatTime } from "./time";
 import type {
@@ -36,9 +38,13 @@ const plan = ref<Plan | null>(null);
 const entity = ref("");
 const draft = ref<Entry | null>(null);
 const windowDraft = ref<ControlWindow | null>(null);
+const windowError = ref("");
 const historyDays = ref(7);
 const proposals = ref<HistoryResult | null>(null);
 const selectedProposals = ref<string[]>([]);
+const proposalGroups = computed(() =>
+  groupProposals(proposals.value?.proposals ?? [], DAYS.value),
+);
 const busy = ref(false);
 const error = ref("");
 const dirty = ref(false);
@@ -256,6 +262,7 @@ function newWindow(): void {
     error.value = message(err);
     return;
   }
+  windowError.value = "";
   windowDraft.value = {
     id,
     start: "",
@@ -263,18 +270,26 @@ function newWindow(): void {
     enabled: true,
   };
 }
+function editWindow(item: ControlWindow): void {
+  windowError.value = "";
+  windowDraft.value = { ...item };
+}
+function cancelWindow(): void {
+  windowDraft.value = null;
+  windowError.value = "";
+}
 function applyWindow(): void {
   const item = windowDraft.value;
   if (!item || !plan.value) return;
   if (!item.start || !item.end || item.end <= item.start) {
-    error.value = t("invalid_window");
+    windowError.value = t("invalid_window");
     return;
   }
   plan.value.windows = [
     ...plan.value.windows.filter((window) => window.id !== item.id),
     { ...item },
   ];
-  windowDraft.value = null;
+  cancelWindow();
   error.value = "";
   dirty.value = true;
 }
@@ -377,11 +392,12 @@ function toggleMenu(event: Event): void {
         :busy="busy"
         :windows="plan.windows"
         :timezone="state.hass?.config.time_zone ?? ''"
+        :error="windowError"
         @add="newWindow"
-        @edit="windowDraft = { ...$event }"
+        @edit="editWindow"
         @delete="deleteWindow"
         @apply="applyWindow"
-        @cancel="windowDraft = null"
+        @cancel="cancelWindow"
         @toggle-schedule="toggleSchedule"
       />
       <section>
@@ -445,14 +461,15 @@ function toggleMenu(event: Event): void {
           labelledby="history-dialog-title"
           @close="proposals = null"
         >
-          <h3 id="history-dialog-title">
-            {{ t("history_title", { days: proposals.usable_days }) }}
-          </h3>
+          <h3 id="history-dialog-title">{{ t("history_title") }}</h3>
           <p v-if="proposals.entity_id" class="muted">
             {{ t("history_entity", { entity: proposals.entity_id }) }}
           </p>
           <p v-else class="notice error" role="alert">
             {{ t("history_entity_missing") }}
+          </p>
+          <p class="history-coverage">
+            {{ t("history_usable_days", { days: proposals.usable_days }) }}
           </p>
           <p class="muted">{{ t("history_coverage") }}</p>
           <p v-if="proposals.partial_days" class="muted">
@@ -461,27 +478,53 @@ function toggleMenu(event: Event): void {
           <p class="muted">
             {{ t("history_help") }}
           </p>
-          <ul class="list">
-            <li v-for="item in proposals.proposals" :key="item.id">
+          <div v-if="proposalGroups.length" class="proposal-groups">
+            <fieldset
+              v-for="group in proposalGroups"
+              :key="group.day"
+              class="proposal-group"
+            >
+              <legend>{{ group.label }}</legend>
               <label
-                ><input
+                v-for="item in group.items"
+                :key="item.id"
+                class="proposal"
+              >
+                <input
                   v-model="selectedProposals"
                   type="checkbox"
                   :value="item.id"
                 />
-                {{ DAYS[item.day] }} {{ formatTime(item.start) }}–{{
-                  formatTime(item.start + item.duration)
-                }}
-                ({{
-                  t("history_count", {
-                    probability: item.probability,
-                    observed: item.observed_days,
-                    total: item.total_days,
-                  })
-                }})</label
-              >
-            </li>
-          </ul>
+                <span class="proposal-content">
+                  <strong>
+                    {{ formatTime(item.start) }}–{{
+                      formatTime(item.start + item.duration)
+                    }}
+                    <span
+                      v-if="item.start + item.duration >= 1440"
+                      class="muted"
+                    >
+                      {{ t("next_day") }}
+                    </span>
+                  </strong>
+                  <span class="muted">
+                    {{
+                      t("history_probability", {
+                        probability: item.probability,
+                      })
+                    }}
+                    ·
+                    {{
+                      t("history_observed", {
+                        observed: item.observed_days,
+                        total: item.total_days,
+                      })
+                    }}
+                  </span>
+                </span>
+              </label>
+            </fieldset>
+          </div>
           <button v-if="proposals.proposals.length" @click="applyProposals">
             {{ t("apply_selected") }}
           </button>
@@ -502,6 +545,12 @@ function toggleMenu(event: Event): void {
           <button @click="proposals = null">{{ t("close") }}</button>
         </ModalDialog>
       </section>
+      <EntriesOverview
+        :entries="plan.entries"
+        :days="DAYS"
+        :name="name"
+        @edit="draft = { ...$event }"
+      />
       <section>
         <h2>{{ t("preview") }}</h2>
         <p v-if="dirty" class="muted">
