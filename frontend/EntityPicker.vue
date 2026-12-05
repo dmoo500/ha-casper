@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { loadHaComponents } from "@kipk/load-ha-components";
+import { computed, onMounted, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import type { HomeAssistant } from "./types";
+
+const props = defineProps<{
+  hass: HomeAssistant | null;
+  label: string;
+  domains: string[];
+  exclude?: string[];
+  disabled?: boolean;
+}>();
+const value = defineModel<string>({ required: true });
+const { t } = useI18n();
+const ready = ref(false);
+const error = ref("");
+const selector = computed(() => ({
+  entity: {
+    filter: [{ domain: props.domains }],
+    exclude_entities: props.exclude ?? [],
+  },
+}));
+
+async function load(): Promise<void> {
+  error.value = "";
+  try {
+    await loadHaComponents(["ha-selector"]);
+    ready.value = true;
+  } catch (err) {
+    console.error(
+      "CASPER could not load the Home Assistant entity selector",
+      err,
+    );
+    error.value = t("entity_picker_error");
+  }
+}
+
+function changed(event: Event): void {
+  if (!(event instanceof CustomEvent)) return;
+  const selected: unknown = event.detail?.value;
+  if (typeof selected === "string" || selected === undefined) {
+    value.value = selected ?? "";
+  }
+}
+
+onMounted(load);
+</script>
+
+<template>
+  <div class="entity-picker">
+    <ha-selector
+      v-if="ready && hass"
+      :hass.prop="hass"
+      :selector.prop="selector"
+      :value.prop="value || undefined"
+      :label.prop="label"
+      :required.prop="false"
+      :disabled.prop="disabled ?? false"
+      @value-changed="changed"
+    />
+    <template v-else-if="error">
+      <p class="notice error" role="alert">{{ error }}</p>
+      <button @click="load">{{ t("retry") }}</button>
+    </template>
+    <p v-else class="muted">{{ t("entity_picker_loading") }}</p>
+  </div>
+</template>

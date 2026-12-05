@@ -3,7 +3,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import ActivationPeriods from "./ActivationPeriods.vue";
 import DeviceCalendar from "./DeviceCalendar.vue";
+import EntityPicker from "./EntityPicker.vue";
 import EntryEditor from "./EntryEditor.vue";
+import ModalDialog from "./ModalDialog.vue";
 import { MAX_DURATION, formatTime } from "./time";
 import type {
   ControlWindow,
@@ -28,6 +30,7 @@ const DAYS = computed(() =>
   ].map((day) => t(`days.${day}`)),
 );
 const allowed = new Set(["light", "switch", "cover", "media_player"]);
+const deviceDomains = [...allowed];
 const plan = ref<Plan | null>(null);
 const entity = ref("");
 const draft = ref<Entry | null>(null);
@@ -52,10 +55,10 @@ const devices = computed<State[]>(() =>
     )
     .sort((a, b) => name(a.entity_id).localeCompare(name(b.entity_id))),
 );
-const scripts = computed<State[]>(() =>
-  Object.values(props.state.hass?.states ?? {}).filter((state) =>
-    state.entity_id.startsWith("script."),
-  ),
+const excludedEntities = computed(() =>
+  Object.values(props.state.hass?.states ?? {})
+    .filter((state) => state.attributes.casper_control)
+    .map((state) => state.entity_id),
 );
 
 async function request<T>(
@@ -87,9 +90,11 @@ async function load(): Promise<void> {
   if (busy.value) return;
   busy.value = true;
   try {
+    const initialLoad = !plan.value;
     plan.value = await request<Plan>("get");
     error.value = "";
-    if (!entity.value) entity.value = devices.value[0]?.entity_id ?? "";
+    if (initialLoad && !entity.value)
+      entity.value = devices.value[0]?.entity_id ?? "";
   } catch (err) {
     error.value = message(err);
   } finally {
@@ -288,8 +293,9 @@ function applyProposals(): void {
   proposals.value = null;
   if (chosen.length) dirty.value = true;
 }
-function selectEntity(event: Event): void {
-  entity.value = (event.target as HTMLSelectElement).value;
+function selectEntity(value: string): void {
+  if (value === entity.value) return;
+  entity.value = value;
   proposals.value = null;
   draft.value = null;
 }
@@ -366,20 +372,16 @@ function toggleMenu(event: Event): void {
       <section>
         <h2>{{ t("device_schedule") }}</h2>
         <div class="row">
-          <label
-            >{{ t("device") }}
-            <select :value="entity" @change="selectEntity">
-              <option value="">{{ t("select_device") }}</option>
-              <option
-                v-for="device in devices"
-                :key="device.entity_id"
-                :value="device.entity_id"
-              >
-                {{ name(device.entity_id) }} ({{ device.entity_id }})
-              </option>
-            </select></label
-          >
-          <button :disabled="!entity" @click="newEntry">
+          <EntityPicker
+            :model-value="entity"
+            :hass="state.hass"
+            :label="t('device')"
+            :domains="deviceDomains"
+            :exclude="excludedEntities"
+            :disabled="busy"
+            @update:model-value="selectEntity"
+          />
+          <button :disabled="!entity || busy" @click="newEntry">
             {{ t("add_entry") }}
           </button>
           <label
@@ -396,6 +398,9 @@ function toggleMenu(event: Event): void {
         <p class="muted">
           {{ t("calendar_help") }}
         </p>
+        <p v-if="entity" class="notice" role="note">
+          {{ t("automation_warning") }}
+        </p>
         <DeviceCalendar
           v-if="entity"
           :entries="plan.entries.filter((item) => item.entity_id === entity)"
@@ -404,20 +409,31 @@ function toggleMenu(event: Event): void {
           @edit="draft = { ...$event }"
         />
         <p v-else>{{ t("choose_device") }}</p>
-        <EntryEditor
+        <ModalDialog
           v-if="draft"
-          v-model:draft="draft"
-          :name="name(draft.entity_id)"
-          :days="DAYS"
-          :scripts="scripts"
-          @apply="applyEntry"
-          @cancel="draft = null"
-          @delete="deleteEntry(draft.id)"
-        />
-        <template v-if="proposals">
-          <h3>
+          labelledby="entry-dialog-title"
+          @close="draft = null"
+        >
+          <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+          <EntryEditor
+            v-model:draft="draft"
+            :name="name(draft.entity_id)"
+            :days="DAYS"
+            :hass="state.hass"
+            @apply="applyEntry"
+            @cancel="draft = null"
+            @delete="deleteEntry(draft.id)"
+          />
+        </ModalDialog>
+        <ModalDialog
+          v-if="proposals"
+          labelledby="history-dialog-title"
+          @close="proposals = null"
+        >
+          <h3 id="history-dialog-title">
             {{ t("history_title", { days: proposals.usable_days }) }}
           </h3>
+          <p class="muted">{{ t("history_coverage") }}</p>
           <p class="muted">
             {{ t("history_help") }}
           </p>
@@ -447,7 +463,7 @@ function toggleMenu(event: Event): void {
           </button>
           <p v-else>{{ t("no_history") }}</p>
           <button @click="proposals = null">{{ t("close") }}</button>
-        </template>
+        </ModalDialog>
       </section>
       <section>
         <h2>{{ t("preview") }}</h2>

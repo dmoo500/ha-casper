@@ -58,3 +58,40 @@ def test_cross_midnight_interval_and_unfinished_event():
     assert candidate["start"] == 1410
     assert candidate["duration"] == 60
     assert candidate["total_days"] == 1
+
+
+def test_overnight_interval_ignores_repeated_on_state_until_off():
+    states = [
+        sample(2026, 11, 30, 0, 0, "off"),
+        sample(2026, 11, 30, 23, 0, "on"),
+        sample(2026, 12, 1, 0, 10, "on"),
+        sample(2026, 12, 1, 1, 0, "off"),
+    ]
+    result = learn_from_states(
+        "light.test",
+        states,
+        datetime(2026, 11, 30).date(),
+        datetime(2026, 12, 2).date(),
+        ZONE,
+    )
+    (candidate,) = result["proposals"]
+    assert (candidate["day"], candidate["start"], candidate["duration"]) == (0, 1380, 120)
+    assert result["usable_days"] == 2
+
+
+def test_overnight_interval_with_unknown_state_is_not_assumed_off():
+    states = [
+        sample(2026, 11, 30, 0, 0, "off"),
+        sample(2026, 11, 30, 23, 0, "on"),
+        sample(2026, 12, 1, 0, 10, "unavailable"),
+        sample(2026, 12, 1, 1, 0, "off"),
+    ]
+    result = learn_from_states(
+        "light.test",
+        states,
+        datetime(2026, 11, 30).date(),
+        datetime(2026, 12, 2).date(),
+        ZONE,
+    )
+    assert result["proposals"] == []
+    assert result["usable_days"] == 0

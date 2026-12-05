@@ -3,9 +3,10 @@
 from datetime import datetime, time, timedelta
 from uuid import uuid4
 
-from homeassistant.components.recorder import get_instance, history
+from homeassistant.components.recorder import history
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from .learning import Interval, propose_intervals
@@ -63,7 +64,10 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
                 pending = None
             current = value
         if pending is not None:
-            later = next((sample for sample in samples if sample[0] >= ending), None)
+            later = next(
+                (sample for sample in samples if sample[0] >= ending and sample[1] is not True),
+                None,
+            )
             if later is None or later[1] is not False or later[0] - pending > timedelta(hours=24):
                 valid = False
             else:

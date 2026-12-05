@@ -27,7 +27,7 @@ The isolated tests currently use Home Assistant 2026.10.4. Compatibility with ot
 
 ## Installation
 
-CASPER is not yet available in the Home Assistant Marketplace or HACS and has no published release. For development testing only, download or clone the `main` branch from [GitHub](https://github.com/dmoo500/ha-casper), then copy `custom_components/casper_presence`, including its `frontend` and `translations` folders, into your Home Assistant configuration directory:
+CASPER is a development preview and is not listed in the Home Assistant Marketplace or HACS. For testing, download a [beta release](https://github.com/dmoo500/ha-casper/releases) or clone the `main` branch, then copy `custom_components/casper_presence`, including its `frontend` and `translations` folders, into your Home Assistant configuration directory:
 
 ```text
 <config>/
@@ -41,8 +41,8 @@ The local source tree must include the built frontend bundle. If you have change
 
 ## Getting started
 
-1. Select a test device in **Device weekly schedule**.
-2. Add an entry manually or analyse its history and review the proposed entries. Adjust times, duration, probability, random variation and actions as needed.
+1. Select a test device in **Device weekly schedule** using the searchable entity picker.
+2. Add an entry manually or analyse its history and review the proposed entries in the dialog. Adjust times, duration, probability, random variation and actions as needed.
 3. Save your changes and inspect the preview.
 4. Turn on CASPER manually or add an activation period with a start and end date.
 
@@ -60,7 +60,9 @@ Each device entry repeats weekly and may last up to 52 weeks. Selected overlappi
 
 ## Learning from history
 
-Select an entity and request 7–90 days of history. CASPER uses days with sufficiently known states to suggest similar intervals and assigns a probability based on how often they occurred. Your Recorder retention and exclusions determine how much history is available. History may include other automations or previous simulations, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
+Select an entity and request 7–90 days of history. CASPER uses complete past days with sufficiently known states to suggest similar intervals and assigns a probability based on how often they occurred. Your Recorder retention and exclusions determine how much history is available. Recorded changes from other automations and previous simulations are included without identifying their cause, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
+
+Other automations remain enabled and can also change a device while CASPER is running. Review their schedules to avoid conflicting actions; CASPER does not detect or disable them.
 
 ## Media and scripts
 

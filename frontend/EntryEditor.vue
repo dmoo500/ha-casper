@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
+import EntityPicker from "./EntityPicker.vue";
 import { MAX_DURATION, formatTime, parseTime } from "./time";
-import type { Entry, State } from "./types";
+import type { Entry, HomeAssistant } from "./types";
 
-defineProps<{ name: string; days: string[]; scripts: State[] }>();
+defineProps<{ name: string; days: string[]; hass: HomeAssistant | null }>();
 const draft = defineModel<Entry>("draft", { required: true });
 const emit = defineEmits<{ apply: []; cancel: []; delete: [] }>();
 const { t } = useI18n();
@@ -15,7 +16,7 @@ function setStart(item: Entry, event: Event): void {
 
 <template>
   <div class="editor">
-    <h3>{{ t("entry", { name }) }}</h3>
+    <h3 id="entry-dialog-title">{{ t("entry", { name }) }}</h3>
     <div class="row">
       <label
         >{{ t("weekday") }}
@@ -114,19 +115,13 @@ function setStart(item: Entry, event: Event): void {
           <input v-model="draft.media_type" placeholder="video"
         /></label>
       </template>
-      <label v-if="draft.mode === 'script'"
-        >{{ t("script") }}
-        <select v-model="draft.script">
-          <option value="">{{ t("select") }}</option>
-          <option
-            v-for="script in scripts"
-            :key="script.entity_id"
-            :value="script.entity_id"
-          >
-            {{ script.attributes.friendly_name || script.entity_id }}
-          </option>
-        </select>
-      </label>
+      <EntityPicker
+        v-if="draft.mode === 'script'"
+        v-model="draft.script"
+        :hass="hass"
+        :label="t('script')"
+        :domains="['script']"
+      />
       <label
         >{{ t("on_end") }}
         <select v-model="draft.end_action">
