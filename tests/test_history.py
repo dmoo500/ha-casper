@@ -95,3 +95,43 @@ def test_overnight_interval_with_unknown_state_is_not_assumed_off():
     )
     assert result["proposals"] == []
     assert result["usable_days"] == 0
+
+
+def test_complete_intervals_are_kept_when_other_times_are_unknown():
+    states = [
+        sample(2026, 11, 30, 0, 0, "off"),
+        sample(2026, 11, 30, 6, 0, "unknown"),
+        sample(2026, 11, 30, 6, 5, "on"),
+        sample(2026, 11, 30, 8, 0, "off"),
+        sample(2026, 11, 30, 15, 0, "on"),
+        sample(2026, 11, 30, 21, 0, "off"),
+    ]
+    result = learn_from_states(
+        "light.test",
+        states,
+        datetime(2026, 11, 30).date(),
+        datetime(2026, 12, 1).date(),
+        ZONE,
+    )
+    (candidate,) = result["proposals"]
+    assert (candidate["day"], candidate["start"], candidate["duration"]) == (0, 900, 360)
+    assert (candidate["observed_days"], candidate["total_days"]) == (1, 1)
+    assert result["usable_days"] == 0
+    assert result["partial_days"] == 1
+
+
+def test_midnight_start_is_observed_when_previous_state_was_off():
+    states = [
+        sample(2026, 11, 29, 23, 0, "off"),
+        sample(2026, 11, 30, 0, 0, "on"),
+        sample(2026, 11, 30, 1, 0, "off"),
+    ]
+    result = learn_from_states(
+        "light.test",
+        states,
+        datetime(2026, 11, 30).date(),
+        datetime(2026, 12, 1).date(),
+        ZONE,
+    )
+    (candidate,) = result["proposals"]
+    assert (candidate["start"], candidate["duration"]) == (0, 60)

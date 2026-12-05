@@ -12,6 +12,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
     async_recorder_block_till_done,
 )
 
+from custom_components.casper_presence.history import async_learn
 from custom_components.casper_presence.model import control_time
 
 
@@ -183,6 +184,39 @@ async def test_setup_switch_and_websocket(
     assert response["result"]["schedule_enabled"] is False
     assert response["result"]["windows"] == [window, disabled_window]
     assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_history_suggestions_from_recorded_light_states(recorder_mock, hass, freezer):
+    await hass.async_start()
+    initial = dt_util.now()
+    hass.states.async_set("light.recorded", "off")
+    await hass.async_block_till_done()
+    await async_recorder_block_till_done(hass)
+    for day in range(1, 8):
+        on = (initial + timedelta(days=day)).replace(hour=18, minute=0, second=0, microsecond=0)
+        if day == 3:
+            freezer.move_to(on - timedelta(hours=8))
+            hass.states.async_set("light.recorded", "unknown")
+            await hass.async_block_till_done()
+            await async_recorder_block_till_done(hass)
+            freezer.move_to(on - timedelta(hours=7))
+            hass.states.async_set("light.recorded", "off")
+            await hass.async_block_till_done()
+            await async_recorder_block_till_done(hass)
+        freezer.move_to(on)
+        hass.states.async_set("light.recorded", "on")
+        await hass.async_block_till_done()
+        await async_recorder_block_till_done(hass)
+        freezer.move_to(on + timedelta(hours=1))
+        hass.states.async_set("light.recorded", "off")
+        await hass.async_block_till_done()
+        await async_recorder_block_till_done(hass)
+    freezer.move_to((initial + timedelta(days=8)).replace(hour=12, minute=0))
+    result = await async_learn(hass, "light.recorded", 7)
+    assert result["usable_days"] == 6
+    assert result["partial_days"] == 1
+    assert len(result["proposals"]) == 7
+    assert all(item["start"] == 18 * 60 and item["duration"] == 60 for item in result["proposals"])
 
 
 def test_panel_translations_match_source():

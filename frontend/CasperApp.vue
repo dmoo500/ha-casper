@@ -434,6 +434,9 @@ function toggleMenu(event: Event): void {
             {{ t("history_title", { days: proposals.usable_days }) }}
           </h3>
           <p class="muted">{{ t("history_coverage") }}</p>
+          <p v-if="proposals.partial_days" class="muted">
+            {{ t("history_partial", { days: proposals.partial_days }) }}
+          </p>
           <p class="muted">
             {{ t("history_help") }}
           </p>

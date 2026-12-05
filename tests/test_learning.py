@@ -44,3 +44,12 @@ class LearningTests(unittest.TestCase):
             propose_intervals([[Interval(10, 30), Interval(20, 40)]])
         with self.assertRaises(ValueError):
             propose_intervals([], matching_window_minutes=-1)
+
+    def test_partial_days_only_contribute_to_matching_observed_intervals(self):
+        candidates = propose_intervals(
+            [[Interval(300, 360)], []],
+            partial_days=[[Interval(305, 365)], [Interval(900, 960)], []],
+        )
+        self.assertEqual(len(candidates), 2)
+        self.assertEqual((candidates[0].observed_days, candidates[0].total_days), (2, 3))
+        self.assertEqual((candidates[1].observed_days, candidates[1].total_days), (1, 3))

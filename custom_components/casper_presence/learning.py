@@ -34,43 +34,49 @@ class Candidate:
 
 
 def propose_intervals(
-    days: list[list[Interval]], *, matching_window_minutes: int = 60
+    days: list[list[Interval]],
+    *,
+    partial_days: list[list[Interval]] | None = None,
+    matching_window_minutes: int = 60,
 ) -> list[Candidate]:
     """Combine similarly timed intervals without counting one day twice.
 
     Each item in days must represent a complete, usable historical day for the
-    same weekday. An empty list means the device was not active that day.
+    same weekday. Partial days contribute only to intervals observed on them.
     """
     if matching_window_minutes < 0:
         raise ValueError("matching_window_minutes must not be negative")
-    if not days:
+    if not days and not partial_days:
         return []
 
-    clusters: list[list[Interval]] = []
-    for intervals in days:
+    clusters: list[list[tuple[Interval, bool]]] = []
+    for intervals, partial in [(day, False) for day in days] + [
+        (day, True) for day in partial_days or []
+    ]:
         ordered = sorted(intervals, key=lambda interval: interval.start)
         if any(left.end > right.start for left, right in pairwise(ordered)):
             raise ValueError("intervals from one day must not overlap")
         used: set[int] = set()
         for interval in ordered:
             eligible = [
-                (abs(interval.start - median(item.start for item in cluster)), index)
+                (abs(interval.start - median(item.start for item, _ in cluster)), index)
                 for index, cluster in enumerate(clusters)
                 if index not in used
-                and abs(interval.start - median(item.start for item in cluster))
+                and abs(interval.start - median(item.start for item, _ in cluster))
                 <= matching_window_minutes
             ]
             if eligible:
                 _, index = min(eligible)
-                clusters[index].append(interval)
+                clusters[index].append((interval, partial))
             else:
                 index = len(clusters)
-                clusters.append([interval])
+                clusters.append([(interval, partial)])
             used.add(index)
 
     candidates = []
     for cluster in clusters:
-        start = round(median(item.start for item in cluster))
-        duration = round(median(item.end - item.start for item in cluster))
-        candidates.append(Candidate(start, start + duration, len(cluster), len(days)))
+        start = round(median(item.start for item, _ in cluster))
+        duration = round(median(item.end - item.start for item, _ in cluster))
+        total_days = len(days) + sum(partial for _, partial in cluster)
+        candidates.append(Candidate(start, start + duration, len(cluster), total_days))
     return sorted(candidates, key=lambda candidate: candidate.start)

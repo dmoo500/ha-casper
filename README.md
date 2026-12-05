@@ -60,7 +60,7 @@ Each device entry repeats weekly and may last up to 52 weeks. Selected overlappi
 
 ## Learning from history
 
-Select an entity and request 7–90 days of history. CASPER uses complete past days with sufficiently known states to suggest similar intervals and assigns a probability based on how often they occurred. Your Recorder retention and exclusions determine how much history is available. Recorded changes from other automations and previous simulations are included without identifying their cause, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
+Select an entity and request 7–90 days of history. CASPER suggests observed intervals from complete days and from partially recorded days when both the start and end are known. It does not infer a transition across unknown or unavailable states. Probabilities use complete days plus partially recorded days on which the matching interval was observed, so they can be less representative when history has gaps. Your Recorder retention and exclusions determine how much history is available. Recorded changes from other automations and previous simulations are included without identifying their cause, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
 
 Other automations remain enabled and can also change a device while CASPER is running. Review their schedules to avoid conflicting actions; CASPER does not detect or disable them.
 

@@ -32,31 +32,33 @@ def _activity(domain: str, state: str) -> bool | None:
 
 
 def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
-    """Create proposals only from days with a known state throughout the day."""
+    """Create proposals from observed intervals without bridging unknown states."""
     domain = entity_id.split(".", 1)[0]
     samples = sorted(
         [(state.last_updated.astimezone(zone), _activity(domain, state.state)) for state in states],
         key=lambda item: item[0],
     )
     by_weekday: dict[int, list[list[Interval]]] = {day: [] for day in range(7)}
+    partial_by_weekday: dict[int, list[list[Interval]]] = {day: [] for day in range(7)}
     for day_offset in range((end - start).days):
         day = start + timedelta(days=day_offset)
         beginning = datetime.combine(day, time.min, tzinfo=zone)
         ending = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone)
-        previous = [sample for sample in samples if sample[0] <= beginning]
-        if not previous or previous[-1][1] is None:
-            continue
-        current = previous[-1][1]
-        in_day = [sample for sample in samples if beginning < sample[0] < ending]
-        if any(value is None for _, value in in_day):
-            continue
+        previous = [sample for sample in samples if sample[0] < beginning]
+        current = previous[-1][1] if previous else None
+        in_day = [sample for sample in samples if beginning <= sample[0] < ending]
         intervals = []
         pending = None
-        valid = True
+        valid = current is not None or bool(
+            in_day and in_day[0][0] == beginning and in_day[0][1] is not None
+        )
         for timestamp, value in in_day:
-            if value and not current:
+            if value is None:
+                valid = False
+                pending = None
+            elif value and current is False:
                 pending = timestamp
-            elif not value and current and pending is not None:
+            elif value is False and current is True and pending is not None:
                 start_minute = pending.hour * 60 + pending.minute
                 end_minute = timestamp.hour * 60 + timestamp.minute
                 if end_minute > start_minute:
@@ -76,10 +78,12 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
                 intervals.append(Interval(start_minute, finish))
         if valid:
             by_weekday[day.weekday()].append(intervals)
+        elif intervals:
+            partial_by_weekday[day.weekday()].append(intervals)
 
     proposals = []
     for weekday, days in by_weekday.items():
-        for candidate in propose_intervals(days):
+        for candidate in propose_intervals(days, partial_days=partial_by_weekday[weekday]):
             proposals.append(
                 {
                     "id": str(uuid4()),
@@ -99,7 +103,11 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
                     "total_days": candidate.total_days,
                 }
             )
-    return {"proposals": proposals, "usable_days": sum(map(len, by_weekday.values()))}
+    return {
+        "proposals": proposals,
+        "usable_days": sum(map(len, by_weekday.values())),
+        "partial_days": sum(map(len, partial_by_weekday.values())),
+    }
 
 
 async def async_learn(hass: HomeAssistant, entity_id: str, days: int) -> dict:
