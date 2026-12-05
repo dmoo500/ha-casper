@@ -83,7 +83,7 @@ class CasperManager:
         for item in entries:
             state = self.hass.states.get(item["entity_id"])
             if state is not None and state.attributes.get("casper_control") is True:
-                raise vol.Invalid("CASPER cannot control its own master switch")
+                raise vol.Invalid("C.A.S.P.E.R. cannot control its own master switch")
         async with self.lock:
             if revision != self.data["revision"]:
                 raise PlanConflict("Plan changed; reload before saving")

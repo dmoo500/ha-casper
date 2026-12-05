@@ -44,6 +44,7 @@ async def test_setup_switch_and_websocket(
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
+    assert hass.data["frontend_panels"]["casper"].sidebar_title == "C.A.S.P.E.R."
     assert hass.states.get("switch.casper").state == "off"
     assert hass.states.get("switch.casper_schedule").state == "on"
     assert hass.states.get("calendar.casper_activation_periods") is not None

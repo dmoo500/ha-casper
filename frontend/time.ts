@@ -11,6 +11,12 @@ export interface CalendarSegment {
   last: boolean;
 }
 
+export function calendarWeekSpans(visibleDays: number): number[] {
+  return Array.from({ length: Math.ceil(visibleDays / 7) }, (_, index) =>
+    Math.min(7, visibleDays - index * 7),
+  );
+}
+
 export function calendarSegments(
   entries: Entry[],
   visibleDays = CALENDAR_DAYS,

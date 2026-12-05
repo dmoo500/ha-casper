@@ -29,8 +29,11 @@ dialog h3:first-child { margin-top: 0; }
 .list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--divider-color); }
 .list li span { flex: 1; }
 .calendar-scroll { overflow: auto; max-height: 72vh; border: 1px solid var(--divider-color); border-radius: 8px; }
-.calendar { display: grid; grid-template-columns: 55px repeat(7, minmax(110px, 1fr)); min-width: 825px; }
-.day-heading { position: sticky; top: 0; z-index: 2; background: var(--card-background-color); padding: 8px; text-align: center; border-bottom: 1px solid var(--divider-color); }
+.calendar { --calendar-header-height: 36px; display: grid; grid-template-columns: 55px repeat(7, minmax(110px, 1fr)); min-width: 825px; }
+.time-heading, .week-heading, .day-heading { position: sticky; background: var(--card-background-color); padding: 8px; text-align: center; border-bottom: 1px solid var(--divider-color); }
+.time-heading { grid-row: span 2; top: 0; z-index: 4; }
+.week-heading { top: 0; z-index: 3; height: var(--calendar-header-height); border-left: 1px solid var(--divider-color); font-weight: 600; }
+.day-heading { top: var(--calendar-header-height); z-index: 2; height: var(--calendar-header-height); }
 .hours, .day-column { height: 1056px; position: relative; }
 .hours span { position: absolute; right: 6px; font-size: .75rem; color: var(--secondary-text-color); transform: translateY(-50%); }
 .day-column { border-left: 1px solid var(--divider-color); background: repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px); }
@@ -40,3 +43,4 @@ dialog h3:first-child { margin-top: 0; }
 .event-resize { color: inherit; background: #0003; border: 0; border-radius: 0; padding: 0; min-height: 10px; height: 10px; cursor: ns-resize; touch-action: none; line-height: 10px; }
 .preview { max-height: 300px; overflow: auto; }
 @media (max-width: 600px) { main { padding: 10px; } section { padding: 12px; } header { padding: 10px; } }
+@media (max-width: 420px) { header { flex-wrap: wrap; } header .primary { flex: 1 1 100%; } }

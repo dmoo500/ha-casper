@@ -22,7 +22,7 @@ def async_register(hass: HomeAssistant) -> None:
 def _manager(hass: HomeAssistant):
     manager = hass.data[DOMAIN].get("manager")
     if manager is None:
-        raise HomeAssistantError("CASPER is not configured")
+        raise HomeAssistantError("C.A.S.P.E.R. is not configured")
     return manager
 
 

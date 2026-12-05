@@ -42,7 +42,7 @@ The local source tree must include the built frontend bundle. If you have change
 ## Getting started
 
 1. Select a test device in **Device weekly schedule** using the searchable entity picker.
-2. Add an entry manually or analyse its history and review the proposed entries in the dialog. Adjust times, duration, probability, random variation and actions as needed.
+2. Add an entry manually or analyse its history and review the proposed entries in the dialog. The calendar groups weekdays under each week and can be scrolled horizontally. Adjust times, duration, probability, random variation and actions as needed.
 3. Save your changes and inspect the preview.
 4. Turn on CASPER manually or add an activation period with a start and end date.
 

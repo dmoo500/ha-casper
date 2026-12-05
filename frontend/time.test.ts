@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   MAX_DURATION,
   calendarSegments,
+  calendarWeekSpans,
   formatTime,
   moveEntry,
   parseTime,
@@ -52,4 +53,10 @@ test("multiweek entry renders through its final day", () => {
   assert.equal(days[6]?.[0]?.duration, 60);
   assert.equal(days[34]?.[0]?.last, true);
   assert.equal(days[34]?.[0]?.duration, 1380);
+});
+
+test("calendar headers span complete and partially visible weeks", () => {
+  assert.deepEqual(calendarWeekSpans(14), [7, 7]);
+  assert.deepEqual(calendarWeekSpans(15), [7, 7, 1]);
+  assert.deepEqual(calendarWeekSpans(21), [7, 7, 7]);
 });

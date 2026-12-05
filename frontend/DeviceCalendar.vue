@@ -2,7 +2,12 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useCalendarDrag } from "./composables/useCalendarDrag";
-import { CALENDAR_DAYS, calendarSegments, formatTime } from "./time";
+import {
+  CALENDAR_DAYS,
+  calendarSegments,
+  calendarWeekSpans,
+  formatTime,
+} from "./time";
 import type { Entry } from "./types";
 
 const props = defineProps<{ entries: Entry[]; days: string[] }>();
@@ -13,6 +18,7 @@ const emit = defineEmits<{
 }>();
 const calendar = ref<HTMLElement | null>(null);
 const visibleDays = ref(14);
+const weeks = computed(() => calendarWeekSpans(visibleDays.value));
 const segments = computed(() =>
   calendarSegments(props.entries, visibleDays.value),
 );
@@ -41,14 +47,17 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
       class="calendar"
       :style="{ gridTemplateColumns: `55px repeat(${visibleDays}, 110px)` }"
     >
-      <div class="day-heading">{{ t("time") }}</div>
+      <div class="time-heading">{{ t("time") }}</div>
+      <div
+        v-for="(span, index) in weeks"
+        :key="index"
+        class="week-heading"
+        :style="{ gridColumn: `span ${span}` }"
+      >
+        {{ t("week_heading", { week: index + 1 }) }}
+      </div>
       <div v-for="index in visibleDays" :key="index" class="day-heading">
-        {{
-          t("week_label", {
-            day: days[(index - 1) % 7],
-            week: Math.ceil(index / 7),
-          })
-        }}
+        {{ days[(index - 1) % 7] }}
       </div>
       <div class="hours">
         <span v-for="i in 24" :key="i" :style="{ top: `${(i - 1) * 44}px` }"

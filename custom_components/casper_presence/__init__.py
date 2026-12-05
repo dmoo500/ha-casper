@@ -43,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass,
         frontend_url_path=PANEL_PATH,
         webcomponent_name="casper-panel",
-        sidebar_title="CASPER",
+        sidebar_title="C.A.S.P.E.R.",
         sidebar_icon="mdi:home-clock-outline",
         module_url=f"/{DOMAIN}_static/casper-panel.js",
         require_admin=True,

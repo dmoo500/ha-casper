@@ -6235,7 +6235,10 @@ var cp = ["aria-pressed", "disabled"], lp = { class: "muted" }, up = { class: "m
 		]));
 	}
 }), vp = 524160;
-function yp(e, t = 371) {
+function yp(e) {
+	return Array.from({ length: Math.ceil(e / 7) }, (t, n) => Math.min(7, e - n * 7));
+}
+function bp(e, t = 371) {
 	let n = Array.from({ length: t }, () => []);
 	for (let t of e) {
 		let e = t.duration, r = t.day, i = t.start;
@@ -6252,32 +6255,32 @@ function yp(e, t = 371) {
 	}
 	return n;
 }
-function bp(e) {
+function xp(e) {
 	let t = /^(\d{2}):(\d{2})$/.exec(e);
 	if (!t) return null;
 	let n = Number(t[1]), r = Number(t[2]);
 	return n < 24 && r < 60 ? n * 60 + r : null;
 }
-function xp(e) {
+function Sp(e) {
 	let t = (e % 1440 + 1440) % 1440;
 	return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
-function Sp(e, t, n) {
+function Cp(e, t, n) {
 	return {
 		...e,
 		day: t,
 		start: Math.max(0, Math.min(1439, Math.round(n / 5) * 5))
 	};
 }
-function Cp(e, t) {
+function wp(e, t) {
 	return {
 		...e,
 		duration: Math.max(1, Math.min(vp, Math.round((e.duration + t) / 5) * 5))
 	};
 }
 // frontend/composables/useCalendarDrag.ts
-var wp = 1056;
-function Tp(e, t, n, r) {
+var Tp = 1056;
+function Ep(e, t, n, r) {
 	let i = null, a, o = 0;
 	function s() {
 		let e = i?.target.closest(".event");
@@ -6313,7 +6316,7 @@ function Tp(e, t, n, r) {
 	}
 	function d(r) {
 		if (!i || r.pointerId !== i.pointerId) return;
-		let a = i, o = (r.clientY - a.y) * 1440 / wp, c = Array.from(e.value?.querySelectorAll(".day-column") ?? []).findIndex((e) => {
+		let a = i, o = (r.clientY - a.y) * 1440 / Tp, c = Array.from(e.value?.querySelectorAll(".day-column") ?? []).findIndex((e) => {
 			let t = e.getBoundingClientRect();
 			return r.clientX >= t.left && r.clientX < t.right;
 		}), l = c < 0 ? 0 : c - a.column;
@@ -6321,7 +6324,7 @@ function Tp(e, t, n, r) {
 			a.resize || n(a.entry), s();
 			return;
 		}
-		let u = a.resize ? Cp(a.entry, o + l * 1440) : Sp(a.entry, ((a.entry.day + l) % 7 + 7) % 7, a.entry.start + o);
+		let u = a.resize ? wp(a.entry, o + l * 1440) : Cp(a.entry, ((a.entry.day + l) % 7 + 7) % 7, a.entry.start + o);
 		s(), t(u);
 	}
 	return {
@@ -6332,15 +6335,15 @@ function Tp(e, t, n, r) {
 	};
 }
 // frontend/DeviceCalendar.vue?vue&type=script&setup=true&lang.ts
-var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "day-heading" }, Ap = { class: "hours" }, jp = ["aria-label"], Mp = [
+var Dp = { class: "row" }, Op = ["disabled"], kp = ["disabled"], Ap = { class: "time-heading" }, jp = { class: "hours" }, Mp = ["aria-label"], Np = [
 	"aria-label",
 	"onPointerdown",
 	"onClick"
-], Np = [
+], Pp = [
 	"aria-label",
 	"onPointerdown",
 	"onClick"
-], Pp = /* @__PURE__ */ ui({
+], Fp = /* @__PURE__ */ ui({
 	__name: "DeviceCalendar",
 	props: {
 		entries: {},
@@ -6348,18 +6351,18 @@ var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "
 	},
 	emits: ["update", "edit"],
 	setup(e, { emit: t }) {
-		let n = e, { t: r } = Xf(), i = t, a = /* @__PURE__ */ ir(null), o = /* @__PURE__ */ ir(14), s = Jo(() => yp(n.entries, o.value));
-		function c(e) {
+		let n = e, { t: r } = Xf(), i = t, a = /* @__PURE__ */ ir(null), o = /* @__PURE__ */ ir(14), s = Jo(() => yp(o.value)), c = Jo(() => bp(n.entries, o.value));
+		function l(e) {
 			o.value = Math.min(371, o.value + e);
 		}
-		let { pointerDown: l, pointerMove: u, pointerUp: d, pointerCancel: f } = Tp(a, (e) => i("update", e), (e) => i("edit", e), () => c(7));
-		return (t, n) => (B(), V(z, null, [H("div", Ep, [H("button", {
+		let { pointerDown: u, pointerMove: d, pointerUp: f, pointerCancel: p } = Ep(a, (e) => i("update", e), (e) => i("edit", e), () => l(7));
+		return (t, n) => (B(), V(z, null, [H("div", Dp, [H("button", {
 			disabled: o.value === R(371),
-			onClick: n[0] ||= (e) => c(1)
-		}, P(R(r)("add_day")), 9, Dp), H("button", {
+			onClick: n[0] ||= (e) => l(1)
+		}, P(R(r)("add_day")), 9, Op), H("button", {
 			disabled: o.value === R(371),
-			onClick: n[1] ||= (e) => c(7)
-		}, P(R(r)("add_week")), 9, Op)]), H("div", {
+			onClick: n[1] ||= (e) => l(7)
+		}, P(R(r)("add_week")), 9, kp)]), H("div", {
 			ref_key: "calendar",
 			ref: a,
 			class: "calendar-scroll"
@@ -6367,15 +6370,17 @@ var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "
 			class: "calendar",
 			style: mt({ gridTemplateColumns: `55px repeat(${o.value}, 110px)` })
 		}, [
-			H("div", kp, P(R(r)("time")), 1),
+			H("div", Ap, P(R(r)("time")), 1),
+			(B(!0), V(z, null, Fi(s.value, (e, t) => (B(), V("div", {
+				key: t,
+				class: "week-heading",
+				style: mt({ gridColumn: `span ${e}` })
+			}, P(R(r)("week_heading", { week: t + 1 })), 5))), 128)),
 			(B(!0), V(z, null, Fi(o.value, (t) => (B(), V("div", {
 				key: t,
 				class: "day-heading"
-			}, P(R(r)("week_label", {
-				day: e.days[(t - 1) % 7],
-				week: Math.ceil(t / 7)
-			})), 1))), 128)),
-			H("div", Ap, [(B(), V(z, null, Fi(24, (e) => H("span", {
+			}, P(e.days[(t - 1) % 7]), 1))), 128)),
+			H("div", jp, [(B(), V(z, null, Fi(24, (e) => H("span", {
 				key: e,
 				style: mt({ top: `${(e - 1) * 44}px` })
 			}, P(String(e - 1).padStart(2, "0")) + ":00", 5)), 64))]),
@@ -6386,10 +6391,10 @@ var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "
 					day: e.days[(t - 1) % 7],
 					week: Math.ceil(t / 7)
 				}),
-				onPointermove: n[2] ||= (...e) => R(u) && R(u)(...e),
-				onPointerup: n[3] ||= (...e) => R(d) && R(d)(...e),
-				onPointercancel: n[4] ||= (...e) => R(f) && R(f)(...e)
-			}, [(B(!0), V(z, null, Fi(s.value[t - 1], (n) => (B(), V("div", {
+				onPointermove: n[2] ||= (...e) => R(d) && R(d)(...e),
+				onPointerup: n[3] ||= (...e) => R(f) && R(f)(...e),
+				onPointercancel: n[4] ||= (...e) => R(p) && R(p)(...e)
+			}, [(B(!0), V(z, null, Fi(c.value[t - 1], (n) => (B(), V("div", {
 				key: n.entry.id,
 				class: yt(["event", { disabled: !n.entry.enabled }]),
 				style: mt({
@@ -6400,30 +6405,30 @@ var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "
 				class: "event-move",
 				"aria-label": R(r)("event_label", {
 					day: e.days[n.entry.day],
-					time: R(xp)(n.entry.start),
+					time: R(Sp)(n.entry.start),
 					duration: n.entry.duration
 				}),
-				onPointerdown: (e) => n.first && R(l)(e, n.entry, !1, t - 1),
+				onPointerdown: (e) => n.first && R(u)(e, n.entry, !1, t - 1),
 				onClick: (e) => (!n.first || e.detail === 0) && i("edit", n.entry)
-			}, P(n.first ? R(xp)(n.entry.start) : "↳") + " " + P(n.last ? `–${R(xp)(n.start + n.duration)}` : "…"), 41, Mp), n.last ? (B(), V("button", {
+			}, P(n.first ? R(Sp)(n.entry.start) : "↳") + " " + P(n.last ? `–${R(Sp)(n.start + n.duration)}` : "…"), 41, Np), n.last ? (B(), V("button", {
 				key: 0,
 				class: "event-resize",
 				"aria-label": R(r)("resize_label", {
 					day: e.days[n.entry.day],
-					time: R(xp)(n.entry.start)
+					time: R(Sp)(n.entry.start)
 				}),
-				onPointerdown: (e) => R(l)(e, n.entry, !0, t - 1),
+				onPointerdown: (e) => R(u)(e, n.entry, !0, t - 1),
 				onClick: (e) => e.detail === 0 && i("edit", n.entry)
-			}, " ⋮ ", 40, Np)) : xo("", !0)], 6))), 128))], 40, jp))), 128))
+			}, " ⋮ ", 40, Pp)) : xo("", !0)], 6))), 128))], 40, Mp))), 128))
 		], 4)], 512)], 64));
 	}
-}), Fp = 1e4, Ip = class extends Error {
+}), Ip = 1e4, Lp = class extends Error {
 	result;
 	cause;
 	constructor(e, t) {
-		super(e.missing.length > 0 ? `Unable to load Home Assistant components: ${e.missing.join(", ")}` : "Unable to load Home Assistant components"), this.name = "HaComponentsLoadError", this.result = Hp(e), this.cause = t;
+		super(e.missing.length > 0 ? `Unable to load Home Assistant components: ${e.missing.join(", ")}` : "Unable to load Home Assistant components"), this.name = "HaComponentsLoadError", this.result = Up(e), this.cause = t;
 	}
-}, Lp = [
+}, Rp = [
 	"ha-form",
 	"ha-icon",
 	"ha-icon-button",
@@ -6436,7 +6441,7 @@ var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "
 	"ha-svg-icon",
 	"ha-alert",
 	"ha-button"
-], Rp = {
+], zp = {
 	"ha-target-picker": ["history"],
 	"ha-date-range-picker": ["history"],
 	"ha-time-input": ["history"],
@@ -6456,14 +6461,14 @@ var Ep = { class: "row" }, Dp = ["disabled"], Op = ["disabled"], kp = { class: "
 	"ha-media-manage-button": ["media-browser"],
 	"ha-browse-media-manual": ["media-browser"],
 	"ha-browse-media-tts": ["media-browser"]
-}, zp = [
+}, Bp = [
 	"config-automation",
 	"history",
 	"config-general",
 	"config-labels",
 	"media-browser"
-], Bp = /* @__PURE__ */ new Map(), Vp;
-function Hp(e) {
+], Vp = /* @__PURE__ */ new Map(), Hp;
+function Up(e) {
 	return {
 		requested: [...e.requested],
 		alreadyDefined: [...e.alreadyDefined],
@@ -6472,63 +6477,63 @@ function Hp(e) {
 		attemptedStrategies: [...e.attemptedStrategies]
 	};
 }
-function Up(e) {
-	let t = e ?? Lp, n = /* @__PURE__ */ new Set();
+function Wp(e) {
+	let t = e ?? Rp, n = /* @__PURE__ */ new Set();
 	for (let e of t) {
 		let t = e.trim();
 		t && n.add(t);
 	}
 	return [...n];
 }
-function Wp(e) {
-	return typeof e == "number" && Number.isFinite(e) && e > 0 ? e : Fp;
-}
 function Gp(e) {
+	return typeof e == "number" && Number.isFinite(e) && e > 0 ? e : Ip;
+}
+function Kp(e) {
 	return e === "card" ? "card" : "targeted";
 }
-function Kp(e, t) {
+function qp(e, t) {
 	let n = Error(e);
 	return t !== void 0 && (n.cause = t), n;
 }
-function qp(e, t, n) {
+function Jp(e, t, n) {
 	let r, i = Promise.resolve(e).catch((e) => {
-		throw Kp(`Failed while ${n}`, e);
+		throw qp(`Failed while ${n}`, e);
 	}), a = new Promise((e, i) => {
 		r = setTimeout(() => {
-			i(Kp(`Timed out while ${n}`));
+			i(qp(`Timed out while ${n}`));
 		}, t);
 	});
 	return Promise.race([i, a]).finally(() => {
 		r !== void 0 && clearTimeout(r);
 	});
 }
-function Jp() {
-	return typeof window < "u" && typeof document < "u" && Yp();
-}
 function Yp() {
+	return typeof window < "u" && typeof document < "u" && Xp();
+}
+function Xp() {
 	return typeof customElements < "u" && customElements !== null && typeof customElements.get == "function" && typeof customElements.whenDefined == "function";
 }
-function Xp(e) {
+function Zp(e) {
 	return customElements.get(e) !== void 0;
 }
-function Zp(e) {
-	return Rp[e] ?? ["config-automation"];
-}
 function Qp(e) {
+	return zp[e] ?? ["config-automation"];
+}
+function $p(e) {
 	let t = /* @__PURE__ */ new Set();
-	for (let n of e) for (let e of Zp(n)) t.add(e);
+	for (let n of e) for (let e of Qp(n)) t.add(e);
 	return [...t];
 }
-function $p(e, t, n) {
+function em(e, t, n) {
 	let r = e?.routes?.[t]?.load;
-	if (typeof r != "function") throw Kp(`No load() route for ${t} in ${n}`);
+	if (typeof r != "function") throw qp(`No load() route for ${t} in ${n}`);
 	return r;
 }
-async function em(e, t, n) {
-	if (!Jp()) throw Kp("A DOM environment is required to load Home Assistant components");
-	await qp(customElements.whenDefined("partial-panel-resolver"), n, "waiting for partial-panel-resolver");
+async function tm(e, t, n) {
+	if (!Yp()) throw qp("A DOM environment is required to load Home Assistant components");
+	await Jp(customElements.whenDefined("partial-panel-resolver"), n, "waiting for partial-panel-resolver");
 	let r = document.createElement("partial-panel-resolver");
-	if (!r) throw Kp("Failed to create partial-panel-resolver");
+	if (!r) throw qp("Failed to create partial-panel-resolver");
 	let i = { [t]: {
 		url_path: t,
 		component_name: e
@@ -6538,49 +6543,49 @@ async function em(e, t, n) {
 		r.hass = { panels: i };
 		let e = r._updateRoutes();
 		typeof e == "object" && e && "then" in e && typeof e.then == "function" && Promise.resolve(e).catch(() => void 0), a = r.routerOptions;
-	} else throw Kp("partial-panel-resolver exposes neither _getRoutes() nor _updateRoutes()");
-	await qp($p(a, t, "partial-panel-resolver").call(a?.routes?.[t]), n, `loading ${e} panel`);
+	} else throw qp("partial-panel-resolver exposes neither _getRoutes() nor _updateRoutes()");
+	await Jp(em(a, t, "partial-panel-resolver").call(a?.routes?.[t]), n, `loading ${e} panel`);
 }
-function tm(e) {
-	if (Vp) return Vp;
+function nm(e) {
+	if (Hp) return Hp;
 	let t;
 	return t = (async () => {
-		await em("config", "tmp", e), await qp(customElements.whenDefined("ha-panel-config"), e, "waiting for ha-panel-config");
+		await tm("config", "tmp", e), await Jp(customElements.whenDefined("ha-panel-config"), e, "waiting for ha-panel-config");
 		let t = document.createElement("ha-panel-config");
-		if (!t) throw Kp("Failed to create ha-panel-config");
-		if (!t.routerOptions?.routes) throw Kp("ha-panel-config exposes no routes");
+		if (!t) throw qp("Failed to create ha-panel-config");
+		if (!t.routerOptions?.routes) throw qp("ha-panel-config exposes no routes");
 		return t.routerOptions;
 	})().catch((e) => {
-		throw Vp === t && (Vp = void 0), e;
-	}), Vp = t, t;
+		throw Hp === t && (Hp = void 0), e;
+	}), Hp = t, t;
 }
-async function nm(e, t) {
-	let n = await tm(t);
-	await qp($p(n, e, "ha-panel-config").call(n.routes?.[e]), t, `loading ${e} route`);
-}
-function rm(e) {
-	return em("history", "history", e);
+async function rm(e, t) {
+	let n = await nm(t);
+	await Jp(em(n, e, "ha-panel-config").call(n.routes?.[e]), t, `loading ${e} route`);
 }
 function im(e) {
-	return em("media-browser", "media-browser", e);
+	return tm("history", "history", e);
 }
-var am = {
-	"config-automation": (e) => nm("automation", e),
-	history: rm,
-	"config-general": (e) => nm("general", e),
-	"config-labels": (e) => nm("labels", e),
-	"media-browser": im
+function am(e) {
+	return tm("media-browser", "media-browser", e);
+}
+var om = {
+	"config-automation": (e) => rm("automation", e),
+	history: im,
+	"config-general": (e) => rm("general", e),
+	"config-labels": (e) => rm("labels", e),
+	"media-browser": am
 };
-function om(e, t) {
-	let n = Bp.get(e);
+function sm(e, t) {
+	let n = Vp.get(e);
 	if (n) return n;
 	let r;
-	return r = am[e](t).catch((t) => {
-		throw Bp.get(e) === r && Bp.delete(e), t;
-	}), Bp.set(e, r), r;
+	return r = om[e](t).catch((t) => {
+		throw Vp.get(e) === r && Vp.delete(e), t;
+	}), Vp.set(e, r), r;
 }
-function sm(e, t, n) {
-	let r = e.filter((e) => !Xp(e)), i = new Set(t);
+function cm(e, t, n) {
+	let r = e.filter((e) => !Zp(e)), i = new Set(t);
 	return {
 		requested: [...e],
 		alreadyDefined: [...t],
@@ -6589,58 +6594,58 @@ function sm(e, t, n) {
 		attemptedStrategies: [...n]
 	};
 }
-function cm(e, t, n) {
-	for (let [r, i] of t) (n === "card" || e.some((e) => Zp(e).includes(r))) && Bp.get(r) === i && Bp.delete(r);
+function lm(e, t, n) {
+	for (let [r, i] of t) (n === "card" || e.some((e) => Qp(e).includes(r))) && Vp.get(r) === i && Vp.delete(r);
 }
-async function lm(e, t) {
-	let n = Up(e), r = [], i = Yp() ? n.filter(Xp) : [];
-	if (i.length === n.length) return sm(n, i, r);
-	if (!Jp()) {
+async function um(e, t) {
+	let n = Wp(e), r = [], i = Xp() ? n.filter(Zp) : [];
+	if (i.length === n.length) return cm(n, i, r);
+	if (!Yp()) {
 		let e = new Set(i);
-		throw new Ip({
+		throw new Lp({
 			requested: [...n],
 			alreadyDefined: [...i],
 			loaded: [],
 			missing: n.filter((t) => !e.has(t)),
 			attemptedStrategies: r
-		}, Kp("A DOM environment is required to load Home Assistant components"));
+		}, qp("A DOM environment is required to load Home Assistant components"));
 	}
-	let a = Wp(t?.timeoutMs), o = Gp(t?.discovery), s = /* @__PURE__ */ new Map(), c;
+	let a = Gp(t?.timeoutMs), o = Kp(t?.discovery), s = /* @__PURE__ */ new Map(), c;
 	try {
-		for (let e of Qp(n.filter((e) => !i.includes(e)))) {
-			if (!n.filter((e) => !Xp(e)).some((t) => Zp(t).includes(e))) continue;
+		for (let e of $p(n.filter((e) => !i.includes(e)))) {
+			if (!n.filter((e) => !Zp(e)).some((t) => Qp(t).includes(e))) continue;
 			r.push(e);
-			let t = om(e, a);
+			let t = sm(e, a);
 			s.set(e, t), await t;
 		}
-		if (o === "card") for (let e of zp) {
+		if (o === "card") for (let e of Bp) {
 			if (s.has(e)) continue;
-			if (n.every(Xp)) break;
+			if (n.every(Zp)) break;
 			r.push(e);
-			let t = om(e, a);
+			let t = sm(e, a);
 			s.set(e, t), await t;
 		}
 	} catch (e) {
 		c = e;
 	}
-	let l = sm(n, i, r);
-	if (c !== void 0 || l.missing.length > 0) throw cm(l.missing, s, o), new Ip(l, c);
+	let l = cm(n, i, r);
+	if (c !== void 0 || l.missing.length > 0) throw lm(l.missing, s, o), new Lp(l, c);
 	return l;
 }
 // frontend/EntityPicker.vue?vue&type=script&setup=true&lang.ts
-var um = { class: "entity-picker" }, dm = [
+var dm = { class: "entity-picker" }, fm = [
 	".hass",
 	".selector",
 	".value",
 	".label",
 	".disabled"
-], fm = {
+], pm = {
 	class: "notice error",
 	role: "alert"
-}, pm = {
+}, mm = {
 	key: 2,
 	class: "muted"
-}, mm = /* @__PURE__ */ ui({
+}, hm = /* @__PURE__ */ ui({
 	__name: "EntityPicker",
 	props: /*@__PURE__*/ Ui({
 		hass: {},
@@ -6661,7 +6666,7 @@ var um = { class: "entity-picker" }, dm = [
 		async function s() {
 			a.value = "";
 			try {
-				await lm(["ha-selector"]), i.value = !0;
+				await um(["ha-selector"]), i.value = !0;
 			} catch (e) {
 				console.error("CASPER could not load the Home Assistant entity selector", e), a.value = r("entity_picker_error");
 			}
@@ -6671,7 +6676,7 @@ var um = { class: "entity-picker" }, dm = [
 			let t = e.detail?.value;
 			(typeof t == "string" || t === void 0) && (n.value = t ?? "");
 		}
-		return Ti(s), (t, l) => (B(), V("div", um, [i.value && e.hass ? (B(), V("ha-selector", {
+		return Ti(s), (t, l) => (B(), V("div", dm, [i.value && e.hass ? (B(), V("ha-selector", {
 			key: 0,
 			".hass": e.hass,
 			".selector": o.value,
@@ -6680,15 +6685,15 @@ var um = { class: "entity-picker" }, dm = [
 			".required": !1,
 			".disabled": e.disabled ?? !1,
 			onValueChanged: c
-		}, null, 40, dm)) : a.value ? (B(), V(z, { key: 1 }, [H("p", fm, P(a.value), 1), H("button", { onClick: s }, P(R(r)("retry")), 1)], 64)) : (B(), V("p", pm, P(R(r)("entity_picker_loading")), 1))]));
+		}, null, 40, fm)) : a.value ? (B(), V(z, { key: 1 }, [H("p", pm, P(a.value), 1), H("button", { onClick: s }, P(R(r)("retry")), 1)], 64)) : (B(), V("p", mm, P(R(r)("entity_picker_loading")), 1))]));
 	}
-}), hm = { class: "editor" }, gm = { id: "entry-dialog-title" }, _m = { class: "row" }, vm = ["value"], ym = ["value"], bm = ["max"], xm = ["aria-label"], Sm = ["aria-label"], Cm = ["aria-label"], wm = ["aria-label"], Tm = ["aria-label", "onClick"], Em = { class: "row" }, Dm = { value: "power" }, Om = {
+}), gm = { class: "editor" }, _m = { id: "entry-dialog-title" }, vm = { class: "row" }, ym = ["value"], bm = ["value"], xm = ["max"], Sm = ["aria-label"], Cm = ["aria-label"], wm = ["aria-label"], Tm = ["aria-label"], Em = ["aria-label", "onClick"], Dm = { class: "row" }, Om = { value: "power" }, km = {
 	key: 0,
 	value: "media"
-}, km = { value: "script" }, Am = { value: "off" }, jm = {
+}, Am = { value: "script" }, jm = { value: "off" }, Mm = {
 	key: 0,
 	value: "stop"
-}, Mm = { value: "none" }, Nm = { class: "muted" }, Pm = /* @__PURE__ */ ui({
+}, Nm = { value: "none" }, Pm = { class: "muted" }, Fm = /* @__PURE__ */ ui({
 	__name: "EntryEditor",
 	props: /*@__PURE__*/ Ui({
 		name: {},
@@ -6706,15 +6711,15 @@ var um = { class: "entity-picker" }, dm = [
 	setup(e, { emit: t }) {
 		let n = la(e, "draft"), r = t, { t: i } = Xf();
 		function a(e, t) {
-			e.start = bp(t.target.value) ?? -1;
+			e.start = xp(t.target.value) ?? -1;
 		}
-		return (t, o) => (B(), V("div", hm, [
-			H("h3", gm, P(R(i)("entry", { name: e.name })), 1),
-			H("div", _m, [
+		return (t, o) => (B(), V("div", gm, [
+			H("h3", _m, P(R(i)("entry", { name: e.name })), 1),
+			H("div", vm, [
 				H("label", null, [bo(P(R(i)("weekday")) + " ", 1), Kr(H("select", { "onUpdate:modelValue": o[0] ||= (e) => n.value.day = e }, [(B(!0), V(z, null, Fi(e.days, (e, t) => (B(), V("option", {
 					key: e,
 					value: t
-				}, P(e), 9, vm))), 128))], 512), [[
+				}, P(e), 9, ym))), 128))], 512), [[
 					Gs,
 					n.value.day,
 					void 0,
@@ -6722,15 +6727,15 @@ var um = { class: "entity-picker" }, dm = [
 				]])]),
 				H("label", null, [bo(P(R(i)("start")) + " ", 1), H("input", {
 					type: "time",
-					value: R(xp)(n.value.start),
+					value: R(Sp)(n.value.start),
 					onChange: o[1] ||= (e) => a(n.value, e)
-				}, null, 40, ym)]),
+				}, null, 40, bm)]),
 				H("label", null, [bo(P(R(i)("duration")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[2] ||= (e) => n.value.duration = e,
 					type: "number",
 					min: "1",
 					max: R(vp)
-				}, null, 8, bm), [[
+				}, null, 8, xm), [[
 					Hs,
 					n.value.duration,
 					void 0,
@@ -6739,19 +6744,19 @@ var um = { class: "entity-picker" }, dm = [
 				H("button", {
 					"aria-label": R(i)("earlier"),
 					onClick: o[3] ||= (e) => n.value.start = Math.max(0, n.value.start - 5)
-				}, P(R(i)("start_minus")), 9, xm),
+				}, P(R(i)("start_minus")), 9, Sm),
 				H("button", {
 					"aria-label": R(i)("later"),
 					onClick: o[4] ||= (e) => n.value.start = Math.min(1439, n.value.start + 5)
-				}, P(R(i)("start_plus")), 9, Sm),
+				}, P(R(i)("start_plus")), 9, Cm),
 				H("button", {
 					"aria-label": R(i)("shorter"),
 					onClick: o[5] ||= (e) => n.value.duration = Math.max(1, n.value.duration - 5)
-				}, P(R(i)("duration_minus")), 9, Cm),
+				}, P(R(i)("duration_minus")), 9, wm),
 				H("button", {
 					"aria-label": R(i)("longer"),
 					onClick: o[6] ||= (e) => n.value.duration = Math.min(R(524160), n.value.duration + 5)
-				}, P(R(i)("duration_plus")), 9, wm),
+				}, P(R(i)("duration_plus")), 9, Tm),
 				H("label", null, [bo(P(R(i)("jitter")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[7] ||= (e) => n.value.jitter = e,
 					type: "number",
@@ -6772,7 +6777,7 @@ var um = { class: "entity-picker" }, dm = [
 					key: e,
 					"aria-label": R(i)("jitter_label", { minutes: e }),
 					onClick: (t) => n.value.jitter = e
-				}, " ±" + P(e), 9, Tm)), 64)),
+				}, " ±" + P(e), 9, Em)), 64)),
 				H("label", null, [bo(P(R(i)("probability")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[8] ||= (e) => n.value.probability = e,
 					type: "number",
@@ -6790,17 +6795,17 @@ var um = { class: "entity-picker" }, dm = [
 				}, null, 512), [[Us, n.value.enabled]])])
 			]),
 			H("h3", null, P(R(i)("actions")), 1),
-			H("div", Em, [
+			H("div", Dm, [
 				H("label", null, [bo(P(R(i)("on_start")) + " ", 1), Kr(H("select", { "onUpdate:modelValue": o[10] ||= (e) => n.value.mode = e }, [
-					H("option", Dm, P(R(i)("power_on")), 1),
-					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", Om, P(R(i)("play_media")), 1)) : xo("", !0),
-					H("option", km, P(R(i)("run_script")), 1)
+					H("option", Om, P(R(i)("power_on")), 1),
+					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", km, P(R(i)("play_media")), 1)) : xo("", !0),
+					H("option", Am, P(R(i)("run_script")), 1)
 				], 512), [[Gs, n.value.mode]])]),
 				n.value.mode === "media" ? (B(), V(z, { key: 0 }, [H("label", null, [bo(P(R(i)("media_id")) + " ", 1), Kr(H("input", { "onUpdate:modelValue": o[11] ||= (e) => n.value.media_id = e }, null, 512), [[Hs, n.value.media_id]])]), H("label", null, [bo(P(R(i)("media_type")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[12] ||= (e) => n.value.media_type = e,
 					placeholder: "video"
 				}, null, 512), [[Hs, n.value.media_type]])])], 64)) : xo("", !0),
-				n.value.mode === "script" ? (B(), uo(mm, {
+				n.value.mode === "script" ? (B(), uo(hm, {
 					key: 1,
 					modelValue: n.value.script,
 					"onUpdate:modelValue": o[13] ||= (e) => n.value.script = e,
@@ -6813,9 +6818,9 @@ var um = { class: "entity-picker" }, dm = [
 					"label"
 				])) : xo("", !0),
 				H("label", null, [bo(P(R(i)("on_end")) + " ", 1), Kr(H("select", { "onUpdate:modelValue": o[14] ||= (e) => n.value.end_action = e }, [
-					H("option", Am, P(R(i)("power_off")), 1),
-					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", jm, P(R(i)("stop_media")), 1)) : xo("", !0),
-					H("option", Mm, P(R(i)("no_action")), 1)
+					H("option", jm, P(R(i)("power_off")), 1),
+					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", Mm, P(R(i)("stop_media")), 1)) : xo("", !0),
+					H("option", Nm, P(R(i)("no_action")), 1)
 				], 512), [[Gs, n.value.end_action]])]),
 				H("button", {
 					class: "primary",
@@ -6827,10 +6832,10 @@ var um = { class: "entity-picker" }, dm = [
 					onClick: o[17] ||= (e) => r("delete")
 				}, P(R(i)("delete")), 1)
 			]),
-			H("p", Nm, P(R(i)("jitter_help")), 1)
+			H("p", Pm, P(R(i)("jitter_help")), 1)
 		]));
 	}
-}), Fm = ["aria-labelledby"], Im = /* @__PURE__ */ ui({
+}), Im = ["aria-labelledby"], Lm = /* @__PURE__ */ ui({
 	__name: "ModalDialog",
 	props: { labelledby: {} },
 	emits: ["close"],
@@ -6843,47 +6848,47 @@ var um = { class: "entity-picker" }, dm = [
 			ref: r,
 			"aria-labelledby": e.labelledby,
 			onCancel: i[0] ||= Qs((e) => n("close"), ["prevent"])
-		}, [Ii(t.$slots, "default")], 40, Fm));
+		}, [Ii(t.$slots, "default")], 40, Im));
 	}
-}), Lm = { key: 0 }, Rm = {
+}), Rm = { key: 0 }, zm = {
 	class: "notice error",
 	role: "alert"
-}, zm = { key: 1 }, Bm = ["aria-label"], Vm = ["src"], Hm = ["disabled", "aria-pressed"], Um = {
+}, Bm = { key: 1 }, Vm = ["aria-label"], Hm = ["src"], Um = ["disabled", "aria-pressed"], Wm = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, Wm = {
+}, Gm = {
 	key: 1,
 	class: "notice error",
 	role: "status"
-}, Gm = {
+}, Km = {
 	key: 2,
 	class: "notice"
-}, Km = ["disabled"], qm = ["disabled"], Jm = { class: "row" }, Ym = ["disabled"], Xm = ["disabled"], Zm = { class: "muted" }, Qm = {
+}, qm = ["disabled"], Jm = ["disabled"], Ym = { class: "row" }, Xm = ["disabled"], Zm = ["disabled"], Qm = { class: "muted" }, $m = {
 	key: 0,
 	class: "notice",
 	role: "note"
-}, $m = { key: 2 }, eh = {
+}, eh = { key: 2 }, th = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, th = { id: "history-dialog-title" }, nh = {
+}, nh = { id: "history-dialog-title" }, rh = {
 	key: 0,
 	class: "muted"
-}, rh = {
+}, ih = {
 	key: 1,
 	class: "notice error",
 	role: "alert"
-}, ih = { class: "muted" }, ah = {
+}, ah = { class: "muted" }, oh = {
 	key: 2,
 	class: "muted"
-}, oh = { class: "muted" }, sh = { class: "list" }, ch = ["value"], lh = { key: 4 }, uh = { class: "muted" }, dh = ["aria-label", "value"], fh = {
+}, sh = { class: "muted" }, ch = { class: "list" }, lh = ["value"], uh = { key: 4 }, dh = { class: "muted" }, fh = ["aria-label", "value"], ph = {
 	key: 1,
 	role: "alert"
-}, ph = {
+}, mh = {
 	key: 0,
 	class: "muted"
-}, mh = { class: "list preview" }, hh = { key: 1 }, gh = /* @__PURE__ */ ui({
+}, hh = { class: "list preview" }, gh = { key: 1 }, _h = /* @__PURE__ */ ui({
 	__name: "CasperApp",
 	props: {
 		state: {},
@@ -7074,32 +7079,32 @@ var um = { class: "entity-picker" }, dm = [
 				key: 0,
 				"aria-label": R(n)("menu"),
 				onClick: fe
-			}, " ☰ ", 8, Bm)) : xo("", !0),
+			}, " ☰ ", 8, Vm)) : xo("", !0),
 			H("img", {
 				src: e.iconUrl,
 				alt: ""
-			}, null, 8, Vm),
-			i[13] ||= H("h1", null, "CASPER", -1),
+			}, null, 8, Hm),
+			i[13] ||= H("h1", null, "C.A.S.P.E.R.", -1),
 			H("button", {
 				class: "primary",
 				disabled: p.value,
 				"aria-pressed": o.value.enabled,
 				onClick: S
-			}, P(R(n)(o.value.enabled ? "disable" : "enable")), 9, Hm)
+			}, P(R(n)(o.value.enabled ? "disable" : "enable")), 9, Um)
 		]), H("main", null, [
-			m.value ? (B(), V("p", Um, P(m.value), 1)) : xo("", !0),
-			o.value.last_error ? (B(), V("p", Wm, P(R(n)("last_error", { error: o.value.last_error })), 1)) : xo("", !0),
-			h.value ? (B(), V("div", Gm, [
+			m.value ? (B(), V("p", Wm, P(m.value), 1)) : xo("", !0),
+			o.value.last_error ? (B(), V("p", Gm, P(R(n)("last_error", { error: o.value.last_error })), 1)) : xo("", !0),
+			h.value ? (B(), V("div", Km, [
 				bo(P(R(n)("unsaved")) + " ", 1),
 				H("button", {
 					class: "primary",
 					disabled: p.value,
 					onClick: ne
-				}, P(R(n)("save")), 9, Km),
+				}, P(R(n)("save")), 9, qm),
 				H("button", {
 					disabled: p.value,
 					onClick: C
-				}, P(R(n)("discard")), 9, qm)
+				}, P(R(n)("discard")), 9, Jm)
 			])) : xo("", !0),
 			go(_p, {
 				draft: l.value,
@@ -7125,8 +7130,8 @@ var um = { class: "entity-picker" }, dm = [
 			]),
 			H("section", null, [
 				H("h2", null, P(R(n)("device_schedule")), 1),
-				H("div", Jm, [
-					go(mm, {
+				H("div", Ym, [
+					go(hm, {
 						"model-value": s.value,
 						hass: e.state.hass,
 						label: R(n)("device"),
@@ -7144,7 +7149,7 @@ var um = { class: "entity-picker" }, dm = [
 					H("button", {
 						disabled: !s.value || p.value,
 						onClick: re
-					}, P(R(n)("add_entry")), 9, Ym),
+					}, P(R(n)("add_entry")), 9, Xm),
 					H("label", null, [bo(P(R(n)("history_days")) + " ", 1), Kr(H("input", {
 						"onUpdate:modelValue": i[3] ||= (e) => u.value = e,
 						type: "number",
@@ -7159,23 +7164,23 @@ var um = { class: "entity-picker" }, dm = [
 					H("button", {
 						disabled: !s.value || p.value || u.value < 7 || u.value > 90,
 						onClick: ce
-					}, P(R(n)("learn")), 9, Xm)
+					}, P(R(n)("learn")), 9, Zm)
 				]),
-				H("p", Zm, P(R(n)("calendar_help")), 1),
-				s.value ? (B(), V("p", Qm, P(R(n)("automation_warning")), 1)) : xo("", !0),
-				s.value ? (B(), uo(Pp, {
+				H("p", Qm, P(R(n)("calendar_help")), 1),
+				s.value ? (B(), V("p", $m, P(R(n)("automation_warning")), 1)) : xo("", !0),
+				s.value ? (B(), uo(Fp, {
 					key: 1,
 					entries: o.value.entries.filter((e) => e.entity_id === s.value),
 					days: r.value,
 					onUpdate: de,
 					onEdit: i[4] ||= (e) => c.value = { ...e }
-				}, null, 8, ["entries", "days"])) : (B(), V("p", $m, P(R(n)("choose_device")), 1)),
-				c.value ? (B(), uo(Im, {
+				}, null, 8, ["entries", "days"])) : (B(), V("p", eh, P(R(n)("choose_device")), 1)),
+				c.value ? (B(), uo(Lm, {
 					key: 3,
 					labelledby: "entry-dialog-title",
 					onClose: i[8] ||= (e) => c.value = null
 				}, {
-					default: Gr(() => [m.value ? (B(), V("p", eh, P(m.value), 1)) : xo("", !0), go(Pm, {
+					default: Gr(() => [m.value ? (B(), V("p", th, P(m.value), 1)) : xo("", !0), go(Fm, {
 						draft: c.value,
 						"onUpdate:draft": i[5] ||= (e) => c.value = e,
 						name: _(c.value.entity_id),
@@ -7192,22 +7197,22 @@ var um = { class: "entity-picker" }, dm = [
 					])]),
 					_: 1
 				})) : xo("", !0),
-				d.value ? (B(), uo(Im, {
+				d.value ? (B(), uo(Lm, {
 					key: 4,
 					labelledby: "history-dialog-title",
 					onClose: i[11] ||= (e) => d.value = null
 				}, {
 					default: Gr(() => [
-						H("h3", th, P(R(n)("history_title", { days: d.value.usable_days })), 1),
-						d.value.entity_id ? (B(), V("p", nh, P(R(n)("history_entity", { entity: d.value.entity_id })), 1)) : (B(), V("p", rh, P(R(n)("history_entity_missing")), 1)),
-						H("p", ih, P(R(n)("history_coverage")), 1),
-						d.value.partial_days ? (B(), V("p", ah, P(R(n)("history_partial", { days: d.value.partial_days })), 1)) : xo("", !0),
-						H("p", oh, P(R(n)("history_help")), 1),
-						H("ul", sh, [(B(!0), V(z, null, Fi(d.value.proposals, (e) => (B(), V("li", { key: e.id }, [H("label", null, [Kr(H("input", {
+						H("h3", nh, P(R(n)("history_title", { days: d.value.usable_days })), 1),
+						d.value.entity_id ? (B(), V("p", rh, P(R(n)("history_entity", { entity: d.value.entity_id })), 1)) : (B(), V("p", ih, P(R(n)("history_entity_missing")), 1)),
+						H("p", ah, P(R(n)("history_coverage")), 1),
+						d.value.partial_days ? (B(), V("p", oh, P(R(n)("history_partial", { days: d.value.partial_days })), 1)) : xo("", !0),
+						H("p", sh, P(R(n)("history_help")), 1),
+						H("ul", ch, [(B(!0), V(z, null, Fi(d.value.proposals, (e) => (B(), V("li", { key: e.id }, [H("label", null, [Kr(H("input", {
 							"onUpdate:modelValue": i[9] ||= (e) => f.value = e,
 							type: "checkbox",
 							value: e.id
-						}, null, 8, ch), [[Us, f.value]]), bo(" " + P(r.value[e.day]) + " " + P(R(xp)(e.start)) + "–" + P(R(xp)(e.start + e.duration)) + " (" + P(R(n)("history_count", {
+						}, null, 8, lh), [[Us, f.value]]), bo(" " + P(r.value[e.day]) + " " + P(R(Sp)(e.start)) + "–" + P(R(Sp)(e.start + e.duration)) + " (" + P(R(n)("history_count", {
 							probability: e.probability,
 							observed: e.observed_days,
 							total: e.total_days
@@ -7215,10 +7220,10 @@ var um = { class: "entity-picker" }, dm = [
 						d.value.proposals.length ? (B(), V("button", {
 							key: 3,
 							onClick: le
-						}, P(R(n)("apply_selected")), 1)) : (B(), V("p", lh, P(R(n)("no_history")), 1)),
+						}, P(R(n)("apply_selected")), 1)) : (B(), V("p", uh, P(R(n)("no_history")), 1)),
 						H("details", null, [
 							H("summary", null, P(R(n)("history_diagnostics")), 1),
-							H("p", uh, P(R(n)("history_diagnostics_help")), 1),
+							H("p", dh, P(R(n)("history_diagnostics_help")), 1),
 							d.value.diagnostics ? (B(), V("textarea", {
 								key: 0,
 								class: "history-diagnostics",
@@ -7226,7 +7231,7 @@ var um = { class: "entity-picker" }, dm = [
 								value: JSON.stringify(d.value.diagnostics, null, 2),
 								rows: "8",
 								readonly: ""
-							}, null, 8, dh)) : (B(), V("p", fh, P(R(n)("history_diagnostics_missing")), 1))
+							}, null, 8, fh)) : (B(), V("p", ph, P(R(n)("history_diagnostics_missing")), 1))
 						]),
 						H("button", { onClick: i[10] ||= (e) => d.value = null }, P(R(n)("close")), 1)
 					]),
@@ -7235,13 +7240,13 @@ var um = { class: "entity-picker" }, dm = [
 			]),
 			H("section", null, [
 				H("h2", null, P(R(n)("preview")), 1),
-				h.value ? (B(), V("p", ph, P(R(n)("saved_preview")), 1)) : xo("", !0),
-				H("ul", mh, [(B(!0), V(z, null, Fi(o.value.preview, (t) => (B(), V("li", { key: `${t.entry_id}:${t.source_date}` }, [H("span", null, P(_(t.entity_id)) + " · " + P(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + P(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), H("span", null, P(R(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
-				o.value.preview.length ? xo("", !0) : (B(), V("p", hh, P(R(n)("no_preview")), 1))
+				h.value ? (B(), V("p", mh, P(R(n)("saved_preview")), 1)) : xo("", !0),
+				H("ul", hh, [(B(!0), V(z, null, Fi(o.value.preview, (t) => (B(), V("li", { key: `${t.entry_id}:${t.source_date}` }, [H("span", null, P(_(t.entity_id)) + " · " + P(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + P(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), H("span", null, P(R(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
+				o.value.preview.length ? xo("", !0) : (B(), V("p", gh, P(R(n)("no_preview")), 1))
 			])
-		])], 64)) : (B(), V("main", Lm, [H("section", null, [i[12] ||= H("h2", null, "CASPER", -1), m.value ? (B(), V(z, { key: 0 }, [H("p", Rm, P(m.value), 1), H("button", { onClick: x }, P(R(n)("retry")), 1)], 64)) : (B(), V("p", zm, P(R(n)("loading")), 1))])]));
+		])], 64)) : (B(), V("main", Rm, [H("section", null, [i[12] ||= H("h2", null, "C.A.S.P.E.R.", -1), m.value ? (B(), V(z, { key: 0 }, [H("p", zm, P(m.value), 1), H("button", { onClick: x }, P(R(n)("retry")), 1)], 64)) : (B(), V("p", Bm, P(R(n)("loading")), 1))])]));
 	}
-}), _h = {
+}), vh = {
 	config_panel: {
 		days: {
 			monday: "Mo",
@@ -7253,7 +7258,7 @@ var um = { class: "entity-picker" }, dm = [
 			sunday: "So"
 		},
 		retry: "Erneut versuchen",
-		loading: "Lade CASPER…",
+		loading: "Lade C.A.S.P.E.R.…",
 		menu: "Menü öffnen",
 		enable: "Simulation einschalten",
 		disable: "Simulation ausschalten",
@@ -7267,7 +7272,7 @@ var um = { class: "entity-picker" }, dm = [
 		schedule_off: "Zeitgesteuerte Aktivierung ist ausgeschaltet; der Hauptschalter bleibt manuell bedienbar.",
 		schedule_enable: "Zeitplan einschalten",
 		schedule_disable: "Zeitplan ausschalten",
-		control_help: "Geräteaktionen laufen nur bei eingeschaltetem CASPER. Beim Ausschalten werden Geräte nicht verändert. Aktivierungszeiträume schalten nur CASPER selbst. Während eines Stillstands verpasste Zeitgrenzen werden nicht nachgeholt.",
+		control_help: "Geräteaktionen laufen nur bei eingeschaltetem C.A.S.P.E.R. Beim Ausschalten werden Geräte nicht verändert. Aktivierungszeiträume schalten nur C.A.S.P.E.R. selbst. Während eines Stillstands verpasste Zeitgrenzen werden nicht nachgeholt.",
 		inactive: "(inaktiv)",
 		edit: "Bearbeiten",
 		delete: "Löschen",
@@ -7288,9 +7293,10 @@ var um = { class: "entity-picker" }, dm = [
 		history_days: "Historie (Tage)",
 		learn: "Historie auswerten",
 		calendar_help: "Einträge ziehen oder am unteren Rand verlängern. Per Tastatur: Eintrag öffnen und Zeiten oder Knöpfe verwenden. Dargestellt ist je ein exemplarischer Termin; er wiederholt sich wöchentlich.",
-		automation_warning: "Andere Automatisierungen können diese Entity auch während CASPER verändern. Prüfe deren Zeitpläne auf Konflikte; CASPER deaktiviert sie nicht.",
+		automation_warning: "Andere Automatisierungen können diese Entity auch während C.A.S.P.E.R. verändern. Prüfe deren Zeitpläne auf Konflikte; C.A.S.P.E.R. deaktiviert sie nicht.",
 		time: "Zeit",
 		week_label: "{day}, Woche {week}",
+		week_heading: "Woche {week}",
 		add_day: "Tag hinzufügen",
 		add_week: "Woche hinzufügen",
 		event_label: "{day} {time}, {duration} Minuten; bearbeiten",
@@ -7326,13 +7332,13 @@ var um = { class: "entity-picker" }, dm = [
 		jitter_help: "Die Zufallsabweichung verschiebt Start und Ende gemeinsam. Bei Script-Aktionen steuert das Script das Gerät selbst.",
 		history_title: "Historienvorschläge (auswertbare Tage: {days})",
 		history_entity: "Ausgewertete Entity: {entity}",
-		history_entity_missing: "Die ausgewertete Entity kann nicht bestätigt werden. Starte Home Assistant nach dem CASPER-Update neu und lade diese Seite erneut.",
+		history_entity_missing: "Die ausgewertete Entity kann nicht bestätigt werden. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.",
 		history_coverage: "Vollständig vergangene Tage mit bekannten Zuständen werden für die Häufigkeit verwendet. Prüfe Recorder-Aufbewahrung und Ausschlüsse, falls weniger Tage als erwartet auswertbar sind.",
 		history_partial: "Tage mit teilweiser Aufzeichnung und vollständigen Intervallen: {days}. Sie zählen nur für tatsächlich beobachtete Intervalle; die Wahrscheinlichkeiten können deshalb weniger aussagekräftig sein.",
-		history_help: "Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere Simulationen werden berücksichtigt; CASPER unterscheidet deren Ursachen nicht.",
+		history_help: "Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere Simulationen werden berücksichtigt; C.A.S.P.E.R. unterscheidet deren Ursachen nicht.",
 		history_diagnostics: "Historien-Diagnose",
 		history_diagnostics_help: "Zur Fehlersuche kannst du diese Zusammenfassung kopieren und teilen. Sie enthält Datumsangaben, die Zeitzone, tägliche Zustandsanzahlen und Ausgangszustände, aber keinen Entity-Namen und keine genauen Schaltzeiten. Prüfe sie vor dem Teilen; es wird nichts automatisch übertragen.",
-		history_diagnostics_missing: "Die Diagnose ist nicht verfügbar. Starte Home Assistant nach dem CASPER-Update neu und lade diese Seite erneut.",
+		history_diagnostics_missing: "Die Diagnose ist nicht verfügbar. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.",
 		history_count: "{probability} %, {observed}/{total} Tage",
 		apply_selected: "Ausgewählte übernehmen",
 		no_history: "Keine vollständigen passenden Intervalle gefunden.",
@@ -7348,7 +7354,7 @@ var um = { class: "entity-picker" }, dm = [
 		invalid_script: "Bitte ein Script auswählen.",
 		invalid_window: "Bitte einen gültigen Start und ein späteres Ende eingeben.",
 		error_invalid_plan: "Der Plan konnte nicht gespeichert werden",
-		error_not_ready: "CASPER ist nicht bereit",
+		error_not_ready: "C.A.S.P.E.R. ist nicht bereit",
 		error_history: "Die Historie konnte nicht ausgewertet werden"
 	},
 	entity: {
@@ -7367,7 +7373,7 @@ var um = { class: "entity-picker" }, dm = [
 		} },
 		abort: { already_configured: "CASPER ist bereits eingerichtet." }
 	}
-}, vh = {
+}, yh = {
 	config_panel: {
 		days: {
 			monday: "Mon",
@@ -7379,7 +7385,7 @@ var um = { class: "entity-picker" }, dm = [
 			sunday: "Sun"
 		},
 		retry: "Retry",
-		loading: "Loading CASPER…",
+		loading: "Loading C.A.S.P.E.R.…",
 		menu: "Open menu",
 		enable: "Turn simulation on",
 		disable: "Turn simulation off",
@@ -7393,7 +7399,7 @@ var um = { class: "entity-picker" }, dm = [
 		schedule_off: "Scheduled activation is off; the master switch can still be controlled manually.",
 		schedule_enable: "Enable schedule",
 		schedule_disable: "Disable schedule",
-		control_help: "Devices are controlled only while CASPER is on. Turning CASPER off does not change devices. Activation periods only control CASPER itself. Boundaries missed while Home Assistant is stopped are not replayed.",
+		control_help: "Devices are controlled only while C.A.S.P.E.R. is on. Turning C.A.S.P.E.R. off does not change devices. Activation periods only control C.A.S.P.E.R. itself. Boundaries missed while Home Assistant is stopped are not replayed.",
 		inactive: "(inactive)",
 		edit: "Edit",
 		delete: "Delete",
@@ -7414,9 +7420,10 @@ var um = { class: "entity-picker" }, dm = [
 		history_days: "History (days)",
 		learn: "Analyse history",
 		calendar_help: "Drag entries or resize their bottom edge. With a keyboard, open an entry and use the fields or buttons. Each displayed entry is an example of a weekly recurrence.",
-		automation_warning: "Other automations can also change this entity while CASPER is running. Review their schedules to avoid conflicts; CASPER does not disable them.",
+		automation_warning: "Other automations can also change this entity while C.A.S.P.E.R. is running. Review their schedules to avoid conflicts; C.A.S.P.E.R. does not disable them.",
 		time: "Time",
 		week_label: "{day}, week {week}",
+		week_heading: "Week {week}",
 		add_day: "Add day",
 		add_week: "Add week",
 		event_label: "{day} {time}, {duration} minutes; edit",
@@ -7452,13 +7459,13 @@ var um = { class: "entity-picker" }, dm = [
 		jitter_help: "Random variation shifts the start and end together. For script actions, the script controls the device.",
 		history_title: "History suggestions (usable days: {days})",
 		history_entity: "Analysed entity: {entity}",
-		history_entity_missing: "The analysed entity cannot be confirmed. Restart Home Assistant after updating CASPER and reload this page.",
+		history_entity_missing: "The analysed entity cannot be confirmed. Restart Home Assistant after updating C.A.S.P.E.R. and reload this page.",
 		history_coverage: "Complete past days with known states are used for frequency estimates. Check Recorder retention and exclusions if fewer days are usable than expected.",
 		history_partial: "Partially recorded days with complete intervals: {days}. They count only for intervals actually observed, so probabilities can be less representative.",
-		history_help: "Please review: probability reflects observed frequency. Recorded changes from automations and earlier simulations are included; CASPER does not distinguish their causes.",
+		history_help: "Please review: probability reflects observed frequency. Recorded changes from automations and earlier simulations are included; C.A.S.P.E.R. does not distinguish their causes.",
 		history_diagnostics: "History diagnostics",
 		history_diagnostics_help: "For troubleshooting, you can copy and share this summary. It contains dates, the time zone, daily state counts and starting states, but no entity name or exact switching times. Review it before sharing; nothing is sent automatically.",
-		history_diagnostics_missing: "Diagnostics are unavailable. Restart Home Assistant after updating CASPER and reload this page.",
+		history_diagnostics_missing: "Diagnostics are unavailable. Restart Home Assistant after updating C.A.S.P.E.R. and reload this page.",
 		history_count: "{probability}%, {observed}/{total} days",
 		apply_selected: "Apply selected",
 		no_history: "No complete matching intervals found.",
@@ -7474,7 +7481,7 @@ var um = { class: "entity-picker" }, dm = [
 		invalid_script: "Select a script.",
 		invalid_window: "Enter a valid start and a later end.",
 		error_invalid_plan: "Unable to save the plan",
-		error_not_ready: "CASPER is not ready",
+		error_not_ready: "C.A.S.P.E.R. is not ready",
 		error_history: "Unable to analyse history"
 	},
 	entity: {
@@ -7495,41 +7502,41 @@ var um = { class: "entity-picker" }, dm = [
 	}
 };
 // frontend/i18n.ts
-function yh() {
+function bh() {
 	return Yf({
 		legacy: !1,
 		locale: "en",
 		fallbackLocale: "en",
 		messages: {
-			de: _h.config_panel,
-			en: vh.config_panel
+			de: vh.config_panel,
+			en: yh.config_panel
 		}
 	});
 }
-function bh(e) {
+function xh(e) {
 	return e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en";
 }
 // frontend/style.css?inline
-var xh = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.day-heading{z-index:2;background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky;top:0}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}", Sh = new URL("icon.png", import.meta.url).href, Ch = class extends Fe {
+var Sh = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", Ch = new URL("icon.png", import.meta.url).href, wh = class extends Fe {
 	static properties = {
 		hass: { attribute: !1 },
 		narrow: { type: Boolean }
 	};
-	static styles = a(xh);
+	static styles = a(Sh);
 	state = /* @__PURE__ */ qn({
 		hass: null,
 		narrow: !1
 	});
 	app = null;
-	i18n = yh();
+	i18n = bh();
 	connectedCallback() {
 		super.connectedCallback(), this.updateComplete.then(() => {
 			if (this.isConnected && !this.app) {
 				let e = this.renderRoot.querySelector("#app");
 				if (!e) throw Error("CASPER panel container is missing");
-				this.app = nc(gh, {
+				this.app = nc(_h, {
 					state: this.state,
-					iconUrl: Sh
+					iconUrl: Ch
 				}), this.app.use(this.i18n), this.app.mount(e);
 			}
 		});
@@ -7538,10 +7545,10 @@ var xh = ":host{color:var(--primary-text-color);background:var(--primary-backgro
 		this.app?.unmount(), this.app = null, super.disconnectedCallback();
 	}
 	willUpdate() {
-		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = bh(this.hass?.language ?? "en");
+		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = xh(this.hass?.language ?? "en");
 	}
 	render() {
 		return ve`<div id="app"></div>`;
 	}
 };
-customElements.define("casper-panel", Ch);
+customElements.define("casper-panel", wh);

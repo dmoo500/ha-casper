@@ -317,7 +317,7 @@ function toggleMenu(event: Event): void {
 <template>
   <main v-if="!plan">
     <section>
-      <h2>CASPER</h2>
+      <h2>C.A.S.P.E.R.</h2>
       <template v-if="error">
         <p class="notice error" role="alert">{{ error }}</p>
         <button @click="load">{{ t("retry") }}</button>
@@ -331,7 +331,7 @@ function toggleMenu(event: Event): void {
         ☰
       </button>
       <img :src="iconUrl" alt="" />
-      <h1>CASPER</h1>
+      <h1>C.A.S.P.E.R.</h1>
       <button
         class="primary"
         :disabled="busy"
