@@ -32,6 +32,8 @@
     "on_end": "At end", "power_off": "Turn off / close device", "stop_media": "Stop playback", "no_action": "No action",
     "jitter_help": "Random variation shifts the start and end together. For script actions, the script controls the device.",
     "history_title": "History suggestions (usable days: {days})",
+    "history_entity": "Analysed entity: {entity}",
+    "history_entity_missing": "The analysed entity cannot be confirmed. Restart Home Assistant after updating CASPER and reload this page.",
     "history_coverage": "Complete past days with known states are used for frequency estimates. Check Recorder retention and exclusions if fewer days are usable than expected.",
     "history_partial": "Partially recorded days with complete intervals: {days}. They count only for intervals actually observed, so probabilities can be less representative.",
     "history_help": "Please review: probability reflects observed frequency. Recorded changes from automations and earlier simulations are included; CASPER does not distinguish their causes.",

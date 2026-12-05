@@ -128,6 +128,7 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
                 }
             )
     return {
+        "entity_id": entity_id,
         "proposals": proposals,
         "usable_days": sum(map(len, by_weekday.values())),
         "partial_days": sum(map(len, partial_by_weekday.values())),

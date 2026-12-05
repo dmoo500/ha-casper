@@ -100,6 +100,7 @@ async def test_setup_switch_and_websocket(
     )
     response = await client.receive_json()
     assert response["success"]
+    assert response["result"]["entity_id"] == "light.recorded"
     assert response["result"]["proposals"] == []
     diagnostics = response["result"]["diagnostics"]
     assert diagnostics["format"] == 1

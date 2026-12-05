@@ -433,6 +433,12 @@ function toggleMenu(event: Event): void {
           <h3 id="history-dialog-title">
             {{ t("history_title", { days: proposals.usable_days }) }}
           </h3>
+          <p v-if="proposals.entity_id" class="muted">
+            {{ t("history_entity", { entity: proposals.entity_id }) }}
+          </p>
+          <p v-else class="notice error" role="alert">
+            {{ t("history_entity_missing") }}
+          </p>
           <p class="muted">{{ t("history_coverage") }}</p>
           <p v-if="proposals.partial_days" class="muted">
             {{ t("history_partial", { days: proposals.partial_days }) }}

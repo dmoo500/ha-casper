@@ -67,6 +67,7 @@ export interface Proposal extends Entry {
 }
 
 export interface HistoryResult {
+  entity_id?: string;
   proposals: Proposal[];
   usable_days: number;
   partial_days: number;
