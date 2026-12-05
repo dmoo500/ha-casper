@@ -43,7 +43,7 @@ The local source tree must include the built frontend bundle. If you have change
 
 1. Select a test device in **Device weekly schedule** using the searchable entity picker.
 2. Add an entry manually or analyse its history and review the proposed entries in the dialog. The calendar groups weekdays under each week and can be scrolled horizontally. Adjust times, duration, probability, random variation and actions as needed.
-3. Use **All entries** to review and edit the weekly entries for every entity, then save your changes and inspect the seven-day preview.
+3. Use **All entries** to review and edit the weekly entries for every entity in a shared calendar, then save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
 4. Turn on CASPER manually or add an activation period with a start and end date.
 
 The calendar initially shows two weeks. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. It shows one example of each weekly entry rather than every repetition.

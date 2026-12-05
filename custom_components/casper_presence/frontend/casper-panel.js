@@ -6259,11 +6259,279 @@ var cp = ["aria-labelledby"], lp = /* @__PURE__ */ ui({
 			})) : U("", !0)
 		]));
 	}
-}), xp = 524160;
-function Sp(e) {
+}), xp = 1e4, Sp = class extends Error {
+	result;
+	cause;
+	constructor(e, t) {
+		super(e.missing.length > 0 ? `Unable to load Home Assistant components: ${e.missing.join(", ")}` : "Unable to load Home Assistant components"), this.name = "HaComponentsLoadError", this.result = Op(e), this.cause = t;
+	}
+}, Cp = [
+	"ha-form",
+	"ha-icon",
+	"ha-icon-button",
+	"ha-selector",
+	"ha-input",
+	"ha-entity-picker",
+	"ha-select",
+	"ha-dialog",
+	"ha-sortable",
+	"ha-svg-icon",
+	"ha-alert",
+	"ha-button"
+], wp = {
+	"ha-target-picker": ["history"],
+	"ha-date-range-picker": ["history"],
+	"ha-time-input": ["history"],
+	"ha-textarea": ["history"],
+	"ha-country-picker": ["config-general"],
+	"ha-currency-picker": ["config-general"],
+	"ha-language-picker": ["config-general"],
+	"ha-timezone-picker": ["config-general"],
+	"ha-map": ["config-general"],
+	"ha-entity-marker": ["config-general"],
+	"ha-select-box": ["config-general"],
+	"ha-label-picker": ["config-labels"],
+	"ha-media-player-picker": ["media-browser"],
+	"ha-tts-voice-picker": ["media-browser"],
+	"ha-media-player-browse": ["media-browser"],
+	"ha-media-browser-thumbnail": ["media-browser"],
+	"ha-media-manage-button": ["media-browser"],
+	"ha-browse-media-manual": ["media-browser"],
+	"ha-browse-media-tts": ["media-browser"]
+}, Tp = [
+	"config-automation",
+	"history",
+	"config-general",
+	"config-labels",
+	"media-browser"
+], Ep = /* @__PURE__ */ new Map(), Dp;
+function Op(e) {
+	return {
+		requested: [...e.requested],
+		alreadyDefined: [...e.alreadyDefined],
+		loaded: [...e.loaded],
+		missing: [...e.missing],
+		attemptedStrategies: [...e.attemptedStrategies]
+	};
+}
+function kp(e) {
+	let t = e ?? Cp, n = /* @__PURE__ */ new Set();
+	for (let e of t) {
+		let t = e.trim();
+		t && n.add(t);
+	}
+	return [...n];
+}
+function Ap(e) {
+	return typeof e == "number" && Number.isFinite(e) && e > 0 ? e : xp;
+}
+function jp(e) {
+	return e === "card" ? "card" : "targeted";
+}
+function Mp(e, t) {
+	let n = Error(e);
+	return t !== void 0 && (n.cause = t), n;
+}
+function Np(e, t, n) {
+	let r, i = Promise.resolve(e).catch((e) => {
+		throw Mp(`Failed while ${n}`, e);
+	}), a = new Promise((e, i) => {
+		r = setTimeout(() => {
+			i(Mp(`Timed out while ${n}`));
+		}, t);
+	});
+	return Promise.race([i, a]).finally(() => {
+		r !== void 0 && clearTimeout(r);
+	});
+}
+function Pp() {
+	return typeof window < "u" && typeof document < "u" && Fp();
+}
+function Fp() {
+	return typeof customElements < "u" && customElements !== null && typeof customElements.get == "function" && typeof customElements.whenDefined == "function";
+}
+function Ip(e) {
+	return customElements.get(e) !== void 0;
+}
+function Lp(e) {
+	return wp[e] ?? ["config-automation"];
+}
+function Rp(e) {
+	let t = /* @__PURE__ */ new Set();
+	for (let n of e) for (let e of Lp(n)) t.add(e);
+	return [...t];
+}
+function zp(e, t, n) {
+	let r = e?.routes?.[t]?.load;
+	if (typeof r != "function") throw Mp(`No load() route for ${t} in ${n}`);
+	return r;
+}
+async function Bp(e, t, n) {
+	if (!Pp()) throw Mp("A DOM environment is required to load Home Assistant components");
+	await Np(customElements.whenDefined("partial-panel-resolver"), n, "waiting for partial-panel-resolver");
+	let r = document.createElement("partial-panel-resolver");
+	if (!r) throw Mp("Failed to create partial-panel-resolver");
+	let i = { [t]: {
+		url_path: t,
+		component_name: e
+	} }, a;
+	if (typeof r._getRoutes == "function") a = r._getRoutes(i);
+	else if (typeof r._updateRoutes == "function") {
+		r.hass = { panels: i };
+		let e = r._updateRoutes();
+		typeof e == "object" && e && "then" in e && typeof e.then == "function" && Promise.resolve(e).catch(() => void 0), a = r.routerOptions;
+	} else throw Mp("partial-panel-resolver exposes neither _getRoutes() nor _updateRoutes()");
+	await Np(zp(a, t, "partial-panel-resolver").call(a?.routes?.[t]), n, `loading ${e} panel`);
+}
+function Vp(e) {
+	if (Dp) return Dp;
+	let t;
+	return t = (async () => {
+		await Bp("config", "tmp", e), await Np(customElements.whenDefined("ha-panel-config"), e, "waiting for ha-panel-config");
+		let t = document.createElement("ha-panel-config");
+		if (!t) throw Mp("Failed to create ha-panel-config");
+		if (!t.routerOptions?.routes) throw Mp("ha-panel-config exposes no routes");
+		return t.routerOptions;
+	})().catch((e) => {
+		throw Dp === t && (Dp = void 0), e;
+	}), Dp = t, t;
+}
+async function Hp(e, t) {
+	let n = await Vp(t);
+	await Np(zp(n, e, "ha-panel-config").call(n.routes?.[e]), t, `loading ${e} route`);
+}
+function Up(e) {
+	return Bp("history", "history", e);
+}
+function Wp(e) {
+	return Bp("media-browser", "media-browser", e);
+}
+var Gp = {
+	"config-automation": (e) => Hp("automation", e),
+	history: Up,
+	"config-general": (e) => Hp("general", e),
+	"config-labels": (e) => Hp("labels", e),
+	"media-browser": Wp
+};
+function Kp(e, t) {
+	let n = Ep.get(e);
+	if (n) return n;
+	let r;
+	return r = Gp[e](t).catch((t) => {
+		throw Ep.get(e) === r && Ep.delete(e), t;
+	}), Ep.set(e, r), r;
+}
+function qp(e, t, n) {
+	let r = e.filter((e) => !Ip(e)), i = new Set(t);
+	return {
+		requested: [...e],
+		alreadyDefined: [...t],
+		loaded: e.filter((e) => !i.has(e) && !r.includes(e)),
+		missing: r,
+		attemptedStrategies: [...n]
+	};
+}
+function Jp(e, t, n) {
+	for (let [r, i] of t) (n === "card" || e.some((e) => Lp(e).includes(r))) && Ep.get(r) === i && Ep.delete(r);
+}
+async function Yp(e, t) {
+	let n = kp(e), r = [], i = Fp() ? n.filter(Ip) : [];
+	if (i.length === n.length) return qp(n, i, r);
+	if (!Pp()) {
+		let e = new Set(i);
+		throw new Sp({
+			requested: [...n],
+			alreadyDefined: [...i],
+			loaded: [],
+			missing: n.filter((t) => !e.has(t)),
+			attemptedStrategies: r
+		}, Mp("A DOM environment is required to load Home Assistant components"));
+	}
+	let a = Ap(t?.timeoutMs), o = jp(t?.discovery), s = /* @__PURE__ */ new Map(), c;
+	try {
+		for (let e of Rp(n.filter((e) => !i.includes(e)))) {
+			if (!n.filter((e) => !Ip(e)).some((t) => Lp(t).includes(e))) continue;
+			r.push(e);
+			let t = Kp(e, a);
+			s.set(e, t), await t;
+		}
+		if (o === "card") for (let e of Tp) {
+			if (s.has(e)) continue;
+			if (n.every(Ip)) break;
+			r.push(e);
+			let t = Kp(e, a);
+			s.set(e, t), await t;
+		}
+	} catch (e) {
+		c = e;
+	}
+	let l = qp(n, i, r);
+	if (c !== void 0 || l.missing.length > 0) throw Jp(l.missing, s, o), new Sp(l, c);
+	return l;
+}
+// frontend/calendar-appearance.ts
+var Xp = [
+	"#1565c0",
+	"#7b1fa2",
+	"#00695c",
+	"#ad1457",
+	"#4527a0",
+	"#c62828",
+	"#2e7d32",
+	"#6d4c41",
+	"#00838f",
+	"#ef6c00",
+	"#5d4037",
+	"#3949ab"
+], Zp = {
+	light: "mdi:lightbulb",
+	switch: "mdi:toggle-switch",
+	cover: "mdi:window-shutter",
+	media_player: "mdi:speaker"
+};
+function Qp(e) {
+	let t = 0;
+	for (let n of e) t = Math.imul(t, 31) + n.charCodeAt(0) >>> 0;
+	return Xp[t % Xp.length];
+}
+function $p(e, t) {
+	let n = e?.states[t], r = t.split(".")[0] ?? "", i = n?.attributes.rgb_color, a = r === "light" && Array.isArray(i) && i.length === 3 && i.every((e) => Number.isInteger(e) && e >= 0 && e <= 255) ? `#${i.map((e) => e.toString(16).padStart(2, "0")).join("")}` : Qp(t), o = [
+		1,
+		3,
+		5
+	].map((e) => {
+		let t = parseInt(a.slice(e, e + 2), 16) / 255;
+		return t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
+	}), s = .2126 * o[0] + .7152 * o[1] + .0722 * o[2], c = n?.attributes.icon;
+	return {
+		name: n?.attributes.friendly_name || t,
+		icon: typeof c == "string" && c || e?.entities?.[t]?.icon || e?.entities?.[t]?.original_icon || Zp[r] || "mdi:help-circle-outline",
+		background: a,
+		foreground: s > .179 ? "#000000" : "#ffffff"
+	};
+}
+// frontend/time.ts
+var em = 524160;
+function tm(e, t = 30) {
+	let n = [...e].sort((e, t) => e.start - t.start || e.entry.id.localeCompare(t.entry.id)), r = [], i = [], a = [], o = -1, s = () => {
+		for (let e of i) e.lanes = a.length;
+		r.push(...i), i = [], a = [];
+	};
+	for (let e of n) {
+		e.start >= o && i.length && s();
+		let n = e.start + Math.max(e.duration, t), r = a.findIndex((t) => t <= e.start);
+		r === -1 && (r = a.length), a[r] = n, i.push({
+			...e,
+			lane: r,
+			lanes: 1
+		}), o = Math.max(i.length === 1 ? -1 : o, n);
+	}
+	return s(), r;
+}
+function nm(e) {
 	return Array.from({ length: Math.ceil(e / 7) }, (t, n) => Math.min(7, e - n * 7));
 }
-function Cp(e, t = 371) {
+function rm(e, t = 371) {
 	let n = Array.from({ length: t }, () => []);
 	for (let t of e) {
 		let e = t.duration, r = t.day, i = t.start;
@@ -6280,32 +6548,32 @@ function Cp(e, t = 371) {
 	}
 	return n;
 }
-function wp(e) {
+function im(e) {
 	let t = /^(\d{2}):(\d{2})$/.exec(e);
 	if (!t) return null;
 	let n = Number(t[1]), r = Number(t[2]);
 	return n < 24 && r < 60 ? n * 60 + r : null;
 }
-function Tp(e) {
+function am(e) {
 	let t = (e % 1440 + 1440) % 1440;
 	return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 }
-function Ep(e, t, n) {
+function om(e, t, n) {
 	return {
 		...e,
 		day: t,
 		start: Math.max(0, Math.min(1439, Math.round(n / 5) * 5))
 	};
 }
-function Dp(e, t) {
+function sm(e, t) {
 	return {
 		...e,
-		duration: Math.max(1, Math.min(xp, Math.round((e.duration + t) / 5) * 5))
+		duration: Math.max(1, Math.min(em, Math.round((e.duration + t) / 5) * 5))
 	};
 }
 // frontend/composables/useCalendarDrag.ts
-var Op = 1056;
-function kp(e, t, n, r) {
+var cm = 1056;
+function lm(e, t, n, r) {
 	let i = null, a, o = 0;
 	function s() {
 		let e = i?.target.closest(".event");
@@ -6341,7 +6609,7 @@ function kp(e, t, n, r) {
 	}
 	function d(r) {
 		if (!i || r.pointerId !== i.pointerId) return;
-		let a = i, o = (r.clientY - a.y) * 1440 / Op, c = Array.from(e.value?.querySelectorAll(".day-column") ?? []).findIndex((e) => {
+		let a = i, o = (r.clientY - a.y) * 1440 / cm, c = Array.from(e.value?.querySelectorAll(".day-column") ?? []).findIndex((e) => {
 			let t = e.getBoundingClientRect();
 			return r.clientX >= t.left && r.clientX < t.right;
 		}), l = c < 0 ? 0 : c - a.column;
@@ -6349,7 +6617,7 @@ function kp(e, t, n, r) {
 			a.resize || n(a.entry), s();
 			return;
 		}
-		let u = a.resize ? Dp(a.entry, o + l * 1440) : Ep(a.entry, ((a.entry.day + l) % 7 + 7) % 7, a.entry.start + o);
+		let u = a.resize ? sm(a.entry, o + l * 1440) : om(a.entry, ((a.entry.day + l) % 7 + 7) % 7, a.entry.start + o);
 		s(), t(u);
 	}
 	return {
@@ -6360,330 +6628,190 @@ function kp(e, t, n, r) {
 	};
 }
 // frontend/DeviceCalendar.vue?vue&type=script&setup=true&lang.ts
-var Ap = { class: "row" }, jp = ["disabled"], Mp = ["disabled"], Np = { class: "time-heading" }, Pp = { class: "hours" }, Fp = ["aria-label"], Ip = [
+var um = {
+	key: 0,
+	class: "calendar-legend"
+}, dm = ["title"], fm = [".icon"], pm = {
+	key: 1,
+	class: "notice error",
+	role: "alert"
+}, mm = { class: "row" }, hm = ["disabled"], gm = ["disabled"], _m = { class: "time-heading" }, vm = { class: "hours" }, ym = ["aria-label"], bm = [
+	"aria-label",
+	"title",
+	"onPointerdown",
+	"onClick"
+], xm = [".icon"], Sm = {
+	key: 1,
+	class: "event-name"
+}, Cm = [
 	"aria-label",
 	"onPointerdown",
 	"onClick"
-], Lp = [
-	"aria-label",
-	"onPointerdown",
-	"onClick"
-], Rp = /* @__PURE__ */ ui({
+], wm = /* @__PURE__ */ ui({
 	__name: "DeviceCalendar",
 	props: {
 		entries: {},
-		days: {}
+		days: {},
+		showEntities: { type: Boolean },
+		hass: {}
 	},
 	emits: ["update", "edit"],
 	setup(e, { emit: t }) {
-		let n = e, { t: r } = Xf(), i = t, a = /* @__PURE__ */ ir(null), o = /* @__PURE__ */ ir(14), s = qo(() => Sp(o.value)), c = qo(() => Cp(n.entries, o.value));
-		function l(e) {
+		let n = e, { t: r } = Xf(), i = t, a = /* @__PURE__ */ ir(null), o = /* @__PURE__ */ ir(n.showEntities ? 7 : 14), s = /* @__PURE__ */ ir(!1), c = /* @__PURE__ */ ir(!1), l = qo(() => nm(o.value)), u = qo(() => rm(n.entries, o.value).map((e) => tm(e, n.showEntities ? 50 : 30))), d = qo(() => u.value.map((e) => n.showEntities ? Math.max(180, ...e.map((e) => e.lanes * 88)) : 110)), f = qo(() => new Map([...new Set(n.entries.map((e) => e.entity_id))].map((e) => [e, $p(n.hass ?? null, e)]))), p = qo(() => [...f.value].map(([e, t]) => ({
+			id: e,
+			...t
+		})).sort((e, t) => e.name.localeCompare(t.name) || e.id.localeCompare(t.id)));
+		function m(e) {
+			return f.value.get(e) ?? $p(n.hass ?? null, e);
+		}
+		async function h() {
+			c.value = !1;
+			try {
+				await Yp(["ha-icon"]), s.value = !0;
+			} catch (e) {
+				console.error("CASPER could not load Home Assistant icons", e), c.value = !0;
+			}
+		}
+		Ti(() => {
+			n.showEntities && h();
+		});
+		function g(e) {
 			o.value = Math.min(371, o.value + e);
 		}
-		let { pointerDown: u, pointerMove: d, pointerUp: f, pointerCancel: p } = kp(a, (e) => i("update", e), (e) => i("edit", e), () => l(7));
-		return (t, n) => (B(), V(z, null, [H("div", Ap, [H("button", {
-			disabled: o.value === R(371),
-			onClick: n[0] ||= (e) => l(1)
-		}, F(R(r)("add_day")), 9, jp), H("button", {
-			disabled: o.value === R(371),
-			onClick: n[1] ||= (e) => l(7)
-		}, F(R(r)("add_week")), 9, Mp)]), H("div", {
-			ref_key: "calendar",
-			ref: a,
-			class: "calendar-scroll"
-		}, [H("div", {
-			class: "calendar",
-			style: pt({ gridTemplateColumns: `55px repeat(${o.value}, 110px)` })
-		}, [
-			H("div", Np, F(R(r)("time")), 1),
-			(B(!0), V(z, null, Fi(s.value, (e, t) => (B(), V("div", {
-				key: t,
-				class: "week-heading",
-				style: pt({ gridColumn: `span ${e}` })
-			}, F(R(r)("week_heading", { week: t + 1 })), 5))), 128)),
-			(B(!0), V(z, null, Fi(o.value, (t) => (B(), V("div", {
-				key: t,
-				class: "day-heading"
-			}, F(e.days[(t - 1) % 7]), 1))), 128)),
-			H("div", Pp, [(B(), V(z, null, Fi(24, (e) => H("span", {
-				key: e,
-				style: pt({ top: `${(e - 1) * 44}px` })
-			}, F(String(e - 1).padStart(2, "0")) + ":00", 5)), 64))]),
-			(B(!0), V(z, null, Fi(o.value, (t) => (B(), V("div", {
-				key: t,
-				class: "day-column",
-				"aria-label": R(r)("week_label", {
-					day: e.days[(t - 1) % 7],
-					week: Math.ceil(t / 7)
-				}),
-				onPointermove: n[2] ||= (...e) => R(d) && R(d)(...e),
-				onPointerup: n[3] ||= (...e) => R(f) && R(f)(...e),
-				onPointercancel: n[4] ||= (...e) => R(p) && R(p)(...e)
-			}, [(B(!0), V(z, null, Fi(c.value[t - 1], (n) => (B(), V("div", {
-				key: n.entry.id,
-				class: vt(["event", { disabled: !n.entry.enabled }]),
+		let { pointerDown: _, pointerMove: v, pointerUp: y, pointerCancel: b } = lm(a, (e) => i("update", e), (e) => i("edit", e), () => g(7));
+		return (t, n) => (B(), V(z, null, [
+			e.showEntities ? (B(), V("div", um, [(B(!0), V(z, null, Fi(p.value, (e) => (B(), V("span", {
+				key: e.id,
+				class: "legend-item",
+				title: e.id
+			}, [H("span", {
+				class: "legend-icon",
 				style: pt({
-					top: `${n.start / 1440 * 1056}px`,
-					height: `${Math.max(22, n.duration / 1440 * 1056)}px`
+					background: e.background,
+					color: e.foreground
 				})
-			}, [H("button", {
-				class: "event-move",
-				"aria-label": R(r)("event_label", {
-					day: e.days[n.entry.day],
-					time: R(Tp)(n.entry.start),
-					duration: n.entry.duration
-				}),
-				onPointerdown: (e) => n.first && R(u)(e, n.entry, !1, t - 1),
-				onClick: (e) => (!n.first || e.detail === 0) && i("edit", n.entry)
-			}, F(n.first ? R(Tp)(n.entry.start) : "↳") + " " + F(n.last ? `–${R(Tp)(n.start + n.duration)}` : "…"), 41, Ip), n.last ? (B(), V("button", {
+			}, [s.value ? (B(), V("ha-icon", {
 				key: 0,
-				class: "event-resize",
-				"aria-label": R(r)("resize_label", {
-					day: e.days[n.entry.day],
-					time: R(Tp)(n.entry.start)
-				}),
-				onPointerdown: (e) => R(u)(e, n.entry, !0, t - 1),
-				onClick: (e) => e.detail === 0 && i("edit", n.entry)
-			}, " ⋮ ", 40, Lp)) : U("", !0)], 6))), 128))], 40, Fp))), 128))
-		], 4)], 512)], 64));
+				".icon": e.icon
+			}, null, 40, fm)) : U("", !0)], 4), bo(" " + F(e.name), 1)], 8, dm))), 128))])) : U("", !0),
+			c.value ? (B(), V("p", pm, [bo(F(R(r)("calendar_icon_error")) + " ", 1), H("button", { onClick: h }, F(R(r)("retry")), 1)])) : U("", !0),
+			H("div", mm, [H("button", {
+				disabled: o.value === R(371),
+				onClick: n[0] ||= (e) => g(1)
+			}, F(R(r)("add_day")), 9, hm), H("button", {
+				disabled: o.value === R(371),
+				onClick: n[1] ||= (e) => g(7)
+			}, F(R(r)("add_week")), 9, gm)]),
+			H("div", {
+				ref_key: "calendar",
+				ref: a,
+				class: "calendar-scroll"
+			}, [H("div", {
+				class: "calendar",
+				style: pt({ gridTemplateColumns: `55px ${d.value.map((e) => `${e}px`).join(" ")}` })
+			}, [
+				H("div", _m, F(R(r)("time")), 1),
+				(B(!0), V(z, null, Fi(l.value, (e, t) => (B(), V("div", {
+					key: t,
+					class: "week-heading",
+					style: pt({ gridColumn: `span ${e}` })
+				}, F(R(r)("week_heading", { week: t + 1 })), 5))), 128)),
+				(B(!0), V(z, null, Fi(o.value, (t) => (B(), V("div", {
+					key: t,
+					class: "day-heading"
+				}, F(e.days[(t - 1) % 7]), 1))), 128)),
+				H("div", vm, [(B(), V(z, null, Fi(24, (e) => H("span", {
+					key: e,
+					style: pt({ top: `${(e - 1) * 44}px` })
+				}, F(String(e - 1).padStart(2, "0")) + ":00", 5)), 64))]),
+				(B(!0), V(z, null, Fi(o.value, (t) => (B(), V("div", {
+					key: t,
+					class: "day-column",
+					"aria-label": R(r)("week_label", {
+						day: e.days[(t - 1) % 7],
+						week: Math.ceil(t / 7)
+					}),
+					onPointermove: n[2] ||= (...e) => R(v) && R(v)(...e),
+					onPointerup: n[3] ||= (...e) => R(y) && R(y)(...e),
+					onPointercancel: n[4] ||= (...e) => R(b) && R(b)(...e)
+				}, [(B(!0), V(z, null, Fi(u.value[t - 1], (n) => (B(), V("div", {
+					key: n.entry.id,
+					class: vt(["event", { disabled: !n.entry.enabled }]),
+					style: pt({
+						top: `${n.start / 1440 * 1056}px`,
+						height: `${Math.max(e.showEntities ? 36 : 22, n.duration / 1440 * 1056)}px`,
+						left: `calc(${n.lane / n.lanes * 100}% + 3px)`,
+						width: `calc(${100 / n.lanes}% - 6px)`,
+						...e.showEntities ? {
+							background: m(n.entry.entity_id).background,
+							color: m(n.entry.entity_id).foreground
+						} : {}
+					})
+				}, [H("button", {
+					class: "event-move",
+					"aria-label": R(r)(e.showEntities ? "entity_event_label" : "event_label", {
+						name: m(n.entry.entity_id).name,
+						day: e.days[n.entry.day],
+						time: R(am)(n.entry.start),
+						duration: n.entry.duration
+					}),
+					title: e.showEntities ? R(r)("entity_event_label", {
+						name: m(n.entry.entity_id).name,
+						day: e.days[n.entry.day],
+						time: R(am)(n.entry.start),
+						duration: n.entry.duration
+					}) : void 0,
+					onPointerdown: (e) => n.first && R(_)(e, n.entry, !1, t - 1),
+					onClick: (e) => (!n.first || e.detail === 0) && i("edit", n.entry)
+				}, [
+					e.showEntities && s.value ? (B(), V("ha-icon", {
+						key: 0,
+						".icon": m(n.entry.entity_id).icon
+					}, null, 40, xm)) : U("", !0),
+					e.showEntities ? (B(), V("span", Sm, F(m(n.entry.entity_id).name), 1)) : U("", !0),
+					bo(" " + F(n.first ? R(am)(n.entry.start) : "↳") + " " + F(n.last ? `–${R(am)(n.start + n.duration)}` : "…"), 1)
+				], 40, bm), n.last ? (B(), V("button", {
+					key: 0,
+					class: "event-resize",
+					"aria-label": R(r)(e.showEntities ? "entity_resize_label" : "resize_label", {
+						name: m(n.entry.entity_id).name,
+						day: e.days[n.entry.day],
+						time: R(am)(n.entry.start)
+					}),
+					onPointerdown: (e) => R(_)(e, n.entry, !0, t - 1),
+					onClick: (e) => e.detail === 0 && i("edit", n.entry)
+				}, " ⋮ ", 40, Cm)) : U("", !0)], 6))), 128))], 40, ym))), 128))
+			], 4)], 512)
+		], 64));
 	}
-}), zp = 1e4, Bp = class extends Error {
-	result;
-	cause;
-	constructor(e, t) {
-		super(e.missing.length > 0 ? `Unable to load Home Assistant components: ${e.missing.join(", ")}` : "Unable to load Home Assistant components"), this.name = "HaComponentsLoadError", this.result = Kp(e), this.cause = t;
-	}
-}, Vp = [
-	"ha-form",
-	"ha-icon",
-	"ha-icon-button",
-	"ha-selector",
-	"ha-input",
-	"ha-entity-picker",
-	"ha-select",
-	"ha-dialog",
-	"ha-sortable",
-	"ha-svg-icon",
-	"ha-alert",
-	"ha-button"
-], Hp = {
-	"ha-target-picker": ["history"],
-	"ha-date-range-picker": ["history"],
-	"ha-time-input": ["history"],
-	"ha-textarea": ["history"],
-	"ha-country-picker": ["config-general"],
-	"ha-currency-picker": ["config-general"],
-	"ha-language-picker": ["config-general"],
-	"ha-timezone-picker": ["config-general"],
-	"ha-map": ["config-general"],
-	"ha-entity-marker": ["config-general"],
-	"ha-select-box": ["config-general"],
-	"ha-label-picker": ["config-labels"],
-	"ha-media-player-picker": ["media-browser"],
-	"ha-tts-voice-picker": ["media-browser"],
-	"ha-media-player-browse": ["media-browser"],
-	"ha-media-browser-thumbnail": ["media-browser"],
-	"ha-media-manage-button": ["media-browser"],
-	"ha-browse-media-manual": ["media-browser"],
-	"ha-browse-media-tts": ["media-browser"]
-}, Up = [
-	"config-automation",
-	"history",
-	"config-general",
-	"config-labels",
-	"media-browser"
-], Wp = /* @__PURE__ */ new Map(), Gp;
-function Kp(e) {
-	return {
-		requested: [...e.requested],
-		alreadyDefined: [...e.alreadyDefined],
-		loaded: [...e.loaded],
-		missing: [...e.missing],
-		attemptedStrategies: [...e.attemptedStrategies]
-	};
-}
-function qp(e) {
-	let t = e ?? Vp, n = /* @__PURE__ */ new Set();
-	for (let e of t) {
-		let t = e.trim();
-		t && n.add(t);
-	}
-	return [...n];
-}
-function Jp(e) {
-	return typeof e == "number" && Number.isFinite(e) && e > 0 ? e : zp;
-}
-function Yp(e) {
-	return e === "card" ? "card" : "targeted";
-}
-function Xp(e, t) {
-	let n = Error(e);
-	return t !== void 0 && (n.cause = t), n;
-}
-function Zp(e, t, n) {
-	let r, i = Promise.resolve(e).catch((e) => {
-		throw Xp(`Failed while ${n}`, e);
-	}), a = new Promise((e, i) => {
-		r = setTimeout(() => {
-			i(Xp(`Timed out while ${n}`));
-		}, t);
-	});
-	return Promise.race([i, a]).finally(() => {
-		r !== void 0 && clearTimeout(r);
-	});
-}
-function Qp() {
-	return typeof window < "u" && typeof document < "u" && $p();
-}
-function $p() {
-	return typeof customElements < "u" && customElements !== null && typeof customElements.get == "function" && typeof customElements.whenDefined == "function";
-}
-function em(e) {
-	return customElements.get(e) !== void 0;
-}
-function tm(e) {
-	return Hp[e] ?? ["config-automation"];
-}
-function nm(e) {
-	let t = /* @__PURE__ */ new Set();
-	for (let n of e) for (let e of tm(n)) t.add(e);
-	return [...t];
-}
-function rm(e, t, n) {
-	let r = e?.routes?.[t]?.load;
-	if (typeof r != "function") throw Xp(`No load() route for ${t} in ${n}`);
-	return r;
-}
-async function im(e, t, n) {
-	if (!Qp()) throw Xp("A DOM environment is required to load Home Assistant components");
-	await Zp(customElements.whenDefined("partial-panel-resolver"), n, "waiting for partial-panel-resolver");
-	let r = document.createElement("partial-panel-resolver");
-	if (!r) throw Xp("Failed to create partial-panel-resolver");
-	let i = { [t]: {
-		url_path: t,
-		component_name: e
-	} }, a;
-	if (typeof r._getRoutes == "function") a = r._getRoutes(i);
-	else if (typeof r._updateRoutes == "function") {
-		r.hass = { panels: i };
-		let e = r._updateRoutes();
-		typeof e == "object" && e && "then" in e && typeof e.then == "function" && Promise.resolve(e).catch(() => void 0), a = r.routerOptions;
-	} else throw Xp("partial-panel-resolver exposes neither _getRoutes() nor _updateRoutes()");
-	await Zp(rm(a, t, "partial-panel-resolver").call(a?.routes?.[t]), n, `loading ${e} panel`);
-}
-function am(e) {
-	if (Gp) return Gp;
-	let t;
-	return t = (async () => {
-		await im("config", "tmp", e), await Zp(customElements.whenDefined("ha-panel-config"), e, "waiting for ha-panel-config");
-		let t = document.createElement("ha-panel-config");
-		if (!t) throw Xp("Failed to create ha-panel-config");
-		if (!t.routerOptions?.routes) throw Xp("ha-panel-config exposes no routes");
-		return t.routerOptions;
-	})().catch((e) => {
-		throw Gp === t && (Gp = void 0), e;
-	}), Gp = t, t;
-}
-async function om(e, t) {
-	let n = await am(t);
-	await Zp(rm(n, e, "ha-panel-config").call(n.routes?.[e]), t, `loading ${e} route`);
-}
-function sm(e) {
-	return im("history", "history", e);
-}
-function cm(e) {
-	return im("media-browser", "media-browser", e);
-}
-var lm = {
-	"config-automation": (e) => om("automation", e),
-	history: sm,
-	"config-general": (e) => om("general", e),
-	"config-labels": (e) => om("labels", e),
-	"media-browser": cm
-};
-function um(e, t) {
-	let n = Wp.get(e);
-	if (n) return n;
-	let r;
-	return r = lm[e](t).catch((t) => {
-		throw Wp.get(e) === r && Wp.delete(e), t;
-	}), Wp.set(e, r), r;
-}
-function dm(e, t, n) {
-	let r = e.filter((e) => !em(e)), i = new Set(t);
-	return {
-		requested: [...e],
-		alreadyDefined: [...t],
-		loaded: e.filter((e) => !i.has(e) && !r.includes(e)),
-		missing: r,
-		attemptedStrategies: [...n]
-	};
-}
-function fm(e, t, n) {
-	for (let [r, i] of t) (n === "card" || e.some((e) => tm(e).includes(r))) && Wp.get(r) === i && Wp.delete(r);
-}
-async function pm(e, t) {
-	let n = qp(e), r = [], i = $p() ? n.filter(em) : [];
-	if (i.length === n.length) return dm(n, i, r);
-	if (!Qp()) {
-		let e = new Set(i);
-		throw new Bp({
-			requested: [...n],
-			alreadyDefined: [...i],
-			loaded: [],
-			missing: n.filter((t) => !e.has(t)),
-			attemptedStrategies: r
-		}, Xp("A DOM environment is required to load Home Assistant components"));
-	}
-	let a = Jp(t?.timeoutMs), o = Yp(t?.discovery), s = /* @__PURE__ */ new Map(), c;
-	try {
-		for (let e of nm(n.filter((e) => !i.includes(e)))) {
-			if (!n.filter((e) => !em(e)).some((t) => tm(t).includes(e))) continue;
-			r.push(e);
-			let t = um(e, a);
-			s.set(e, t), await t;
-		}
-		if (o === "card") for (let e of Up) {
-			if (s.has(e)) continue;
-			if (n.every(em)) break;
-			r.push(e);
-			let t = um(e, a);
-			s.set(e, t), await t;
-		}
-	} catch (e) {
-		c = e;
-	}
-	let l = dm(n, i, r);
-	if (c !== void 0 || l.missing.length > 0) throw fm(l.missing, s, o), new Bp(l, c);
-	return l;
-}
+});
 // frontend/ha.ts
-function mm(e) {
+function Tm(e) {
 	if (!("detail" in e) || typeof e.detail != "object" || e.detail === null || !("value" in e.detail)) throw TypeError("Entity selector event has no value");
 	let t = e.detail.value;
 	if (typeof t != "string" && t !== void 0) throw TypeError("Entity selector returned an invalid value");
 	return t ?? "";
 }
-function hm() {
+function Em() {
 	let e = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16));
 	e[6] = e[6] & 15 | 64, e[8] = e[8] & 63 | 128;
 	let t = Array.from(e, (e) => e.toString(16).padStart(2, "0"));
 	return `${t.slice(0, 4).join("")}-${t.slice(4, 6).join("")}-${t.slice(6, 8).join("")}-${t.slice(8, 10).join("")}-${t.slice(10).join("")}`;
 }
 // frontend/EntityPicker.vue?vue&type=script&setup=true&lang.ts
-var gm = { class: "entity-picker" }, _m = [
+var Dm = { class: "entity-picker" }, Om = [
 	".hass",
 	".selector",
 	".value",
 	".label",
 	".disabled"
-], vm = {
+], km = {
 	class: "notice error",
 	role: "alert"
-}, ym = {
+}, Am = {
 	key: 2,
 	class: "muted"
-}, bm = /* @__PURE__ */ ui({
+}, jm = /* @__PURE__ */ ui({
 	__name: "EntityPicker",
 	props: /*@__PURE__*/ Ui({
 		hass: {},
@@ -6704,19 +6832,19 @@ var gm = { class: "entity-picker" }, _m = [
 		async function s() {
 			a.value = "";
 			try {
-				await pm(["ha-selector"]), i.value = !0;
+				await Yp(["ha-selector"]), i.value = !0;
 			} catch (e) {
 				console.error("CASPER could not load the Home Assistant entity selector", e), a.value = r("entity_picker_error");
 			}
 		}
 		function c(e) {
 			try {
-				n.value = mm(e), a.value = "";
+				n.value = Tm(e), a.value = "";
 			} catch (e) {
 				console.error("CASPER received an invalid entity selection", e), a.value = r("entity_picker_error");
 			}
 		}
-		return Ti(s), (t, l) => (B(), V("div", gm, [
+		return Ti(s), (t, l) => (B(), V("div", Dm, [
 			i.value && e.hass ? (B(), V("ha-selector", {
 				key: 0,
 				".hass": e.hass,
@@ -6726,18 +6854,18 @@ var gm = { class: "entity-picker" }, _m = [
 				".required": !1,
 				".disabled": e.disabled ?? !1,
 				onValueChanged: c
-			}, null, 40, _m)) : U("", !0),
-			a.value ? (B(), V(z, { key: 1 }, [H("p", vm, F(a.value), 1), H("button", { onClick: s }, F(R(r)("retry")), 1)], 64)) : U("", !0),
-			!i.value && !a.value ? (B(), V("p", ym, F(R(r)("entity_picker_loading")), 1)) : U("", !0)
+			}, null, 40, Om)) : U("", !0),
+			a.value ? (B(), V(z, { key: 1 }, [H("p", km, F(a.value), 1), H("button", { onClick: s }, F(R(r)("retry")), 1)], 64)) : U("", !0),
+			!i.value && !a.value ? (B(), V("p", Am, F(R(r)("entity_picker_loading")), 1)) : U("", !0)
 		]));
 	}
-}), xm = { class: "editor" }, Sm = { id: "entry-dialog-title" }, Cm = { class: "row" }, wm = ["value"], Tm = ["value"], Em = ["max"], Dm = ["aria-label"], Om = ["aria-label"], km = ["aria-label"], Am = ["aria-label"], jm = ["aria-label", "onClick"], Mm = { class: "row" }, Nm = { value: "power" }, Pm = {
+}), Mm = { class: "editor" }, Nm = { id: "entry-dialog-title" }, Pm = { class: "row" }, Fm = ["value"], Im = ["value"], Lm = ["max"], Rm = ["aria-label"], zm = ["aria-label"], Bm = ["aria-label"], Vm = ["aria-label"], Hm = ["aria-label", "onClick"], Um = { class: "row" }, Wm = { value: "power" }, Gm = {
 	key: 0,
 	value: "media"
-}, Fm = { value: "script" }, Im = { value: "off" }, Lm = {
+}, Km = { value: "script" }, qm = { value: "off" }, Jm = {
 	key: 0,
 	value: "stop"
-}, Rm = { value: "none" }, zm = { class: "muted" }, Bm = /* @__PURE__ */ ui({
+}, Ym = { value: "none" }, Xm = { class: "muted" }, Zm = /* @__PURE__ */ ui({
 	__name: "EntryEditor",
 	props: /*@__PURE__*/ Ui({
 		name: {},
@@ -6755,15 +6883,15 @@ var gm = { class: "entity-picker" }, _m = [
 	setup(e, { emit: t }) {
 		let n = la(e, "draft"), r = t, { t: i } = Xf();
 		function a(e, t) {
-			e.start = wp(t.target.value) ?? -1;
+			e.start = im(t.target.value) ?? -1;
 		}
-		return (t, o) => (B(), V("div", xm, [
-			H("h3", Sm, F(R(i)("entry", { name: e.name })), 1),
-			H("div", Cm, [
+		return (t, o) => (B(), V("div", Mm, [
+			H("h3", Nm, F(R(i)("entry", { name: e.name })), 1),
+			H("div", Pm, [
 				H("label", null, [bo(F(R(i)("weekday")) + " ", 1), Kr(H("select", { "onUpdate:modelValue": o[0] ||= (e) => n.value.day = e }, [(B(!0), V(z, null, Fi(e.days, (e, t) => (B(), V("option", {
 					key: e,
 					value: t
-				}, F(e), 9, wm))), 128))], 512), [[
+				}, F(e), 9, Fm))), 128))], 512), [[
 					Ws,
 					n.value.day,
 					void 0,
@@ -6771,15 +6899,15 @@ var gm = { class: "entity-picker" }, _m = [
 				]])]),
 				H("label", null, [bo(F(R(i)("start")) + " ", 1), H("input", {
 					type: "time",
-					value: R(Tp)(n.value.start),
+					value: R(am)(n.value.start),
 					onChange: o[1] ||= (e) => a(n.value, e)
-				}, null, 40, Tm)]),
+				}, null, 40, Im)]),
 				H("label", null, [bo(F(R(i)("duration")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[2] ||= (e) => n.value.duration = e,
 					type: "number",
 					min: "1",
-					max: R(xp)
-				}, null, 8, Em), [[
+					max: R(em)
+				}, null, 8, Lm), [[
 					Vs,
 					n.value.duration,
 					void 0,
@@ -6788,19 +6916,19 @@ var gm = { class: "entity-picker" }, _m = [
 				H("button", {
 					"aria-label": R(i)("earlier"),
 					onClick: o[3] ||= (e) => n.value.start = Math.max(0, n.value.start - 5)
-				}, F(R(i)("start_minus")), 9, Dm),
+				}, F(R(i)("start_minus")), 9, Rm),
 				H("button", {
 					"aria-label": R(i)("later"),
 					onClick: o[4] ||= (e) => n.value.start = Math.min(1439, n.value.start + 5)
-				}, F(R(i)("start_plus")), 9, Om),
+				}, F(R(i)("start_plus")), 9, zm),
 				H("button", {
 					"aria-label": R(i)("shorter"),
 					onClick: o[5] ||= (e) => n.value.duration = Math.max(1, n.value.duration - 5)
-				}, F(R(i)("duration_minus")), 9, km),
+				}, F(R(i)("duration_minus")), 9, Bm),
 				H("button", {
 					"aria-label": R(i)("longer"),
 					onClick: o[6] ||= (e) => n.value.duration = Math.min(R(524160), n.value.duration + 5)
-				}, F(R(i)("duration_plus")), 9, Am),
+				}, F(R(i)("duration_plus")), 9, Vm),
 				H("label", null, [bo(F(R(i)("jitter")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[7] ||= (e) => n.value.jitter = e,
 					type: "number",
@@ -6821,7 +6949,7 @@ var gm = { class: "entity-picker" }, _m = [
 					key: e,
 					"aria-label": R(i)("jitter_label", { minutes: e }),
 					onClick: (t) => n.value.jitter = e
-				}, " ±" + F(e), 9, jm)), 64)),
+				}, " ±" + F(e), 9, Hm)), 64)),
 				H("label", null, [bo(F(R(i)("probability")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[8] ||= (e) => n.value.probability = e,
 					type: "number",
@@ -6839,17 +6967,17 @@ var gm = { class: "entity-picker" }, _m = [
 				}, null, 512), [[Hs, n.value.enabled]])])
 			]),
 			H("h3", null, F(R(i)("actions")), 1),
-			H("div", Mm, [
+			H("div", Um, [
 				H("label", null, [bo(F(R(i)("on_start")) + " ", 1), Kr(H("select", { "onUpdate:modelValue": o[10] ||= (e) => n.value.mode = e }, [
-					H("option", Nm, F(R(i)("power_on")), 1),
-					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", Pm, F(R(i)("play_media")), 1)) : U("", !0),
-					H("option", Fm, F(R(i)("run_script")), 1)
+					H("option", Wm, F(R(i)("power_on")), 1),
+					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", Gm, F(R(i)("play_media")), 1)) : U("", !0),
+					H("option", Km, F(R(i)("run_script")), 1)
 				], 512), [[Ws, n.value.mode]])]),
 				n.value.mode === "media" ? (B(), V(z, { key: 0 }, [H("label", null, [bo(F(R(i)("media_id")) + " ", 1), Kr(H("input", { "onUpdate:modelValue": o[11] ||= (e) => n.value.media_id = e }, null, 512), [[Vs, n.value.media_id]])]), H("label", null, [bo(F(R(i)("media_type")) + " ", 1), Kr(H("input", {
 					"onUpdate:modelValue": o[12] ||= (e) => n.value.media_type = e,
 					placeholder: "video"
 				}, null, 512), [[Vs, n.value.media_type]])])], 64)) : U("", !0),
-				n.value.mode === "script" ? (B(), uo(bm, {
+				n.value.mode === "script" ? (B(), uo(jm, {
 					key: 1,
 					modelValue: n.value.script,
 					"onUpdate:modelValue": o[13] ||= (e) => n.value.script = e,
@@ -6862,9 +6990,9 @@ var gm = { class: "entity-picker" }, _m = [
 					"label"
 				])) : U("", !0),
 				H("label", null, [bo(F(R(i)("on_end")) + " ", 1), Kr(H("select", { "onUpdate:modelValue": o[14] ||= (e) => n.value.end_action = e }, [
-					H("option", Im, F(R(i)("power_off")), 1),
-					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", Lm, F(R(i)("stop_media")), 1)) : U("", !0),
-					H("option", Rm, F(R(i)("no_action")), 1)
+					H("option", qm, F(R(i)("power_off")), 1),
+					n.value.entity_id.startsWith("media_player.") ? (B(), V("option", Jm, F(R(i)("stop_media")), 1)) : U("", !0),
+					H("option", Ym, F(R(i)("no_action")), 1)
 				], 512), [[Ws, n.value.end_action]])]),
 				H("button", {
 					class: "primary",
@@ -6876,110 +7004,67 @@ var gm = { class: "entity-picker" }, _m = [
 					onClick: o[17] ||= (e) => r("delete")
 				}, F(R(i)("delete")), 1)
 			]),
-			H("p", zm, F(R(i)("jitter_help")), 1)
+			H("p", Xm, F(R(i)("jitter_help")), 1)
 		]));
 	}
 });
 // frontend/groups.ts
-function Vm(e, t) {
-	let n = /* @__PURE__ */ new Map();
-	for (let t of e) {
-		let e = n.get(t.entity_id) ?? [];
-		e.push(t), n.set(t.entity_id, e);
-	}
-	return [...n].map(([e, n]) => ({
-		id: e,
-		name: t(e),
-		entries: n.sort((e, t) => e.day - t.day || e.start - t.start)
-	})).sort((e, t) => e.name.localeCompare(t.name) || e.id.localeCompare(t.id));
-}
-function Hm(e, t) {
+function Qm(e, t) {
 	return t.map((t, n) => ({
 		day: n,
 		label: t,
 		items: e.filter((e) => e.day === n).sort((e, t) => e.start - t.start)
 	})).filter((e) => e.items.length);
 }
-// frontend/EntriesOverview.vue?vue&type=script&setup=true&lang.ts
-var Um = { class: "muted" }, Wm = {
-	key: 0,
-	class: "muted"
-}, Gm = { class: "muted entity-id" }, Km = { class: "overview-list" }, qm = { class: "overview-entry" }, Jm = { class: "muted" }, Ym = ["aria-label", "onClick"], Xm = /* @__PURE__ */ ui({
-	__name: "EntriesOverview",
-	props: {
-		entries: {},
-		days: {},
-		name: { type: Function }
-	},
-	emits: ["edit"],
-	setup(e, { emit: t }) {
-		let n = e, r = t, { t: i } = Xf(), a = qo(() => Vm(n.entries, n.name));
-		return (t, n) => (B(), V("section", null, [
-			H("h2", null, F(R(i)("overview_title")), 1),
-			H("p", Um, F(R(i)("overview_help")), 1),
-			a.value.length ? U("", !0) : (B(), V("p", Wm, F(R(i)("overview_empty")), 1)),
-			(B(!0), V(z, null, Fi(a.value, (t) => (B(), V("div", {
-				key: t.id,
-				class: "overview-group"
-			}, [
-				H("h3", null, F(t.name), 1),
-				H("p", Gm, F(t.id), 1),
-				H("ul", Km, [(B(!0), V(z, null, Fi(t.entries, (n) => (B(), V("li", { key: n.id }, [H("div", qm, [H("strong", null, F(e.days[n.day]) + " · " + F(R(Tp)(n.start)), 1), H("span", Jm, [bo(F(R(i)("overview_duration", { minutes: n.duration })) + " · " + F(R(i)("overview_probability", { probability: n.probability })) + " ", 1), n.enabled ? U("", !0) : (B(), V(z, { key: 0 }, [bo(" · " + F(R(i)("inactive")), 1)], 64))])]), H("button", {
-					"aria-label": R(i)("overview_edit", {
-						name: t.name,
-						day: e.days[n.day],
-						time: R(Tp)(n.start)
-					}),
-					onClick: (e) => r("edit", n)
-				}, F(R(i)("edit")), 9, Ym)]))), 128))])
-			]))), 128))
-		]));
-	}
-}), Zm = { key: 0 }, Qm = {
+// frontend/CasperApp.vue?vue&type=script&setup=true&lang.ts
+var $m = { key: 0 }, eh = {
 	class: "notice error",
 	role: "alert"
-}, $m = { key: 1 }, eh = ["aria-label"], th = ["src"], nh = ["disabled", "aria-pressed"], rh = {
+}, th = { key: 1 }, nh = ["aria-label"], rh = ["src"], ih = ["disabled", "aria-pressed"], ah = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, ih = {
+}, oh = {
 	key: 1,
 	class: "notice error",
 	role: "status"
-}, ah = {
+}, sh = {
 	key: 2,
 	class: "notice"
-}, oh = ["disabled"], sh = ["disabled"], ch = { class: "row" }, lh = ["disabled"], uh = ["disabled"], dh = { class: "muted" }, fh = {
+}, ch = ["disabled"], lh = ["disabled"], uh = { class: "row" }, dh = ["disabled"], fh = ["disabled"], ph = { class: "muted" }, mh = {
 	key: 0,
 	class: "notice",
 	role: "note"
-}, ph = { key: 2 }, mh = {
+}, hh = { key: 2 }, gh = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, hh = { id: "history-dialog-title" }, gh = {
+}, _h = { id: "history-dialog-title" }, vh = {
 	key: 0,
 	class: "muted"
-}, _h = {
+}, yh = {
 	key: 1,
 	class: "notice error",
 	role: "alert"
-}, vh = { class: "history-coverage" }, yh = { class: "muted" }, bh = {
+}, bh = { class: "history-coverage" }, xh = { class: "muted" }, Sh = {
 	key: 2,
 	class: "muted"
-}, xh = { class: "muted" }, Sh = {
+}, Ch = { class: "muted" }, wh = {
 	key: 3,
 	class: "proposal-groups"
-}, Ch = ["value"], wh = { class: "proposal-content" }, Th = {
+}, Th = ["value"], Eh = { class: "proposal-content" }, Dh = {
 	key: 0,
 	class: "muted"
-}, Eh = { class: "muted" }, Dh = { key: 5 }, Oh = { class: "muted" }, kh = ["aria-label", "value"], Ah = {
+}, Oh = { class: "muted" }, kh = { key: 5 }, Ah = { class: "muted" }, jh = ["aria-label", "value"], Mh = {
 	key: 1,
 	role: "alert"
-}, jh = {
+}, Nh = { class: "muted" }, Ph = {
+	key: 1,
+	class: "muted"
+}, Fh = {
 	key: 0,
 	class: "muted"
-}, Mh = { class: "list preview" }, Nh = { key: 1 }, Ph = /* @__PURE__ */ ui({
+}, Ih = { class: "list preview" }, Lh = { key: 1 }, Rh = /* @__PURE__ */ ui({
 	__name: "CasperApp",
 	props: {
 		state: {},
@@ -6999,7 +7084,7 @@ var Um = { class: "muted" }, Wm = {
 			"switch",
 			"cover",
 			"media_player"
-		]), a = [...i], o = /* @__PURE__ */ ir(null), s = /* @__PURE__ */ ir(""), c = /* @__PURE__ */ ir(null), l = /* @__PURE__ */ ir(null), u = /* @__PURE__ */ ir(""), d = /* @__PURE__ */ ir(7), f = /* @__PURE__ */ ir(null), p = /* @__PURE__ */ ir([]), m = qo(() => Hm(f.value?.proposals ?? [], r.value)), h = /* @__PURE__ */ ir(!1), g = /* @__PURE__ */ ir(""), _ = /* @__PURE__ */ ir(!1), v;
+		]), a = [...i], o = /* @__PURE__ */ ir(null), s = /* @__PURE__ */ ir(""), c = /* @__PURE__ */ ir(null), l = /* @__PURE__ */ ir(null), u = /* @__PURE__ */ ir(""), d = /* @__PURE__ */ ir(7), f = /* @__PURE__ */ ir(null), p = /* @__PURE__ */ ir([]), m = qo(() => Qm(f.value?.proposals ?? [], r.value)), h = /* @__PURE__ */ ir(!1), g = /* @__PURE__ */ ir(""), _ = /* @__PURE__ */ ir(!1), v;
 		function y(e) {
 			return t.state.hass?.states[e]?.attributes.friendly_name || e;
 		}
@@ -7095,7 +7180,7 @@ var Um = { class: "muted" }, Wm = {
 			if (!s.value) return;
 			let e;
 			try {
-				e = hm();
+				e = Em();
 			} catch (e) {
 				g.value = S(e);
 				return;
@@ -7129,7 +7214,7 @@ var Um = { class: "muted" }, Wm = {
 		function oe() {
 			let e;
 			try {
-				e = hm();
+				e = Em();
 			} catch (e) {
 				g.value = S(e);
 				return;
@@ -7191,32 +7276,32 @@ var Um = { class: "muted" }, Wm = {
 				key: 0,
 				"aria-label": R(n)("menu"),
 				onClick: he
-			}, " ☰ ", 8, eh)) : U("", !0),
+			}, " ☰ ", 8, nh)) : U("", !0),
 			H("img", {
 				src: e.iconUrl,
 				alt: ""
-			}, null, 8, th),
+			}, null, 8, rh),
 			i[12] ||= H("h1", null, "C.A.S.P.E.R.", -1),
 			H("button", {
 				class: "primary",
 				disabled: h.value,
 				"aria-pressed": o.value.enabled,
 				onClick: te
-			}, F(R(n)(o.value.enabled ? "disable" : "enable")), 9, nh)
+			}, F(R(n)(o.value.enabled ? "disable" : "enable")), 9, ih)
 		]), H("main", null, [
-			g.value ? (B(), V("p", rh, F(g.value), 1)) : U("", !0),
-			o.value.last_error ? (B(), V("p", ih, F(R(n)("last_error", { error: o.value.last_error })), 1)) : U("", !0),
-			_.value ? (B(), V("div", ah, [
+			g.value ? (B(), V("p", ah, F(g.value), 1)) : U("", !0),
+			o.value.last_error ? (B(), V("p", oh, F(R(n)("last_error", { error: o.value.last_error })), 1)) : U("", !0),
+			_.value ? (B(), V("div", sh, [
 				bo(F(R(n)("unsaved")) + " ", 1),
 				H("button", {
 					class: "primary",
 					disabled: h.value,
 					onClick: ne
-				}, F(R(n)("save")), 9, oh),
+				}, F(R(n)("save")), 9, ch),
 				H("button", {
 					disabled: h.value,
 					onClick: T
-				}, F(R(n)("discard")), 9, sh)
+				}, F(R(n)("discard")), 9, lh)
 			])) : U("", !0),
 			go(bp, {
 				draft: l.value,
@@ -7244,8 +7329,8 @@ var Um = { class: "muted" }, Wm = {
 			]),
 			H("section", null, [
 				H("h2", null, F(R(n)("device_schedule")), 1),
-				H("div", ch, [
-					go(bm, {
+				H("div", uh, [
+					go(jm, {
 						"model-value": s.value,
 						hass: e.state.hass,
 						label: R(n)("device"),
@@ -7263,7 +7348,7 @@ var Um = { class: "muted" }, Wm = {
 					H("button", {
 						disabled: !s.value || h.value,
 						onClick: re
-					}, F(R(n)("add_entry")), 9, lh),
+					}, F(R(n)("add_entry")), 9, dh),
 					H("label", null, [bo(F(R(n)("history_days")) + " ", 1), Kr(H("input", {
 						"onUpdate:modelValue": i[1] ||= (e) => d.value = e,
 						type: "number",
@@ -7278,23 +7363,23 @@ var Um = { class: "muted" }, Wm = {
 					H("button", {
 						disabled: !s.value || h.value || d.value < 7 || d.value > 90,
 						onClick: de
-					}, F(R(n)("learn")), 9, uh)
+					}, F(R(n)("learn")), 9, fh)
 				]),
-				H("p", dh, F(R(n)("calendar_help")), 1),
-				s.value ? (B(), V("p", fh, F(R(n)("automation_warning")), 1)) : U("", !0),
-				s.value ? (B(), uo(Rp, {
+				H("p", ph, F(R(n)("calendar_help")), 1),
+				s.value ? (B(), V("p", mh, F(R(n)("automation_warning")), 1)) : U("", !0),
+				s.value ? (B(), uo(wm, {
 					key: 1,
 					entries: o.value.entries.filter((e) => e.entity_id === s.value),
 					days: r.value,
 					onUpdate: me,
 					onEdit: i[2] ||= (e) => c.value = { ...e }
-				}, null, 8, ["entries", "days"])) : (B(), V("p", ph, F(R(n)("choose_device")), 1)),
+				}, null, 8, ["entries", "days"])) : (B(), V("p", hh, F(R(n)("choose_device")), 1)),
 				c.value ? (B(), uo(lp, {
 					key: 3,
 					labelledby: "entry-dialog-title",
 					onClose: i[6] ||= (e) => c.value = null
 				}, {
-					default: Gr(() => [g.value ? (B(), V("p", mh, F(g.value), 1)) : U("", !0), go(Bm, {
+					default: Gr(() => [g.value ? (B(), V("p", gh, F(g.value), 1)) : U("", !0), go(Zm, {
 						draft: c.value,
 						"onUpdate:draft": i[3] ||= (e) => c.value = e,
 						name: y(c.value.entity_id),
@@ -7317,13 +7402,13 @@ var Um = { class: "muted" }, Wm = {
 					onClose: i[9] ||= (e) => f.value = null
 				}, {
 					default: Gr(() => [
-						H("h3", hh, F(R(n)("history_title")), 1),
-						f.value.entity_id ? (B(), V("p", gh, F(R(n)("history_entity", { entity: f.value.entity_id })), 1)) : (B(), V("p", _h, F(R(n)("history_entity_missing")), 1)),
-						H("p", vh, F(R(n)("history_usable_days", { days: f.value.usable_days })), 1),
-						H("p", yh, F(R(n)("history_coverage")), 1),
-						f.value.partial_days ? (B(), V("p", bh, F(R(n)("history_partial", { days: f.value.partial_days })), 1)) : U("", !0),
-						H("p", xh, F(R(n)("history_help")), 1),
-						m.value.length ? (B(), V("div", Sh, [(B(!0), V(z, null, Fi(m.value, (e) => (B(), V("fieldset", {
+						H("h3", _h, F(R(n)("history_title")), 1),
+						f.value.entity_id ? (B(), V("p", vh, F(R(n)("history_entity", { entity: f.value.entity_id })), 1)) : (B(), V("p", yh, F(R(n)("history_entity_missing")), 1)),
+						H("p", bh, F(R(n)("history_usable_days", { days: f.value.usable_days })), 1),
+						H("p", xh, F(R(n)("history_coverage")), 1),
+						f.value.partial_days ? (B(), V("p", Sh, F(R(n)("history_partial", { days: f.value.partial_days })), 1)) : U("", !0),
+						H("p", Ch, F(R(n)("history_help")), 1),
+						m.value.length ? (B(), V("div", wh, [(B(!0), V(z, null, Fi(m.value, (e) => (B(), V("fieldset", {
 							key: e.day,
 							class: "proposal-group"
 						}, [H("legend", null, F(e.label), 1), (B(!0), V(z, null, Fi(e.items, (e) => (B(), V("label", {
@@ -7333,17 +7418,17 @@ var Um = { class: "muted" }, Wm = {
 							"onUpdate:modelValue": i[7] ||= (e) => p.value = e,
 							type: "checkbox",
 							value: e.id
-						}, null, 8, Ch), [[Hs, p.value]]), H("span", wh, [H("strong", null, [bo(F(R(Tp)(e.start)) + "–" + F(R(Tp)(e.start + e.duration)) + " ", 1), e.start + e.duration >= 1440 ? (B(), V("span", Th, F(R(n)("next_day")), 1)) : U("", !0)]), H("span", Eh, F(R(n)("history_probability", { probability: e.probability })) + " · " + F(R(n)("history_observed", {
+						}, null, 8, Th), [[Hs, p.value]]), H("span", Eh, [H("strong", null, [bo(F(R(am)(e.start)) + "–" + F(R(am)(e.start + e.duration)) + " ", 1), e.start + e.duration >= 1440 ? (B(), V("span", Dh, F(R(n)("next_day")), 1)) : U("", !0)]), H("span", Oh, F(R(n)("history_probability", { probability: e.probability })) + " · " + F(R(n)("history_observed", {
 							observed: e.observed_days,
 							total: e.total_days
 						})), 1)])]))), 128))]))), 128))])) : U("", !0),
 						f.value.proposals.length ? (B(), V("button", {
 							key: 4,
 							onClick: fe
-						}, F(R(n)("apply_selected")), 1)) : (B(), V("p", Dh, F(R(n)("no_history")), 1)),
+						}, F(R(n)("apply_selected")), 1)) : (B(), V("p", kh, F(R(n)("no_history")), 1)),
 						H("details", null, [
 							H("summary", null, F(R(n)("history_diagnostics")), 1),
-							H("p", Oh, F(R(n)("history_diagnostics_help")), 1),
+							H("p", Ah, F(R(n)("history_diagnostics_help")), 1),
 							f.value.diagnostics ? (B(), V("textarea", {
 								key: 0,
 								class: "history-diagnostics",
@@ -7351,28 +7436,39 @@ var Um = { class: "muted" }, Wm = {
 								value: JSON.stringify(f.value.diagnostics, null, 2),
 								rows: "8",
 								readonly: ""
-							}, null, 8, kh)) : (B(), V("p", Ah, F(R(n)("history_diagnostics_missing")), 1))
+							}, null, 8, jh)) : (B(), V("p", Mh, F(R(n)("history_diagnostics_missing")), 1))
 						]),
 						H("button", { onClick: i[8] ||= (e) => f.value = null }, F(R(n)("close")), 1)
 					]),
 					_: 1
 				})) : U("", !0)
 			]),
-			go(Xm, {
-				entries: o.value.entries,
-				days: r.value,
-				name: y,
-				onEdit: i[10] ||= (e) => c.value = { ...e }
-			}, null, 8, ["entries", "days"]),
+			H("section", null, [
+				H("h2", null, F(R(n)("overview_title")), 1),
+				H("p", Nh, F(R(n)("overview_help")), 1),
+				o.value.entries.length ? (B(), uo(wm, {
+					key: 0,
+					entries: o.value.entries,
+					days: r.value,
+					hass: e.state.hass,
+					"show-entities": "",
+					onUpdate: me,
+					onEdit: i[10] ||= (e) => c.value = { ...e }
+				}, null, 8, [
+					"entries",
+					"days",
+					"hass"
+				])) : (B(), V("p", Ph, F(R(n)("overview_empty")), 1))
+			]),
 			H("section", null, [
 				H("h2", null, F(R(n)("preview")), 1),
-				_.value ? (B(), V("p", jh, F(R(n)("saved_preview")), 1)) : U("", !0),
-				H("ul", Mh, [(B(!0), V(z, null, Fi(o.value.preview, (t) => (B(), V("li", { key: `${t.entry_id}:${t.source_date}` }, [H("span", null, F(y(t.entity_id)) + " · " + F(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + F(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), H("span", null, F(R(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
-				o.value.preview.length ? U("", !0) : (B(), V("p", Nh, F(R(n)("no_preview")), 1))
+				_.value ? (B(), V("p", Fh, F(R(n)("saved_preview")), 1)) : U("", !0),
+				H("ul", Ih, [(B(!0), V(z, null, Fi(o.value.preview, (t) => (B(), V("li", { key: `${t.entry_id}:${t.source_date}` }, [H("span", null, F(y(t.entity_id)) + " · " + F(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + F(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), H("span", null, F(R(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
+				o.value.preview.length ? U("", !0) : (B(), V("p", Lh, F(R(n)("no_preview")), 1))
 			])
-		])], 64)) : (B(), V("main", Zm, [H("section", null, [i[11] ||= H("h2", null, "C.A.S.P.E.R.", -1), g.value ? (B(), V(z, { key: 0 }, [H("p", Qm, F(g.value), 1), H("button", { onClick: C }, F(R(n)("retry")), 1)], 64)) : (B(), V("p", $m, F(R(n)("loading")), 1))])]));
+		])], 64)) : (B(), V("main", $m, [H("section", null, [i[11] ||= H("h2", null, "C.A.S.P.E.R.", -1), g.value ? (B(), V(z, { key: 0 }, [H("p", eh, F(g.value), 1), H("button", { onClick: C }, F(R(n)("retry")), 1)], 64)) : (B(), V("p", th, F(R(n)("loading")), 1))])]));
 	}
-}), Fh = {
+}), zh = {
 	config_panel: {
 		days: {
 			monday: "Mo",
@@ -7427,6 +7523,9 @@ var Um = { class: "muted" }, Wm = {
 		add_week: "Woche hinzufügen",
 		event_label: "{day} {time}, {duration} Minuten; bearbeiten",
 		resize_label: "Dauer von {day} {time} ändern; alternativ Eintrag bearbeiten",
+		entity_event_label: "{name}, {day} {time}, {duration} Minuten; bearbeiten",
+		entity_resize_label: "Dauer von {name}, {day} {time} ändern; alternativ Eintrag bearbeiten",
+		calendar_icon_error: "Die Home-Assistant-Icons konnten nicht geladen werden.",
 		choose_device: "Wähle ein Gerät aus.",
 		entry: "Eintrag: {name}",
 		weekday: "Wochentag",
@@ -7473,11 +7572,8 @@ var Um = { class: "muted" }, Wm = {
 		no_history: "Keine vollständigen passenden Intervalle gefunden.",
 		close: "Schliessen",
 		overview_title: "Alle Einträge",
-		overview_help: "Wochenplan aller Entities, einschliesslich ungespeicherter Änderungen.",
+		overview_help: "Wochenplan aller Entities, einschliesslich ungespeicherter Änderungen. Farbige Lampen zeigen ihre aktuelle Lichtfarbe, falls verfügbar; andere Farben werden automatisch zugewiesen.",
 		overview_empty: "Noch keine Einträge vorhanden.",
-		overview_duration: "Dauer: {minutes} Min.",
-		overview_probability: "Wahrscheinlichkeit: {probability} %",
-		overview_edit: "{name}, {day} {time} bearbeiten",
 		preview: "Vorschau der nächsten sieben Tage",
 		saved_preview: "Die Vorschau zeigt den zuletzt gespeicherten Plan.",
 		selected: "ausgewählt",
@@ -7508,7 +7604,7 @@ var Um = { class: "muted" }, Wm = {
 		} },
 		abort: { already_configured: "CASPER ist bereits eingerichtet." }
 	}
-}, Ih = {
+}, Bh = {
 	config_panel: {
 		days: {
 			monday: "Mon",
@@ -7563,6 +7659,9 @@ var Um = { class: "muted" }, Wm = {
 		add_week: "Add week",
 		event_label: "{day} {time}, {duration} minutes; edit",
 		resize_label: "Change duration of {day} {time}; alternatively edit the entry",
+		entity_event_label: "{name}, {day} {time}, {duration} minutes; edit",
+		entity_resize_label: "Change duration of {name}, {day} {time}; alternatively edit the entry",
+		calendar_icon_error: "Unable to load Home Assistant icons.",
 		choose_device: "Choose a device.",
 		entry: "Entry: {name}",
 		weekday: "Day of week",
@@ -7609,11 +7708,8 @@ var Um = { class: "muted" }, Wm = {
 		no_history: "No complete matching intervals found.",
 		close: "Close",
 		overview_title: "All entries",
-		overview_help: "Weekly schedule for all entities, including unsaved changes.",
+		overview_help: "Weekly schedule for all entities, including unsaved changes. Colour-capable lights use their current light colour when available; other colours are assigned automatically.",
 		overview_empty: "No entries yet.",
-		overview_duration: "Duration: {minutes} min",
-		overview_probability: "Probability: {probability}%",
-		overview_edit: "Edit {name}, {day} {time}",
 		preview: "Next seven days",
 		saved_preview: "The preview shows the last saved plan.",
 		selected: "selected",
@@ -7646,41 +7742,41 @@ var Um = { class: "muted" }, Wm = {
 	}
 };
 // frontend/i18n.ts
-function Lh() {
+function Vh() {
 	return Yf({
 		legacy: !1,
 		locale: "en",
 		fallbackLocale: "en",
 		messages: {
-			de: Fh.config_panel,
-			en: Ih.config_panel
+			de: zh.config_panel,
+			en: Bh.config_panel
 		}
 	});
 }
-function Rh(e) {
+function Hh(e) {
 	return e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en";
 }
 // frontend/style.css?inline
-var zh = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.history-coverage{background:var(--secondary-background-color);border-radius:6px;padding:5px 9px;font-weight:600;display:inline-block}.proposal-groups{gap:12px;margin:16px 0;display:grid}.proposal-group{border:1px solid var(--divider-color);border-radius:8px;min-width:0;padding:8px}.proposal-group legend{padding:0 6px;font-weight:600}.proposal{cursor:pointer;border-radius:6px;align-items:flex-start;gap:10px;padding:9px;display:flex}.proposal+.proposal{border-top:1px solid var(--divider-color)}.proposal input{flex:none;margin:2px 0 0}.proposal-content,.overview-entry{gap:3px;min-width:0;display:grid}.overview-group{border:1px solid var(--divider-color);border-radius:8px;margin-top:12px;padding:12px}.overview-group h3{overflow-wrap:anywhere;margin:0}.entity-id{overflow-wrap:anywhere;margin:3px 0 8px}.overview-list{margin:0;padding:0;list-style:none}.overview-list li{border-top:1px solid var(--divider-color);justify-content:space-between;align-items:center;gap:12px;padding:8px 0;display:flex}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", Bh = new URL("icon.png", import.meta.url).href, Vh = class extends Pe {
+var Uh = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.history-coverage{background:var(--secondary-background-color);border-radius:6px;padding:5px 9px;font-weight:600;display:inline-block}.proposal-groups{gap:12px;margin:16px 0;display:grid}.proposal-group{border:1px solid var(--divider-color);border-radius:8px;min-width:0;padding:8px}.proposal-group legend{padding:0 6px;font-weight:600}.proposal{cursor:pointer;border-radius:6px;align-items:flex-start;gap:10px;padding:9px;display:flex}.proposal+.proposal{border-top:1px solid var(--divider-color)}.proposal input{flex:none;margin:2px 0 0}.proposal-content{gap:3px;min-width:0;display:grid}.calendar-legend{flex-wrap:wrap;gap:8px 14px;margin:12px 0;display:flex}.legend-item{overflow-wrap:anywhere;align-items:center;gap:6px;min-width:0;display:inline-flex}.legend-icon{border-radius:6px;flex:0 0 28px;justify-content:center;align-items:center;height:28px;display:inline-flex}.legend-icon ha-icon,.event-move ha-icon{--mdc-icon-size:18px;width:18px;height:18px}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-move ha-icon{vertical-align:middle}.event-name{text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;max-width:calc(100% - 20px);font-weight:600;display:inline-block;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", Wh = new URL("icon.png", import.meta.url).href, Gh = class extends Pe {
 	static properties = {
 		hass: { attribute: !1 },
 		narrow: { type: Boolean }
 	};
-	static styles = a(zh);
+	static styles = a(Uh);
 	state = /* @__PURE__ */ qn({
 		hass: null,
 		narrow: !1
 	});
 	app = null;
-	i18n = Lh();
+	i18n = Vh();
 	connectedCallback() {
 		super.connectedCallback(), this.updateComplete.then(() => {
 			if (this.isConnected && !this.app) {
 				let e = this.renderRoot.querySelector("#app");
 				if (!e) throw Error("CASPER panel container is missing");
-				this.app = tc(Ph, {
+				this.app = tc(Rh, {
 					state: this.state,
-					iconUrl: Bh
+					iconUrl: Wh
 				}), this.app.use(this.i18n), this.app.mount(e);
 			}
 		});
@@ -7689,10 +7785,10 @@ var zh = ":host{color:var(--primary-text-color);background:var(--primary-backgro
 		this.app?.unmount(), this.app = null, super.disconnectedCallback();
 	}
 	willUpdate() {
-		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = Rh(this.hass?.language ?? "en");
+		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = Hh(this.hass?.language ?? "en");
 	}
 	render() {
 		return _e`<div id="app"></div>`;
 	}
 };
-customElements.define("casper-panel", Vh);
+customElements.define("casper-panel", Gh);

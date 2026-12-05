@@ -5,7 +5,6 @@ import ActivationPeriods from "./ActivationPeriods.vue";
 import DeviceCalendar from "./DeviceCalendar.vue";
 import EntityPicker from "./EntityPicker.vue";
 import EntryEditor from "./EntryEditor.vue";
-import EntriesOverview from "./EntriesOverview.vue";
 import ModalDialog from "./ModalDialog.vue";
 import { groupProposals } from "./groups";
 import { createId } from "./ha";
@@ -545,12 +544,20 @@ function toggleMenu(event: Event): void {
           <button @click="proposals = null">{{ t("close") }}</button>
         </ModalDialog>
       </section>
-      <EntriesOverview
-        :entries="plan.entries"
-        :days="DAYS"
-        :name="name"
-        @edit="draft = { ...$event }"
-      />
+      <section>
+        <h2>{{ t("overview_title") }}</h2>
+        <p class="muted">{{ t("overview_help") }}</p>
+        <DeviceCalendar
+          v-if="plan.entries.length"
+          :entries="plan.entries"
+          :days="DAYS"
+          :hass="state.hass"
+          show-entities
+          @update="updateEntry"
+          @edit="draft = { ...$event }"
+        />
+        <p v-else class="muted">{{ t("overview_empty") }}</p>
+      </section>
       <section>
         <h2>{{ t("preview") }}</h2>
         <p v-if="dirty" class="muted">

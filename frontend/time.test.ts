@@ -5,6 +5,7 @@ import {
   calendarSegments,
   calendarWeekSpans,
   formatTime,
+  layoutCalendarSegments,
   moveEntry,
   parseTime,
   resizeEntry,
@@ -59,4 +60,41 @@ test("calendar headers span complete and partially visible weeks", () => {
   assert.deepEqual(calendarWeekSpans(14), [7, 7]);
   assert.deepEqual(calendarWeekSpans(15), [7, 7, 1]);
   assert.deepEqual(calendarWeekSpans(21), [7, 7, 7]);
+});
+
+test("overlapping and visually short entries occupy separate lanes", () => {
+  const entries = [
+    { ...item, id: "a", start: 60, duration: 60 },
+    { ...item, id: "b", start: 90, duration: 60 },
+    { ...item, id: "c", start: 130, duration: 1 },
+    { ...item, id: "d", start: 140, duration: 1 },
+    { ...item, id: "e", start: 200, duration: 10 },
+  ];
+  const day = calendarSegments(entries, 7)[0]!;
+  const positioned = layoutCalendarSegments(day);
+  assert.deepEqual(
+    positioned.map(({ entry, lane, lanes }) => [entry.id, lane, lanes]),
+    [
+      ["a", 0, 3],
+      ["b", 1, 3],
+      ["c", 0, 3],
+      ["d", 2, 3],
+      ["e", 0, 1],
+    ],
+  );
+  assert.deepEqual(layoutCalendarSegments([]), []);
+  const short = calendarSegments(
+    [
+      { ...item, id: "first", start: 60, duration: 1 },
+      { ...item, id: "second", start: 100, duration: 1 },
+    ],
+    7,
+  )[0]!;
+  assert.deepEqual(
+    layoutCalendarSegments(short, 50).map(({ lane, lanes }) => [lane, lanes]),
+    [
+      [0, 2],
+      [1, 2],
+    ],
+  );
 });

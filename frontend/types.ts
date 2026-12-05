@@ -9,6 +9,10 @@ export interface State {
 
 export interface HomeAssistant {
   states: Record<string, State>;
+  entities?: Record<
+    string,
+    { icon?: string | null; original_icon?: string | null }
+  >;
   config: { time_zone: string };
   language: string;
   callWS<T>(message: Record<string, unknown>): Promise<T>;

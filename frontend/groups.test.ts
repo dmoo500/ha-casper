@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { groupEntries, groupProposals } from "./groups.ts";
+import { groupProposals } from "./groups.ts";
 import type { Entry, Proposal } from "./types.ts";
 
 const entry: Entry = {
@@ -18,35 +18,6 @@ const entry: Entry = {
   media_id: "",
   media_type: "",
 };
-
-test("overview includes all entities and orders their entries without changing the plan", () => {
-  const entries = [
-    entry,
-    { ...entry, id: "second", entity_id: "switch.missing", enabled: false },
-    { ...entry, id: "third", day: 0, start: 720 },
-    { ...entry, id: "fourth", day: 0, start: 360 },
-  ];
-  const groups = groupEntries(entries, (id) =>
-    id === "light.example" ? "Lamp" : id,
-  );
-  assert.deepEqual(
-    groups.map((group) => group.id),
-    ["light.example", "switch.missing"],
-  );
-  assert.deepEqual(
-    groups[0]?.entries.map((item) => item.id),
-    ["fourth", "third", "first"],
-  );
-  assert.equal(groups[1]?.entries[0]?.enabled, false);
-  assert.deepEqual(
-    entries.map((item) => item.id),
-    ["first", "second", "third", "fourth"],
-  );
-  assert.deepEqual(
-    groupEntries([], (id) => id),
-    [],
-  );
-});
 
 test("history suggestions are grouped by weekday and sorted by start time", () => {
   const proposal: Proposal = { ...entry, observed_days: 1, total_days: 2 };

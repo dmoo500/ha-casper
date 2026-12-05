@@ -11,6 +11,43 @@ export interface CalendarSegment {
   last: boolean;
 }
 
+export interface PositionedSegment extends CalendarSegment {
+  lane: number;
+  lanes: number;
+}
+
+export function layoutCalendarSegments(
+  segments: CalendarSegment[],
+  minimumDuration = 30,
+): PositionedSegment[] {
+  const sorted = [...segments].sort(
+    (a, b) => a.start - b.start || a.entry.id.localeCompare(b.entry.id),
+  );
+  const result: PositionedSegment[] = [];
+  let group: PositionedSegment[] = [];
+  let laneEnds: number[] = [];
+  let groupEnd = -1;
+  const finishGroup = () => {
+    for (const segment of group) segment.lanes = laneEnds.length;
+    result.push(...group);
+    group = [];
+    laneEnds = [];
+  };
+  for (const segment of sorted) {
+    if (segment.start >= groupEnd && group.length) finishGroup();
+    const end = segment.start + Math.max(segment.duration, minimumDuration);
+    let lane = laneEnds.findIndex(
+      (previousEnd) => previousEnd <= segment.start,
+    );
+    if (lane === -1) lane = laneEnds.length;
+    laneEnds[lane] = end;
+    group.push({ ...segment, lane, lanes: 1 });
+    groupEnd = Math.max(group.length === 1 ? -1 : groupEnd, end);
+  }
+  finishGroup();
+  return result;
+}
+
 export function calendarWeekSpans(visibleDays: number): number[] {
   return Array.from({ length: Math.ceil(visibleDays / 7) }, (_, index) =>
     Math.min(7, visibleDays - index * 7),

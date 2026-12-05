@@ -5,7 +5,9 @@ export default defineConfig({
   plugins: [
     vue({
       template: {
-        compilerOptions: { isCustomElement: (tag) => tag === "ha-selector" },
+        compilerOptions: {
+          isCustomElement: (tag) => tag === "ha-selector" || tag === "ha-icon",
+        },
       },
     }),
   ],
