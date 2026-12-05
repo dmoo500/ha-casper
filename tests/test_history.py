@@ -135,3 +135,53 @@ def test_midnight_start_is_observed_when_previous_state_was_off():
     )
     (candidate,) = result["proposals"]
     assert (candidate["start"], candidate["duration"]) == (0, 60)
+
+
+def test_diagnostics_summarize_dropped_and_complete_intervals():
+    states = [
+        sample(2026, 11, 29, 23, 0, "off"),
+        sample(2026, 11, 30, 6, 0, "unknown"),
+        sample(2026, 11, 30, 6, 5, "on"),
+        sample(2026, 11, 30, 8, 0, "off"),
+        sample(2026, 11, 30, 9, 0, "on"),
+        sample(2026, 11, 30, 9, 0, "off"),
+        sample(2026, 11, 30, 15, 0, "on"),
+        sample(2026, 11, 30, 21, 0, "off"),
+        sample(2026, 11, 30, 23, 0, "on"),
+        sample(2026, 12, 1, 0, 10, "unavailable"),
+    ]
+    result = learn_from_states(
+        "light.test", states, datetime(2026, 11, 30).date(), datetime(2026, 12, 2).date(), ZONE
+    )
+    assert result["diagnostics"] == {
+        "format": 1,
+        "timezone": "Europe/Zurich",
+        "samples": 10,
+        "days": [
+            {
+                "date": "2026-11-30",
+                "initial": False,
+                "on": 4,
+                "off": 3,
+                "unknown": 1,
+                "intervals": 1,
+                "short_intervals": 1,
+                "unpaired_ends": 1,
+                "unfinished": True,
+                "complete_day": False,
+            },
+            {
+                "date": "2026-12-01",
+                "initial": True,
+                "on": 0,
+                "off": 0,
+                "unknown": 1,
+                "intervals": 0,
+                "short_intervals": 0,
+                "unpaired_ends": 0,
+                "unfinished": False,
+                "complete_day": False,
+            },
+        ],
+    }
+    assert len(result["proposals"]) == 1

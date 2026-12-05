@@ -465,6 +465,19 @@ function toggleMenu(event: Event): void {
             {{ t("apply_selected") }}
           </button>
           <p v-else>{{ t("no_history") }}</p>
+          <details>
+            <summary>{{ t("history_diagnostics") }}</summary>
+            <p class="muted">{{ t("history_diagnostics_help") }}</p>
+            <textarea
+              v-if="proposals.diagnostics"
+              class="history-diagnostics"
+              :aria-label="t('history_diagnostics')"
+              :value="JSON.stringify(proposals.diagnostics, null, 2)"
+              rows="8"
+              readonly
+            ></textarea>
+            <p v-else role="alert">{{ t("history_diagnostics_missing") }}</p>
+          </details>
           <button @click="proposals = null">{{ t("close") }}</button>
         </ModalDialog>
       </section>

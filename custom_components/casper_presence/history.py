@@ -40,6 +40,7 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
     )
     by_weekday: dict[int, list[list[Interval]]] = {day: [] for day in range(7)}
     partial_by_weekday: dict[int, list[list[Interval]]] = {day: [] for day in range(7)}
+    diagnostics = []
     for day_offset in range((end - start).days):
         day = start + timedelta(days=day_offset)
         beginning = datetime.combine(day, time.min, tzinfo=zone)
@@ -47,8 +48,12 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
         previous = [sample for sample in samples if sample[0] < beginning]
         current = previous[-1][1] if previous else None
         in_day = [sample for sample in samples if beginning <= sample[0] < ending]
+        initial = current
         intervals = []
         pending = None
+        short_intervals = 0
+        unpaired_ends = 0
+        unfinished = False
         valid = current is not None or bool(
             in_day and in_day[0][0] == beginning and in_day[0][1] is not None
         )
@@ -63,7 +68,11 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
                 end_minute = timestamp.hour * 60 + timestamp.minute
                 if end_minute > start_minute:
                     intervals.append(Interval(start_minute, end_minute))
+                else:
+                    short_intervals += 1
                 pending = None
+            elif value is False and current is True:
+                unpaired_ends += 1
             current = value
         if pending is not None:
             later = next(
@@ -72,6 +81,7 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
             )
             if later is None or later[1] is not False or later[0] - pending > timedelta(hours=24):
                 valid = False
+                unfinished = True
             else:
                 start_minute = pending.hour * 60 + pending.minute
                 finish = 1440 + later[0].hour * 60 + later[0].minute
@@ -80,6 +90,20 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
             by_weekday[day.weekday()].append(intervals)
         elif intervals:
             partial_by_weekday[day.weekday()].append(intervals)
+        diagnostics.append(
+            {
+                "date": day.isoformat(),
+                "initial": initial,
+                "on": sum(value is True for _, value in in_day),
+                "off": sum(value is False for _, value in in_day),
+                "unknown": sum(value is None for _, value in in_day),
+                "intervals": len(intervals),
+                "short_intervals": short_intervals,
+                "unpaired_ends": unpaired_ends,
+                "unfinished": unfinished,
+                "complete_day": valid,
+            }
+        )
 
     proposals = []
     for weekday, days in by_weekday.items():
@@ -107,6 +131,12 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
         "proposals": proposals,
         "usable_days": sum(map(len, by_weekday.values())),
         "partial_days": sum(map(len, partial_by_weekday.values())),
+        "diagnostics": {
+            "format": 1,
+            "timezone": str(zone),
+            "samples": len(samples),
+            "days": diagnostics,
+        },
     }
 
 

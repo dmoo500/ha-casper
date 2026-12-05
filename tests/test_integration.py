@@ -101,6 +101,10 @@ async def test_setup_switch_and_websocket(
     response = await client.receive_json()
     assert response["success"]
     assert response["result"]["proposals"] == []
+    diagnostics = response["result"]["diagnostics"]
+    assert diagnostics["format"] == 1
+    assert len(diagnostics["days"]) == 7
+    assert "entity_id" not in diagnostics
 
     start_local = (dt_util.now() + timedelta(days=30)).replace(
         hour=12, minute=0, second=0, microsecond=0

@@ -6870,10 +6870,13 @@ var um = { class: "entity-picker" }, dm = [
 }, th = { id: "history-dialog-title" }, nh = { class: "muted" }, rh = {
 	key: 0,
 	class: "muted"
-}, ih = { class: "muted" }, ah = { class: "list" }, oh = ["value"], sh = { key: 2 }, ch = {
+}, ih = { class: "muted" }, ah = { class: "list" }, oh = ["value"], sh = { key: 2 }, ch = { class: "muted" }, lh = ["aria-label", "value"], uh = {
+	key: 1,
+	role: "alert"
+}, dh = {
 	key: 0,
 	class: "muted"
-}, lh = { class: "list preview" }, uh = { key: 1 }, dh = /* @__PURE__ */ ui({
+}, fh = { class: "list preview" }, ph = { key: 1 }, mh = /* @__PURE__ */ ui({
 	__name: "CasperApp",
 	props: {
 		state: {},
@@ -7205,6 +7208,18 @@ var um = { class: "entity-picker" }, dm = [
 							key: 1,
 							onClick: le
 						}, P(R(n)("apply_selected")), 1)) : (B(), V("p", sh, P(R(n)("no_history")), 1)),
+						H("details", null, [
+							H("summary", null, P(R(n)("history_diagnostics")), 1),
+							H("p", ch, P(R(n)("history_diagnostics_help")), 1),
+							d.value.diagnostics ? (B(), V("textarea", {
+								key: 0,
+								class: "history-diagnostics",
+								"aria-label": R(n)("history_diagnostics"),
+								value: JSON.stringify(d.value.diagnostics, null, 2),
+								rows: "8",
+								readonly: ""
+							}, null, 8, lh)) : (B(), V("p", uh, P(R(n)("history_diagnostics_missing")), 1))
+						]),
 						H("button", { onClick: i[10] ||= (e) => d.value = null }, P(R(n)("close")), 1)
 					]),
 					_: 1
@@ -7212,13 +7227,13 @@ var um = { class: "entity-picker" }, dm = [
 			]),
 			H("section", null, [
 				H("h2", null, P(R(n)("preview")), 1),
-				h.value ? (B(), V("p", ch, P(R(n)("saved_preview")), 1)) : xo("", !0),
-				H("ul", lh, [(B(!0), V(z, null, Fi(o.value.preview, (t) => (B(), V("li", { key: `${t.entry_id}:${t.source_date}` }, [H("span", null, P(_(t.entity_id)) + " · " + P(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + P(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), H("span", null, P(R(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
-				o.value.preview.length ? xo("", !0) : (B(), V("p", uh, P(R(n)("no_preview")), 1))
+				h.value ? (B(), V("p", dh, P(R(n)("saved_preview")), 1)) : xo("", !0),
+				H("ul", fh, [(B(!0), V(z, null, Fi(o.value.preview, (t) => (B(), V("li", { key: `${t.entry_id}:${t.source_date}` }, [H("span", null, P(_(t.entity_id)) + " · " + P(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + P(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), H("span", null, P(R(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
+				o.value.preview.length ? xo("", !0) : (B(), V("p", ph, P(R(n)("no_preview")), 1))
 			])
 		])], 64)) : (B(), V("main", Lm, [H("section", null, [i[12] ||= H("h2", null, "CASPER", -1), m.value ? (B(), V(z, { key: 0 }, [H("p", Rm, P(m.value), 1), H("button", { onClick: x }, P(R(n)("retry")), 1)], 64)) : (B(), V("p", zm, P(R(n)("loading")), 1))])]));
 	}
-}), fh = {
+}), hh = {
 	config_panel: {
 		days: {
 			monday: "Mo",
@@ -7305,6 +7320,9 @@ var um = { class: "entity-picker" }, dm = [
 		history_coverage: "Vollständig vergangene Tage mit bekannten Zuständen werden für die Häufigkeit verwendet. Prüfe Recorder-Aufbewahrung und Ausschlüsse, falls weniger Tage als erwartet auswertbar sind.",
 		history_partial: "Tage mit teilweiser Aufzeichnung und vollständigen Intervallen: {days}. Sie zählen nur für tatsächlich beobachtete Intervalle; die Wahrscheinlichkeiten können deshalb weniger aussagekräftig sein.",
 		history_help: "Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere Simulationen werden berücksichtigt; CASPER unterscheidet deren Ursachen nicht.",
+		history_diagnostics: "Historien-Diagnose",
+		history_diagnostics_help: "Zur Fehlersuche kannst du diese Zusammenfassung kopieren und teilen. Sie enthält Datumsangaben, die Zeitzone, tägliche Zustandsanzahlen und Ausgangszustände, aber keinen Entity-Namen und keine genauen Schaltzeiten. Prüfe sie vor dem Teilen; es wird nichts automatisch übertragen.",
+		history_diagnostics_missing: "Die Diagnose ist nicht verfügbar. Starte Home Assistant nach dem CASPER-Update neu und lade diese Seite erneut.",
 		history_count: "{probability} %, {observed}/{total} Tage",
 		apply_selected: "Ausgewählte übernehmen",
 		no_history: "Keine vollständigen passenden Intervalle gefunden.",
@@ -7339,7 +7357,7 @@ var um = { class: "entity-picker" }, dm = [
 		} },
 		abort: { already_configured: "CASPER ist bereits eingerichtet." }
 	}
-}, ph = {
+}, gh = {
 	config_panel: {
 		days: {
 			monday: "Mon",
@@ -7426,6 +7444,9 @@ var um = { class: "entity-picker" }, dm = [
 		history_coverage: "Complete past days with known states are used for frequency estimates. Check Recorder retention and exclusions if fewer days are usable than expected.",
 		history_partial: "Partially recorded days with complete intervals: {days}. They count only for intervals actually observed, so probabilities can be less representative.",
 		history_help: "Please review: probability reflects observed frequency. Recorded changes from automations and earlier simulations are included; CASPER does not distinguish their causes.",
+		history_diagnostics: "History diagnostics",
+		history_diagnostics_help: "For troubleshooting, you can copy and share this summary. It contains dates, the time zone, daily state counts and starting states, but no entity name or exact switching times. Review it before sharing; nothing is sent automatically.",
+		history_diagnostics_missing: "Diagnostics are unavailable. Restart Home Assistant after updating CASPER and reload this page.",
 		history_count: "{probability}%, {observed}/{total} days",
 		apply_selected: "Apply selected",
 		no_history: "No complete matching intervals found.",
@@ -7462,41 +7483,41 @@ var um = { class: "entity-picker" }, dm = [
 	}
 };
 // frontend/i18n.ts
-function mh() {
+function _h() {
 	return Yf({
 		legacy: !1,
 		locale: "en",
 		fallbackLocale: "en",
 		messages: {
-			de: fh.config_panel,
-			en: ph.config_panel
+			de: hh.config_panel,
+			en: gh.config_panel
 		}
 	});
 }
-function hh(e) {
+function vh(e) {
 	return e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en";
 }
 // frontend/style.css?inline
-var gh = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.day-heading{z-index:2;background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky;top:0}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}", _h = new URL("icon.png", import.meta.url).href, vh = class extends Fe {
+var yh = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.day-heading{z-index:2;background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky;top:0}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}", bh = new URL("icon.png", import.meta.url).href, xh = class extends Fe {
 	static properties = {
 		hass: { attribute: !1 },
 		narrow: { type: Boolean }
 	};
-	static styles = a(gh);
+	static styles = a(yh);
 	state = /* @__PURE__ */ qn({
 		hass: null,
 		narrow: !1
 	});
 	app = null;
-	i18n = mh();
+	i18n = _h();
 	connectedCallback() {
 		super.connectedCallback(), this.updateComplete.then(() => {
 			if (this.isConnected && !this.app) {
 				let e = this.renderRoot.querySelector("#app");
 				if (!e) throw Error("CASPER panel container is missing");
-				this.app = nc(dh, {
+				this.app = nc(mh, {
 					state: this.state,
-					iconUrl: _h
+					iconUrl: bh
 				}), this.app.use(this.i18n), this.app.mount(e);
 			}
 		});
@@ -7505,10 +7526,10 @@ var gh = ":host{color:var(--primary-text-color);background:var(--primary-backgro
 		this.app?.unmount(), this.app = null, super.disconnectedCallback();
 	}
 	willUpdate() {
-		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = hh(this.hass?.language ?? "en");
+		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = vh(this.hass?.language ?? "en");
 	}
 	render() {
 		return ve`<div id="app"></div>`;
 	}
 };
-customElements.define("casper-panel", vh);
+customElements.define("casper-panel", xh);

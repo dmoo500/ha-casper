@@ -70,4 +70,21 @@ export interface HistoryResult {
   proposals: Proposal[];
   usable_days: number;
   partial_days: number;
+  diagnostics?: {
+    format: number;
+    timezone: string;
+    samples: number;
+    days: {
+      date: string;
+      initial: boolean | null;
+      on: number;
+      off: number;
+      unknown: number;
+      intervals: number;
+      short_intervals: number;
+      unpaired_ends: number;
+      unfinished: boolean;
+      complete_day: boolean;
+    }[];
+  };
 }
