@@ -2,6 +2,7 @@
 import { loadHaComponents } from "@kipk/load-ha-components";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
+import { selectedEntity } from "./ha";
 import type { HomeAssistant } from "./types";
 
 const props = defineProps<{
@@ -37,10 +38,12 @@ async function load(): Promise<void> {
 }
 
 function changed(event: Event): void {
-  if (!(event instanceof CustomEvent)) return;
-  const selected: unknown = event.detail?.value;
-  if (typeof selected === "string" || selected === undefined) {
-    value.value = selected ?? "";
+  try {
+    value.value = selectedEntity(event);
+    error.value = "";
+  } catch (err) {
+    console.error("CASPER received an invalid entity selection", err);
+    error.value = t("entity_picker_error");
   }
 }
 
@@ -59,10 +62,12 @@ onMounted(load);
       :disabled.prop="disabled ?? false"
       @value-changed="changed"
     />
-    <template v-else-if="error">
+    <template v-if="error">
       <p class="notice error" role="alert">{{ error }}</p>
       <button @click="load">{{ t("retry") }}</button>
     </template>
-    <p v-else class="muted">{{ t("entity_picker_loading") }}</p>
+    <p v-if="!ready && !error" class="muted">
+      {{ t("entity_picker_loading") }}
+    </p>
   </div>
 </template>

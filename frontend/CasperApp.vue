@@ -6,6 +6,7 @@ import DeviceCalendar from "./DeviceCalendar.vue";
 import EntityPicker from "./EntityPicker.vue";
 import EntryEditor from "./EntryEditor.vue";
 import ModalDialog from "./ModalDialog.vue";
+import { createId } from "./ha";
 import { MAX_DURATION, formatTime } from "./time";
 import type {
   ControlWindow,
@@ -177,8 +178,15 @@ function discard(): void {
 }
 function newEntry(): void {
   if (!entity.value) return;
+  let id: string;
+  try {
+    id = createId();
+  } catch (err) {
+    error.value = message(err);
+    return;
+  }
   draft.value = {
-    id: crypto.randomUUID(),
+    id,
     entity_id: entity.value,
     day: 0,
     start: 420,
@@ -241,8 +249,15 @@ function deleteEntry(id: string): void {
   dirty.value = true;
 }
 function newWindow(): void {
+  let id: string;
+  try {
+    id = createId();
+  } catch (err) {
+    error.value = message(err);
+    return;
+  }
   windowDraft.value = {
-    id: crypto.randomUUID(),
+    id,
     start: "",
     end: "",
     enabled: true,
