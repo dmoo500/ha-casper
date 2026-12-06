@@ -102,7 +102,11 @@ async def set_schedule_enabled(hass, connection, msg):
     {
         vol.Required("type"): f"{DOMAIN}/learn",
         vol.Required("entity_id"): _entity,
-        vol.Required("days"): vol.All(int, vol.Range(min=7, max=90)),
+        vol.Exclusive("days", "history_period"): vol.All(int, vol.Range(min=1, max=731)),
+        vol.Exclusive("period", "history_period"): {
+            vol.Required("amount"): vol.All(int, vol.Range(min=1, max=731)),
+            vol.Required("unit"): vol.In(["days", "weeks", "months"]),
+        },
     }
 )
 @websocket_api.require_admin
@@ -110,7 +114,14 @@ async def set_schedule_enabled(hass, connection, msg):
 async def learn(hass, connection, msg):
     try:
         _manager(hass)
-        result = await async_learn(hass, msg["entity_id"], msg["days"])
+        if "period" in msg:
+            result = await async_learn(
+                hass, msg["entity_id"], msg["period"]["amount"], msg["period"]["unit"]
+            )
+        elif "days" in msg:
+            result = await async_learn(hass, msg["entity_id"], msg["days"])
+        else:
+            raise HomeAssistantError("A history period is required")
     except HomeAssistantError as err:
         connection.send_error(msg["id"], "history_error", str(err))
         return

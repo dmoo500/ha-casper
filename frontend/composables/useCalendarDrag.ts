@@ -1,5 +1,5 @@
 import { onUnmounted, type Ref } from "vue";
-import { moveEntry, resizeEntry } from "../time";
+import { moveEntry, resizeEntry, resizeEntryStart } from "../time";
 import type { Entry } from "../types";
 
 const DAY_HEIGHT = 1056;
@@ -12,7 +12,7 @@ export function useCalendarDrag(
 ) {
   let drag: {
     entry: Entry;
-    resize: boolean;
+    mode: "move" | "start" | "end";
     x: number;
     y: number;
     target: HTMLElement;
@@ -34,7 +34,7 @@ export function useCalendarDrag(
   function pointerDown(
     event: PointerEvent,
     entry: Entry,
-    resize: boolean,
+    mode: "move" | "start" | "end",
     column: number,
   ): void {
     if (event.button !== 0) return;
@@ -44,7 +44,7 @@ export function useCalendarDrag(
     target.setPointerCapture(event.pointerId);
     drag = {
       entry,
-      resize,
+      mode,
       x: event.clientX,
       y: event.clientY,
       target,
@@ -76,7 +76,7 @@ export function useCalendarDrag(
     pointerX = event.clientX;
     if (scrollFrame === undefined)
       scrollFrame = requestAnimationFrame(scrollDuringDrag);
-    if (drag.resize) return;
+    if (drag.mode !== "move") return;
     const block = drag.target.closest<HTMLElement>(".event");
     if (block)
       block.style.transform = `translate(${event.clientX - drag.x}px, ${event.clientY - drag.y}px)`;
@@ -99,17 +99,20 @@ export function useCalendarDrag(
       Math.abs(delta) < 3 &&
       Math.abs(event.clientX - current.x) < 3
     ) {
-      if (!current.resize) edit(current.entry);
+      if (current.mode === "move") edit(current.entry);
       stop();
       return;
     }
-    const updated = current.resize
-      ? resizeEntry(current.entry, delta + dayDelta * 1440)
-      : moveEntry(
-          current.entry,
-          (((current.entry.day + dayDelta) % 7) + 7) % 7,
-          current.entry.start + delta,
-        );
+    const updated =
+      current.mode === "start"
+        ? resizeEntryStart(current.entry, delta + dayDelta * 1440)
+        : current.mode === "end"
+          ? resizeEntry(current.entry, delta + dayDelta * 1440)
+          : moveEntry(
+              current.entry,
+              (((current.entry.day + dayDelta) % 7) + 7) % 7,
+              current.entry.start + delta,
+            );
     stop();
     update(updated);
   }

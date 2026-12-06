@@ -6,16 +6,24 @@ import DeviceCalendar from "./DeviceCalendar.vue";
 import EntityPicker from "./EntityPicker.vue";
 import EntryEditor from "./EntryEditor.vue";
 import ModalDialog from "./ModalDialog.vue";
+import { entityLabels } from "./calendar-appearance";
+import { calendarGroups, type CalendarGrouping } from "./calendar-groups";
 import { groupProposals } from "./groups";
 import { createId } from "./ha";
+import {
+  HISTORY_LIMITS,
+  historyPeriod,
+  maxHistoryDays,
+  type HistoryUnit,
+} from "./history-period";
 import { MAX_DURATION, formatTime } from "./time";
 import type {
   ControlWindow,
   Entry,
   HistoryResult,
+  Label,
   PanelState,
   Plan,
-  State,
 } from "./types";
 
 const props = defineProps<{ state: PanelState; iconUrl: string }>();
@@ -35,10 +43,30 @@ const allowed = new Set(["light", "switch", "cover", "media_player"]);
 const deviceDomains = [...allowed];
 const plan = ref<Plan | null>(null);
 const entity = ref("");
+const scheduleOpen = ref(false);
+const newEntity = ref(false);
+const grouping = ref<CalendarGrouping>("all");
+const hiddenEntities = ref<string[]>([]);
+const labelRegistry = ref<Label[] | null>(null);
+const labelLoading = ref(false);
+const labelError = ref("");
 const draft = ref<Entry | null>(null);
 const windowDraft = ref<ControlWindow | null>(null);
 const windowError = ref("");
-const historyDays = ref(7);
+const historySelection = ref("week");
+const historyAmount = ref<number | string>(1);
+const historyUnit = ref<HistoryUnit>("weeks");
+const maxDays = computed(() =>
+  props.state.hass ? maxHistoryDays(props.state.hass.config.time_zone) : 0,
+);
+const selectedHistoryPeriod = computed(() =>
+  historyPeriod(
+    historySelection.value,
+    historyAmount.value,
+    historyUnit.value,
+    maxDays.value,
+  ),
+);
 const proposals = ref<HistoryResult | null>(null);
 const selectedProposals = ref<string[]>([]);
 const proposalGroups = computed(() =>
@@ -49,23 +77,91 @@ const error = ref("");
 const dirty = ref(false);
 let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
+const labels = computed(() =>
+  entityLabels(props.state.hass, [
+    ...(plan.value?.entries.map((item) => item.entity_id) ?? []),
+    ...(entity.value ? [entity.value] : []),
+  ]),
+);
 function name(id: string): string {
-  return props.state.hass?.states[id]?.attributes.friendly_name || id;
+  return (
+    labels.value.get(id) ??
+    props.state.hass?.states[id]?.attributes.friendly_name ??
+    id
+  );
 }
-const devices = computed<State[]>(() =>
-  Object.values(props.state.hass?.states ?? {})
-    .filter(
-      (state) =>
-        allowed.has(state.entity_id.split(".")[0] ?? "") &&
-        !state.attributes.casper_control,
+const excludedEntities = computed(() => [
+  ...new Set([
+    ...Object.values(props.state.hass?.states ?? {})
+      .filter((state) => state.attributes.casper_control)
+      .map((state) => state.entity_id),
+    ...(newEntity.value
+      ? (plan.value?.entries ?? [])
+          .map((item) => item.entity_id)
+          .filter((id) => id !== entity.value)
+      : []),
+  ]),
+]);
+const registryAvailable = computed(
+  () =>
+    !!props.state.hass?.entities &&
+    !!props.state.hass?.devices &&
+    !!props.state.hass?.areas,
+);
+const overviewGroups = computed(() =>
+  plan.value && props.state.hass
+    ? calendarGroups(
+        plan.value.entries,
+        props.state.hass,
+        grouping.value,
+        labelRegistry.value ?? [],
+        t("group_unassigned"),
+      )
+    : [],
+);
+
+async function loadLabels(): Promise<void> {
+  if (!props.state.hass || labelLoading.value) return;
+  labelLoading.value = true;
+  labelError.value = "";
+  try {
+    labelRegistry.value = await props.state.hass.callWS<Label[]>({
+      type: "config/label_registry/list",
+    });
+  } catch (err) {
+    console.error("CASPER could not load Home Assistant labels", err);
+    labelError.value = t("labels_error");
+  } finally {
+    labelLoading.value = false;
+  }
+}
+watch(grouping, (value) => {
+  if (value === "label" && labelRegistry.value === null) void loadLabels();
+});
+watch(
+  () => props.state.hass,
+  (hass) => {
+    if (
+      hass &&
+      grouping.value === "label" &&
+      labelRegistry.value === null &&
+      !labelError.value
     )
-    .sort((a, b) => name(a.entity_id).localeCompare(name(b.entity_id))),
+      void loadLabels();
+  },
 );
-const excludedEntities = computed(() =>
-  Object.values(props.state.hass?.states ?? {})
-    .filter((state) => state.attributes.casper_control)
-    .map((state) => state.entity_id),
+watch(
+  () => plan.value?.entries.map((item) => item.entity_id) ?? [],
+  (ids) => {
+    const active = new Set(ids);
+    hiddenEntities.value = hiddenEntities.value.filter((id) => active.has(id));
+  },
 );
+function setVisibility(id: string, visible: boolean): void {
+  hiddenEntities.value = visible
+    ? hiddenEntities.value.filter((item) => item !== id)
+    : [...new Set([...hiddenEntities.value, id])];
+}
 
 async function request<T>(
   type: string,
@@ -96,11 +192,8 @@ async function load(): Promise<void> {
   if (busy.value) return;
   busy.value = true;
   try {
-    const initialLoad = !plan.value;
     plan.value = await request<Plan>("get");
     error.value = "";
-    if (initialLoad && !entity.value)
-      entity.value = devices.value[0]?.entity_id ?? "";
   } catch (err) {
     error.value = message(err);
   } finally {
@@ -121,6 +214,7 @@ onMounted(() => {
       !dirty.value &&
       !draft.value &&
       !windowDraft.value &&
+      !scheduleOpen.value &&
       !busy.value
     )
       void load();
@@ -299,11 +393,15 @@ function deleteWindow(id: string): void {
 }
 async function learn(): Promise<void> {
   if (!entity.value) return;
+  if (!selectedHistoryPeriod.value) {
+    error.value = t("invalid_history_period");
+    return;
+  }
   busy.value = true;
   try {
     proposals.value = await request<HistoryResult>("learn", {
       entity_id: entity.value,
-      days: historyDays.value,
+      period: selectedHistoryPeriod.value,
     });
     selectedProposals.value = proposals.value.proposals.map((item) => item.id);
     error.value = "";
@@ -327,6 +425,17 @@ function selectEntity(value: string): void {
   entity.value = value;
   proposals.value = null;
   draft.value = null;
+}
+
+function openSchedule(id = ""): void {
+  newEntity.value = !id;
+  selectEntity(id);
+  scheduleOpen.value = true;
+}
+
+function addForEntity(id: string): void {
+  selectEntity(id);
+  newEntry();
 }
 
 function updateEntry(updated: Entry): void {
@@ -399,10 +508,16 @@ function toggleMenu(event: Event): void {
         @cancel="cancelWindow"
         @toggle-schedule="toggleSchedule"
       />
-      <section>
-        <h2>{{ t("device_schedule") }}</h2>
+      <ModalDialog
+        v-if="scheduleOpen"
+        labelledby="schedule-dialog-title"
+        @close="scheduleOpen = false"
+      >
+        <h2 id="schedule-dialog-title">{{ t("device_schedule") }}</h2>
+        <p v-if="error" class="notice error" role="alert">{{ error }}</p>
         <div class="row">
           <EntityPicker
+            v-if="newEntity"
             :model-value="entity"
             :hass="state.hass"
             :label="t('device')"
@@ -411,20 +526,54 @@ function toggleMenu(event: Event): void {
             :disabled="busy"
             @update:model-value="selectEntity"
           />
+          <strong v-else>{{ name(entity) }}</strong>
           <button :disabled="!entity || busy" @click="newEntry">
             {{ t("add_entry") }}
           </button>
-          <label
-            >{{ t("history_days") }}
-            <input v-model.number="historyDays" type="number" min="7" max="90"
-          /></label>
+          <label>
+            {{ t("history_period") }}
+            <select v-model="historySelection" :disabled="busy">
+              <option value="week">{{ t("history_week") }}</option>
+              <option value="two_weeks">{{ t("history_two_weeks") }}</option>
+              <option value="month">{{ t("history_month") }}</option>
+              <option value="three_months">
+                {{ t("history_three_months") }}
+              </option>
+              <option value="six_months">{{ t("history_six_months") }}</option>
+              <option value="year">{{ t("history_year") }}</option>
+              <option value="custom">{{ t("history_custom") }}</option>
+            </select>
+          </label>
+          <template v-if="historySelection === 'custom'">
+            <label>
+              {{ t("history_amount") }}
+              <input
+                v-model.number="historyAmount"
+                type="number"
+                min="1"
+                :max="
+                  historyUnit === 'days' ? maxDays : HISTORY_LIMITS[historyUnit]
+                "
+                :disabled="busy"
+              />
+            </label>
+            <label>
+              {{ t("history_unit") }}
+              <select v-model="historyUnit" :disabled="busy">
+                <option value="days">{{ t("history_unit_days") }}</option>
+                <option value="weeks">{{ t("history_unit_weeks") }}</option>
+                <option value="months">{{ t("history_unit_months") }}</option>
+              </select>
+            </label>
+          </template>
           <button
-            :disabled="!entity || busy || historyDays < 7 || historyDays > 90"
+            :disabled="!entity || busy || !selectedHistoryPeriod"
             @click="learn"
           >
             {{ t("learn") }}
           </button>
         </div>
+        <p class="muted">{{ t("history_period_help") }}</p>
         <p class="muted">
           {{ t("calendar_help") }}
         </p>
@@ -439,123 +588,170 @@ function toggleMenu(event: Event): void {
           @edit="draft = { ...$event }"
         />
         <p v-else>{{ t("choose_device") }}</p>
-        <ModalDialog
-          v-if="draft"
-          labelledby="entry-dialog-title"
-          @close="draft = null"
-        >
-          <p v-if="error" class="notice error" role="alert">{{ error }}</p>
-          <EntryEditor
-            v-model:draft="draft"
-            :name="name(draft.entity_id)"
-            :days="DAYS"
-            :hass="state.hass"
-            @apply="applyEntry"
-            @cancel="draft = null"
-            @delete="deleteEntry(draft.id)"
-          />
-        </ModalDialog>
-        <ModalDialog
-          v-if="proposals"
-          labelledby="history-dialog-title"
-          @close="proposals = null"
-        >
-          <h3 id="history-dialog-title">{{ t("history_title") }}</h3>
-          <p v-if="proposals.entity_id" class="muted">
-            {{ t("history_entity", { entity: proposals.entity_id }) }}
-          </p>
-          <p v-else class="notice error" role="alert">
-            {{ t("history_entity_missing") }}
-          </p>
-          <p class="history-coverage">
-            {{ t("history_usable_days", { days: proposals.usable_days }) }}
-          </p>
-          <p class="muted">{{ t("history_coverage") }}</p>
-          <p v-if="proposals.partial_days" class="muted">
-            {{ t("history_partial", { days: proposals.partial_days }) }}
-          </p>
-          <p class="muted">
-            {{ t("history_help") }}
-          </p>
-          <div v-if="proposalGroups.length" class="proposal-groups">
-            <fieldset
-              v-for="group in proposalGroups"
-              :key="group.day"
-              class="proposal-group"
-            >
-              <legend>{{ group.label }}</legend>
-              <label
-                v-for="item in group.items"
-                :key="item.id"
-                class="proposal"
-              >
-                <input
-                  v-model="selectedProposals"
-                  type="checkbox"
-                  :value="item.id"
-                />
-                <span class="proposal-content">
-                  <strong>
-                    {{ formatTime(item.start) }}–{{
-                      formatTime(item.start + item.duration)
-                    }}
-                    <span
-                      v-if="item.start + item.duration >= 1440"
-                      class="muted"
-                    >
-                      {{ t("next_day") }}
-                    </span>
-                  </strong>
-                  <span class="muted">
-                    {{
-                      t("history_probability", {
-                        probability: item.probability,
-                      })
-                    }}
-                    ·
-                    {{
-                      t("history_observed", {
-                        observed: item.observed_days,
-                        total: item.total_days,
-                      })
-                    }}
+        <button @click="scheduleOpen = false">{{ t("close") }}</button>
+      </ModalDialog>
+      <ModalDialog
+        v-if="draft"
+        labelledby="entry-dialog-title"
+        @close="draft = null"
+      >
+        <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+        <EntryEditor
+          v-model:draft="draft"
+          :name="name(draft.entity_id)"
+          :days="DAYS"
+          :hass="state.hass"
+          @apply="applyEntry"
+          @cancel="draft = null"
+          @delete="deleteEntry(draft.id)"
+        />
+      </ModalDialog>
+      <ModalDialog
+        v-if="proposals"
+        labelledby="history-dialog-title"
+        @close="proposals = null"
+      >
+        <h3 id="history-dialog-title">{{ t("history_title") }}</h3>
+        <p v-if="proposals.entity_id" class="muted">
+          {{ t("history_entity", { entity: proposals.entity_id }) }}
+        </p>
+        <p v-else class="notice error" role="alert">
+          {{ t("history_entity_missing") }}
+        </p>
+        <p class="history-coverage">
+          {{ t("history_usable_days", { days: proposals.usable_days }) }}
+        </p>
+        <p class="muted">{{ t("history_coverage") }}</p>
+        <p v-if="proposals.partial_days" class="muted">
+          {{ t("history_partial", { days: proposals.partial_days }) }}
+        </p>
+        <p class="muted">
+          {{ t("history_help") }}
+        </p>
+        <div v-if="proposalGroups.length" class="proposal-groups">
+          <fieldset
+            v-for="group in proposalGroups"
+            :key="group.day"
+            class="proposal-group"
+          >
+            <legend>{{ group.label }}</legend>
+            <label v-for="item in group.items" :key="item.id" class="proposal">
+              <input
+                v-model="selectedProposals"
+                type="checkbox"
+                :value="item.id"
+              />
+              <span class="proposal-content">
+                <strong>
+                  {{ formatTime(item.start) }}–{{
+                    formatTime(item.start + item.duration)
+                  }}
+                  <span v-if="item.start + item.duration >= 1440" class="muted">
+                    {{ t("next_day") }}
                   </span>
+                </strong>
+                <span class="muted">
+                  {{
+                    t("history_probability", {
+                      probability: item.probability,
+                    })
+                  }}
+                  ·
+                  {{
+                    t("history_observed", {
+                      observed: item.observed_days,
+                      total: item.total_days,
+                    })
+                  }}
                 </span>
-              </label>
-            </fieldset>
-          </div>
-          <button v-if="proposals.proposals.length" @click="applyProposals">
-            {{ t("apply_selected") }}
-          </button>
-          <p v-else>{{ t("no_history") }}</p>
-          <details>
-            <summary>{{ t("history_diagnostics") }}</summary>
-            <p class="muted">{{ t("history_diagnostics_help") }}</p>
-            <textarea
-              v-if="proposals.diagnostics"
-              class="history-diagnostics"
-              :aria-label="t('history_diagnostics')"
-              :value="JSON.stringify(proposals.diagnostics, null, 2)"
-              rows="8"
-              readonly
-            ></textarea>
-            <p v-else role="alert">{{ t("history_diagnostics_missing") }}</p>
-          </details>
-          <button @click="proposals = null">{{ t("close") }}</button>
-        </ModalDialog>
-      </section>
+              </span>
+            </label>
+          </fieldset>
+        </div>
+        <button v-if="proposals.proposals.length" @click="applyProposals">
+          {{ t("apply_selected") }}
+        </button>
+        <p v-else>{{ t("no_history") }}</p>
+        <details>
+          <summary>{{ t("history_diagnostics") }}</summary>
+          <p class="muted">{{ t("history_diagnostics_help") }}</p>
+          <textarea
+            v-if="proposals.diagnostics"
+            class="history-diagnostics"
+            :aria-label="t('history_diagnostics')"
+            :value="JSON.stringify(proposals.diagnostics, null, 2)"
+            rows="8"
+            readonly
+          ></textarea>
+          <p v-else role="alert">{{ t("history_diagnostics_missing") }}</p>
+        </details>
+        <button @click="proposals = null">{{ t("close") }}</button>
+      </ModalDialog>
       <section>
         <h2>{{ t("overview_title") }}</h2>
         <p class="muted">{{ t("overview_help") }}</p>
-        <DeviceCalendar
-          v-if="plan.entries.length"
-          :entries="plan.entries"
-          :days="DAYS"
-          :hass="state.hass"
-          show-entities
-          @update="updateEntry"
-          @edit="draft = { ...$event }"
-        />
+        <button :disabled="busy" @click="openSchedule()">
+          {{ t("add_entity") }}
+        </button>
+        <label v-if="plan.entries.length" class="grouping-control">
+          {{ t("group_by") }}
+          <select v-model="grouping">
+            <option value="all">{{ t("group_all") }}</option>
+            <option value="area">{{ t("group_area") }}</option>
+            <option value="label">{{ t("group_label") }}</option>
+          </select>
+        </label>
+        <button
+          v-if="grouping === 'label' && labelRegistry && !labelError"
+          :disabled="labelLoading"
+          @click="loadLabels"
+        >
+          {{ t("labels_refresh") }}
+        </button>
+        <p
+          v-if="grouping !== 'all' && !registryAvailable"
+          class="notice"
+          role="status"
+        >
+          {{ t("group_registry_unavailable") }}
+        </p>
+        <p
+          v-else-if="grouping === 'label' && labelLoading"
+          class="muted"
+          role="status"
+        >
+          {{ t("labels_loading") }}
+        </p>
+        <div
+          v-else-if="grouping === 'label' && labelError"
+          class="notice error"
+          role="alert"
+        >
+          {{ labelError }}
+          <button @click="loadLabels">{{ t("retry") }}</button>
+        </div>
+        <template v-else-if="plan.entries.length">
+          <div
+            v-for="group in overviewGroups"
+            :key="group.id"
+            class="calendar-group"
+          >
+            <h3 v-if="grouping !== 'all'">{{ group.name }}</h3>
+            <DeviceCalendar
+              :entries="group.entries"
+              :days="DAYS"
+              :hass="state.hass"
+              :hidden-entities="hiddenEntities"
+              :entity-names="labels"
+              show-entities
+              @update="updateEntry"
+              @edit="draft = { ...$event }"
+              @add="addForEntity"
+              @schedule="openSchedule"
+              @visibility="setVisibility"
+            />
+          </div>
+        </template>
         <p v-else class="muted">{{ t("overview_empty") }}</p>
       </section>
       <section>

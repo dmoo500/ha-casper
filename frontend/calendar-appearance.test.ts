@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { entityAppearance } from "./calendar-appearance.ts";
+import { entityAppearance, entityLabels } from "./calendar-appearance.ts";
 import type { HomeAssistant } from "./types.ts";
 
 const hass: HomeAssistant = {
@@ -44,4 +44,51 @@ test("missing and invalid colours use a stable fallback, without losing registry
     "mdi:window-shutter",
   );
   assert.equal(entityAppearance(null, "cover.missing").name, "cover.missing");
+});
+
+test("duplicate entity names include their IDs without changing unique names", () => {
+  const states = {
+    "light.one": {
+      entity_id: "light.one",
+      state: "on",
+      attributes: { friendly_name: "Licht" },
+    },
+    "light.two": {
+      entity_id: "light.two",
+      state: "off",
+      attributes: { friendly_name: "Licht" },
+    },
+    "switch.one": {
+      entity_id: "switch.one",
+      state: "off",
+      attributes: { friendly_name: "Heater" },
+    },
+  };
+  const labels = entityLabels({ ...hass, states }, [
+    "light.one",
+    "light.two",
+    "light.one",
+    "switch.one",
+    "cover.missing",
+  ]);
+  assert.equal(labels.get("light.one"), "Licht (light.one)");
+  assert.equal(labels.get("light.two"), "Licht (light.two)");
+  assert.equal(labels.get("switch.one"), "Heater");
+  assert.equal(labels.get("cover.missing"), "cover.missing");
+});
+
+test("uses Home Assistant's formatted entity name and configured registry icon", () => {
+  const formatted: HomeAssistant = {
+    ...hass,
+    entities: { "light.test": { icon: "mdi:ceiling-light" } },
+    formatEntityName: () => "Wohnzimmer Deckenlicht",
+  };
+  assert.equal(
+    entityAppearance(formatted, "light.test").name,
+    "Wohnzimmer Deckenlicht",
+  );
+  assert.equal(
+    entityAppearance(formatted, "light.test").icon,
+    "mdi:ceiling-light",
+  );
 });

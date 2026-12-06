@@ -116,3 +116,19 @@ export function resizeEntry(entry: Entry, deltaMinutes: number): Entry {
     ),
   };
 }
+
+export function resizeEntryStart(entry: Entry, deltaMinutes: number): Entry {
+  const delta = Math.max(
+    entry.duration - MAX_DURATION,
+    Math.min(entry.duration - 1, Math.round(deltaMinutes / 5) * 5),
+  );
+  const start = entry.day * 1440 + entry.start + delta;
+  const week = 7 * 1440;
+  const normalized = ((start % week) + week) % week;
+  return {
+    ...entry,
+    day: Math.floor(normalized / 1440),
+    start: normalized % 1440,
+    duration: entry.duration - delta,
+  };
+}

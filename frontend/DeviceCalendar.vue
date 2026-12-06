@@ -2,7 +2,7 @@
 import { loadHaComponents } from "@kipk/load-ha-components";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { entityAppearance } from "./calendar-appearance";
+import { entityAppearance, entityLabels } from "./calendar-appearance";
 import { useCalendarDrag } from "./composables/useCalendarDrag";
 import {
   CALENDAR_DAYS,
@@ -18,20 +18,31 @@ const props = defineProps<{
   days: string[];
   showEntities?: boolean;
   hass?: HomeAssistant | null;
+  hiddenEntities?: string[];
+  entityNames?: ReadonlyMap<string, string>;
 }>();
 const { t } = useI18n();
 const emit = defineEmits<{
   update: [entry: Entry];
   edit: [entry: Entry];
+  add: [entityId: string];
+  schedule: [entityId: string];
+  visibility: [entityId: string, visible: boolean];
 }>();
 const calendar = ref<HTMLElement | null>(null);
 const visibleDays = ref(props.showEntities ? 7 : 14);
 const iconReady = ref(false);
+const stateIconReady = ref(false);
 const iconError = ref(false);
 const weeks = computed(() => calendarWeekSpans(visibleDays.value));
+const visibleEntries = computed(() =>
+  props.entries.filter(
+    (entry) => !props.hiddenEntities?.includes(entry.entity_id),
+  ),
+);
 const segments = computed(() =>
-  calendarSegments(props.entries, visibleDays.value).map((day) =>
-    layoutCalendarSegments(day, props.showEntities ? 50 : 30),
+  calendarSegments(visibleEntries.value, visibleDays.value).map((day) =>
+    layoutCalendarSegments(day, 60),
   ),
 );
 const columns = computed(() =>
@@ -50,19 +61,35 @@ const appearances = computed(
       ]),
     ),
 );
+const labels = computed(
+  () =>
+    props.entityNames ??
+    entityLabels(
+      props.hass ?? null,
+      props.entries.map((entry) => entry.entity_id),
+    ),
+);
 const legend = computed(() =>
   [...appearances.value]
-    .map(([id, appearance]) => ({ id, ...appearance }))
+    .map(([id, appearance]) => ({
+      id,
+      ...appearance,
+      name: labels.value.get(id) ?? appearance.name,
+    }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)),
 );
 function appearance(id: string) {
-  return appearances.value.get(id) ?? entityAppearance(props.hass ?? null, id);
+  const value =
+    appearances.value.get(id) ?? entityAppearance(props.hass ?? null, id);
+  return { ...value, name: labels.value.get(id) ?? value.name };
 }
 async function loadIcons(): Promise<void> {
   iconError.value = false;
   try {
     await loadHaComponents(["ha-icon"]);
     iconReady.value = true;
+    await loadHaComponents(["ha-state-icon"]);
+    stateIconReady.value = true;
   } catch (error) {
     console.error("CASPER could not load Home Assistant icons", error);
     iconError.value = true;
@@ -84,21 +111,54 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
 
 <template>
   <div v-if="showEntities" class="calendar-legend">
-    <span
+    <div
       v-for="item in legend"
       :key="item.id"
       class="legend-item"
       :title="item.id"
     >
-      <span
-        class="legend-icon"
-        :style="{ background: item.background, color: item.foreground }"
+      <label class="legend-label">
+        <input
+          type="checkbox"
+          :checked="!hiddenEntities?.includes(item.id)"
+          @change="
+            emit(
+              'visibility',
+              item.id,
+              ($event.target as HTMLInputElement).checked,
+            )
+          "
+        />
+        <span
+          class="legend-icon"
+          :style="{ background: item.background, color: item.foreground }"
+        >
+          <ha-state-icon
+            v-if="stateIconReady && hass?.states[item.id]"
+            :hass.prop="hass"
+            :state-obj.camel.prop="hass.states[item.id]"
+          />
+          <ha-icon v-else-if="iconReady" :icon.prop="item.icon" />
+        </span>
+        {{ item.name }}
+      </label>
+      <button
+        :aria-label="t('add_entry_for', { name: item.name })"
+        @click="emit('add', item.id)"
       >
-        <ha-icon v-if="iconReady" :icon.prop="item.icon" />
-      </span>
-      {{ item.name }}
-    </span>
+        {{ t("add_entry") }}
+      </button>
+      <button
+        :aria-label="t('schedule_for', { name: item.name })"
+        @click="emit('schedule', item.id)"
+      >
+        {{ t("device_schedule") }}
+      </button>
+    </div>
   </div>
+  <p v-if="showEntities && !visibleEntries.length" class="muted" role="status">
+    {{ t("overview_hidden") }}
+  </p>
   <p v-if="iconError" class="notice error" role="alert">
     {{ t("calendar_icon_error") }}
     <button @click="loadIcons">{{ t("retry") }}</button>
@@ -155,7 +215,7 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
           :class="['event', { disabled: !segment.entry.enabled }]"
           :style="{
             top: `${(segment.start / 1440) * 1056}px`,
-            height: `${Math.max(showEntities ? 36 : 22, (segment.duration / 1440) * 1056)}px`,
+            height: `${Math.max(44, (segment.duration / 1440) * 1056)}px`,
             left: `calc(${(segment.lane / segment.lanes) * 100}% + 3px)`,
             width: `calc(${100 / segment.lanes}% - 6px)`,
             ...(showEntities
@@ -166,6 +226,28 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
               : {}),
           }"
         >
+          <button
+            v-if="segment.first"
+            class="event-resize"
+            :aria-label="
+              t(
+                showEntities
+                  ? 'entity_start_resize_label'
+                  : 'start_resize_label',
+                {
+                  name: appearance(segment.entry.entity_id).name,
+                  day: days[segment.entry.day],
+                  time: formatTime(segment.entry.start),
+                },
+              )
+            "
+            @pointerdown="
+              pointerDown($event, segment.entry, 'start', index - 1)
+            "
+            @click="$event.detail === 0 && emit('edit', segment.entry)"
+          >
+            ⋮
+          </button>
           <button
             class="event-move"
             :aria-label="
@@ -188,15 +270,24 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
             "
             @pointerdown="
               segment.first &&
-              pointerDown($event, segment.entry, false, index - 1)
+              pointerDown($event, segment.entry, 'move', index - 1)
             "
             @click="
               (!segment.first || $event.detail === 0) &&
               emit('edit', segment.entry)
             "
           >
+            <ha-state-icon
+              v-if="
+                showEntities &&
+                stateIconReady &&
+                hass?.states[segment.entry.entity_id]
+              "
+              :hass.prop="hass"
+              :state-obj.camel.prop="hass.states[segment.entry.entity_id]"
+            />
             <ha-icon
-              v-if="showEntities && iconReady"
+              v-else-if="showEntities && iconReady"
               :icon.prop="appearance(segment.entry.entity_id).icon"
             />
             <span v-if="showEntities" class="event-name">
@@ -219,7 +310,7 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
                 time: formatTime(segment.entry.start),
               })
             "
-            @pointerdown="pointerDown($event, segment.entry, true, index - 1)"
+            @pointerdown="pointerDown($event, segment.entry, 'end', index - 1)"
             @click="$event.detail === 0 && emit('edit', segment.entry)"
           >
             ⋮

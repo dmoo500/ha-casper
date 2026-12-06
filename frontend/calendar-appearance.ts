@@ -50,14 +50,32 @@ export function entityAppearance(hass: HomeAssistant | null, id: string) {
     0.2126 * channels[0]! + 0.7152 * channels[1]! + 0.0722 * channels[2]!;
   const icon = state?.attributes.icon;
   return {
-    name: state?.attributes.friendly_name || id,
+    name:
+      (state && hass?.formatEntityName?.(state)) ||
+      state?.attributes.friendly_name ||
+      id,
     icon:
-      (typeof icon === "string" && icon) ||
       hass?.entities?.[id]?.icon ||
+      (typeof icon === "string" && icon) ||
       hass?.entities?.[id]?.original_icon ||
       ICONS[domain] ||
       "mdi:help-circle-outline",
     background,
     foreground: luminance > 0.179 ? "#000000" : "#ffffff",
   };
+}
+
+export function entityLabels(hass: HomeAssistant | null, ids: string[]) {
+  const names = new Map(
+    [...new Set(ids)].map((id) => [id, entityAppearance(hass, id).name]),
+  );
+  const counts = new Map<string, number>();
+  for (const name of names.values())
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  return new Map(
+    [...names].map(([id, name]) => [
+      id,
+      (counts.get(name) ?? 0) > 1 ? `${name} (${id})` : name,
+    ]),
+  );
 }

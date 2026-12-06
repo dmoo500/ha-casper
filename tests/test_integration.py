@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
     async_recorder_block_till_done,
 )
 
-from custom_components.casper_presence.history import async_learn
+from custom_components.casper_presence.history import async_learn, period_days
 from custom_components.casper_presence.model import control_time
 
 
@@ -107,6 +107,46 @@ async def test_setup_switch_and_websocket(
     assert diagnostics["format"] == 1
     assert len(diagnostics["days"]) == 7
     assert "entity_id" not in diagnostics
+    period_client = await hass_ws_client(hass)
+    await period_client.send_json(
+        {
+            "id": 1,
+            "type": "casper_presence/learn",
+            "entity_id": "light.recorded",
+            "period": {"amount": 1, "unit": "months"},
+        }
+    )
+    response = await period_client.receive_json()
+    assert response["success"]
+    assert len(response["result"]["diagnostics"]["days"]) == period_days(
+        dt_util.now().date(), 1, "months"
+    )
+    await period_client.send_json(
+        {
+            "id": 2,
+            "type": "casper_presence/learn",
+            "entity_id": "light.recorded",
+            "period": {"amount": 25, "unit": "months"},
+        }
+    )
+    assert not (await period_client.receive_json())["success"]
+    await period_client.send_json(
+        {"id": 3, "type": "casper_presence/learn", "entity_id": "light.recorded"}
+    )
+    assert not (await period_client.receive_json())["success"]
+    await period_client.send_json(
+        {
+            "id": 4,
+            "type": "casper_presence/learn",
+            "entity_id": "light.recorded",
+            "period": {"amount": 24, "unit": "months"},
+        }
+    )
+    response = await period_client.receive_json()
+    assert response["success"]
+    assert len(response["result"]["diagnostics"]["days"]) == period_days(
+        dt_util.now().date(), 24, "months"
+    )
 
     start_local = (dt_util.now() + timedelta(days=30)).replace(
         hour=12, minute=0, second=0, microsecond=0

@@ -1,6 +1,8 @@
 """Convert Recorder states into reviewable weekly suggestions."""
 
-from datetime import datetime, time, timedelta
+from bisect import bisect_left
+from calendar import monthrange
+from datetime import date, datetime, time, timedelta
 from uuid import uuid4
 
 from homeassistant.components.recorder import history
@@ -10,6 +12,29 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from .learning import Interval, propose_intervals
+
+
+def period_days(end: date, amount: int, unit: str) -> int:
+    """Return a rolling period in complete local days, bounded to two years."""
+    if amount < 1:
+        raise HomeAssistantError("History period must be positive")
+
+    def months_before(months: int) -> date:
+        year, month = divmod(end.year * 12 + end.month - 1 - months, 12)
+        return date(year, month + 1, min(end.day, monthrange(year, month + 1)[1]))
+
+    max_days = (end - months_before(24)).days
+    if unit == "days":
+        days = amount
+    elif unit == "weeks":
+        days = amount * 7
+    elif unit == "months" and amount <= 24:
+        days = (end - months_before(amount)).days
+    else:
+        raise HomeAssistantError("Invalid history period")
+    if days > max_days:
+        raise HomeAssistantError("History period cannot exceed two years")
+    return days
 
 
 def _activity(domain: str, state: str) -> bool | None:
@@ -38,6 +63,10 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
         [(state.last_updated.astimezone(zone), _activity(domain, state.state)) for state in states],
         key=lambda item: item[0],
     )
+    timestamps = [sample[0] for sample in samples]
+    next_non_on: list[int | None] = [None] * (len(samples) + 1)
+    for index in range(len(samples) - 1, -1, -1):
+        next_non_on[index] = index if samples[index][1] is not True else next_non_on[index + 1]
     by_weekday: dict[int, list[list[Interval]]] = {day: [] for day in range(7)}
     partial_by_weekday: dict[int, list[list[Interval]]] = {day: [] for day in range(7)}
     diagnostics = []
@@ -45,9 +74,10 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
         day = start + timedelta(days=day_offset)
         beginning = datetime.combine(day, time.min, tzinfo=zone)
         ending = datetime.combine(day + timedelta(days=1), time.min, tzinfo=zone)
-        previous = [sample for sample in samples if sample[0] < beginning]
-        current = previous[-1][1] if previous else None
-        in_day = [sample for sample in samples if beginning <= sample[0] < ending]
+        first = bisect_left(timestamps, beginning)
+        last = bisect_left(timestamps, ending)
+        current = samples[first - 1][1] if first else None
+        in_day = samples[first:last]
         initial = current
         intervals = []
         pending = None
@@ -75,10 +105,8 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
                 unpaired_ends += 1
             current = value
         if pending is not None:
-            later = next(
-                (sample for sample in samples if sample[0] >= ending and sample[1] is not True),
-                None,
-            )
+            later_index = next_non_on[last]
+            later = samples[later_index] if later_index is not None else None
             if later is None or later[1] is not False or later[0] - pending > timedelta(hours=24):
                 valid = False
                 unfinished = True
@@ -141,7 +169,7 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
     }
 
 
-async def async_learn(hass: HomeAssistant, entity_id: str, days: int) -> dict:
+async def async_learn(hass: HomeAssistant, entity_id: str, amount: int, unit: str = "days") -> dict:
     """Read Recorder history in its executor without changing the saved plan."""
     if hass.states.get(entity_id) is None:
         raise HomeAssistantError(f"{entity_id} does not exist")
@@ -149,7 +177,7 @@ async def async_learn(hass: HomeAssistant, entity_id: str, days: int) -> dict:
     zone = now.tzinfo
     assert zone is not None
     end = now.date()
-    start = end - timedelta(days=days)
+    start = end - timedelta(days=period_days(end, amount, unit))
     start_time = datetime.combine(start, time.min, tzinfo=zone)
     result = await get_instance(hass).async_add_executor_job(
         history.get_significant_states,
@@ -168,4 +196,4 @@ async def async_learn(hass: HomeAssistant, entity_id: str, days: int) -> dict:
         raise HomeAssistantError(
             f"No Recorder history for {entity_id}; check its retention and exclusions"
         )
-    return learn_from_states(entity_id, states, start, end, zone)
+    return await hass.async_add_executor_job(learn_from_states, entity_id, states, start, end, zone)

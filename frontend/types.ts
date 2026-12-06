@@ -11,11 +11,32 @@ export interface HomeAssistant {
   states: Record<string, State>;
   entities?: Record<
     string,
-    { icon?: string | null; original_icon?: string | null }
+    {
+      icon?: string | null;
+      original_icon?: string | null;
+      area_id?: string | null;
+      device_id?: string | null;
+      labels?: string[];
+    }
   >;
+  devices?: Record<
+    string,
+    {
+      area_id?: string | null;
+      parent_device_id?: string | null;
+      labels?: string[];
+    }
+  >;
+  areas?: Record<string, { name: string; labels?: string[] }>;
   config: { time_zone: string };
   language: string;
+  formatEntityName?(state: State): string;
   callWS<T>(message: Record<string, unknown>): Promise<T>;
+}
+
+export interface Label {
+  label_id: string;
+  name: string;
 }
 
 export interface PanelState {

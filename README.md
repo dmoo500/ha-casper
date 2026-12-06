@@ -41,12 +41,12 @@ The local source tree must include the built frontend bundle. If you have change
 
 ## Getting started
 
-1. Select a test device in **Device weekly schedule** using the searchable entity picker.
+1. Select **Add new entity** under **All entries**, then choose a test device in the dialog using the searchable entity picker. Entities with existing entries are not offered here.
 2. Add an entry manually or analyse its history and review the proposed entries in the dialog. The calendar groups weekdays under each week and can be scrolled horizontally. Adjust times, duration, probability, random variation and actions as needed.
-3. Use **All entries** to review and edit the weekly entries for every entity in a shared calendar, then save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
+3. Use **All entries** to review and edit weekly entries in a shared calendar or separate calendars grouped by area or label. Labels on entities, their devices and their effective areas are included; an entity with several labels appears in each group. Use the controls beside an entity to add another entry, open its weekly schedule or hide it from the view. Hiding an entity applies to all groups but does not change its entries or execution. Save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
 4. Turn on CASPER manually or add an activation period with a start and end date.
 
-The calendar initially shows two weeks. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. It shows one example of each weekly entry rather than every repetition.
+The device calendar initially shows two weeks and the overview starts with one week. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. Drag an entry to move it, or drag its top or bottom edge to adjust its start or end. The calendars show one example of each weekly entry rather than every repetition.
 
 ## Activation and scheduling
 
@@ -60,7 +60,7 @@ Each device entry repeats weekly and may last up to 52 weeks. Selected overlappi
 
 ## Learning from history
 
-Select an entity and request 7–90 days of history. CASPER suggests observed intervals from complete days and from partially recorded days when both the start and end are known. It does not infer a transition across unknown or unavailable states. Probabilities use complete days plus partially recorded days on which the matching interval was observed, so they can be less representative when history has gaps. Your Recorder retention and exclusions determine how much history is available. Recorded changes from other automations and previous simulations are included without identifying their cause, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
+Select an entity and choose a preset or a custom history period of up to two years. Periods look back from today in Home Assistant's time zone, excluding the current day; months are calendar months with the day clamped at the end of shorter months. CASPER suggests observed intervals from complete days and from partially recorded days when both the start and end are known. It does not infer a transition across unknown or unavailable states. Probabilities use complete days plus partially recorded days on which the matching interval was observed, so they can be less representative when history has gaps. Your Recorder retention and exclusions determine how much history is available. Recorded changes from other automations and previous simulations are included without identifying their cause, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
 
 For troubleshooting, check the analysed entity shown in the suggestions dialog and expand **History diagnostics**. The copyable summary includes dates, the time zone, daily starting states, state and interval counts, and whether a day is complete; it does not include the entity name or exact switching times. Review it before sharing: the summary can still reveal activity patterns. CASPER does not send it automatically.
 

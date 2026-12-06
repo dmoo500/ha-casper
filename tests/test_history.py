@@ -1,12 +1,32 @@
 """Verify Recorder state conversion without using a real installation."""
 
-from datetime import datetime
+from datetime import date, datetime
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
-from custom_components.casper_presence.history import learn_from_states
+import pytest
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.casper_presence.history import learn_from_states, period_days
 
 ZONE = ZoneInfo("Europe/Zurich")
+
+
+def test_rolling_history_periods_and_two_year_limit():
+    assert period_days(date(2024, 3, 31), 1, "months") == 31
+    assert period_days(date(2023, 3, 31), 1, "months") == 31
+    assert period_days(date(2024, 2, 29), 12, "months") == 366
+    assert period_days(date(2024, 3, 1), 24, "months") == 731
+    assert period_days(date(2026, 12, 6), 2, "weeks") == 14
+    assert period_days(date(2026, 12, 6), 1, "days") == 1
+    with pytest.raises(HomeAssistantError):
+        period_days(date(2026, 12, 6), 25, "months")
+    with pytest.raises(HomeAssistantError):
+        period_days(date(2026, 12, 6), 105, "weeks")
+    with pytest.raises(HomeAssistantError):
+        period_days(date(2023, 3, 1), 731, "days")
+    with pytest.raises(HomeAssistantError):
+        period_days(date(2026, 12, 6), 0, "days")
 
 
 def sample(year, month, day, hour, minute, value):

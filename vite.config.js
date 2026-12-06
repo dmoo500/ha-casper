@@ -6,7 +6,8 @@ export default defineConfig({
     vue({
       template: {
         compilerOptions: {
-          isCustomElement: (tag) => tag === "ha-selector" || tag === "ha-icon",
+          isCustomElement: (tag) =>
+            ["ha-selector", "ha-icon", "ha-state-icon"].includes(tag),
         },
       },
     }),

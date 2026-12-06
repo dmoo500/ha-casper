@@ -9,6 +9,7 @@ import {
   moveEntry,
   parseTime,
   resizeEntry,
+  resizeEntryStart,
 } from "./time.ts";
 import type { Entry } from "./types.ts";
 
@@ -42,6 +43,22 @@ test("dragging and resizing snap and respect limits", () => {
   assert.equal(resizeEntry(item, -100).duration, 1);
   assert.equal(resizeEntry(item, 2000).duration, 2010);
   assert.equal(resizeEntry(item, MAX_DURATION + 1).duration, MAX_DURATION);
+});
+
+test("resizing the start preserves the end across day and week boundaries", () => {
+  const entry = { ...item, day: 0, start: 5, duration: 60 };
+  assert.deepEqual(
+    (({ day, start, duration }) => ({ day, start, duration }))(
+      resizeEntryStart(entry, -10),
+    ),
+    { day: 6, start: 1435, duration: 70 },
+  );
+  assert.equal(resizeEntryStart(entry, 500).duration, 1);
+  assert.equal(resizeEntryStart(entry, -MAX_DURATION).duration, MAX_DURATION);
+  const nextDay = resizeEntryStart({ ...entry, start: 1430 }, 15);
+  assert.equal(nextDay.day, 1);
+  assert.equal(nextDay.start, 5);
+  assert.equal(nextDay.duration, 45);
 });
 
 test("multiweek entry renders through its final day", () => {
