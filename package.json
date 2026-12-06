@@ -1,6 +1,6 @@
 {
   "name": "ha-casper",
-  "version": "0.1.0-beta.8",
+  "version": "0.1.0-beta.9",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,7 +11,7 @@
     "lint:eslint": "eslint . --max-warnings=0",
     "format": "prettier --write \"**/*.{js,cjs,ts,vue}\"",
     "format:check": "prettier --check \"**/*.{js,cjs,ts,vue}\"",
-    "test": "node --experimental-strip-types --test frontend/*.test.ts"
+    "test": "node --experimental-strip-types --test tests/frontend/*.test.ts"
   },
   "dependencies": {
     "@kipk/load-ha-components": "2.1.0",

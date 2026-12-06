@@ -23,7 +23,6 @@
     "history_custom": "Custom", "history_amount": "Amount", "history_unit": "Unit",
     "history_unit_days": "Days", "history_unit_weeks": "Weeks", "history_unit_months": "Months",
     "history_period_help": "Looking back from today; only fully elapsed days are analysed. Maximum two years. Recorder retention may limit the available history.",
-    "invalid_history_period": "Choose a valid period of no more than two years.",
     "calendar_help": "Drag entries to move them, or drag their top and bottom edges to change the start and end. With a keyboard, open an entry and use the fields or buttons. Each displayed entry is an example of a weekly recurrence.",
     "automation_warning": "Other automations can also change this entity while C.A.S.P.E.R. is running. Review their schedules to avoid conflicts; C.A.S.P.E.R. does not disable them.",
     "time": "Time", "week_label": "{day}, week {week}", "week_heading": "Week {week}", "add_day": "Add day", "add_week": "Add week",

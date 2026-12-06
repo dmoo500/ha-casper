@@ -2,8 +2,8 @@
 import { loadHaComponents } from "@kipk/load-ha-components";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { selectedEntity } from "./ha";
-import type { HomeAssistant } from "./types";
+import { selectedEntity } from "../helpers/ha";
+import type { HomeAssistant } from "../types";
 
 const props = defineProps<{
   hass: HomeAssistant | null;

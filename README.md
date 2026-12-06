@@ -103,4 +103,4 @@ npm test
 .venv/bin/pytest -q
 ```
 
-Use `npm run lint` to apply the same Vue/TypeScript formatting and lint fixes used by the Music Assistant frontend. The frontend bundle is generated in `custom_components/casper_presence/frontend`.
+Use `npm run lint` to apply the same Vue/TypeScript formatting and lint fixes used by the Music Assistant frontend. The frontend bundle is generated in `custom_components/casper_presence/frontend`. Reviews follow the checks in [docs/code-review.md](docs/code-review.md).

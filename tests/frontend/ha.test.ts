@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { createId, selectedEntity } from "./ha.ts";
+import { createId, selectedEntity } from "../../frontend/helpers/ha.ts";
 
 test("Home Assistant Event selections and cleared values update the model", () => {
   const event = Object.assign(new Event("value-changed"), {

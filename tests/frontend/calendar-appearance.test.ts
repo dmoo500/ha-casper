@@ -1,7 +1,10 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { entityAppearance, entityLabels } from "./calendar-appearance.ts";
-import type { HomeAssistant } from "./types.ts";
+import {
+  entityAppearance,
+  entityLabels,
+} from "../../frontend/helpers/calendar-appearance.ts";
+import type { HomeAssistant } from "../../frontend/types.ts";
 
 const hass: HomeAssistant = {
   states: {

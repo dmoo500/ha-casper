@@ -1,5 +1,5 @@
 import { onUnmounted, type Ref } from "vue";
-import { moveEntry, resizeEntry, resizeEntryStart } from "../time";
+import { moveEntry, resizeEntry, resizeEntryStart } from "../helpers/time";
 import type { Entry } from "../types";
 
 const DAY_HEIGHT = 1056;

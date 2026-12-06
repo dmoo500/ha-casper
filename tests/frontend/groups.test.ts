@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { groupProposals } from "./groups.ts";
-import type { Entry, Proposal } from "./types.ts";
+import { groupProposals } from "../../frontend/helpers/groups.ts";
+import type { Entry, Proposal } from "../../frontend/types.ts";
 
 const entry: Entry = {
   id: "first",

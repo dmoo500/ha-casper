@@ -1,4 +1,4 @@
-import type { Proposal } from "./types";
+import type { Proposal } from "../types";
 
 export function groupProposals(proposals: Proposal[], days: string[]) {
   return days

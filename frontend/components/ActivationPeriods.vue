@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import ModalDialog from "./ModalDialog.vue";
-import type { ControlWindow } from "./types";
+import type { ControlWindow } from "../types";
 
 defineProps<{
   enabled: boolean;

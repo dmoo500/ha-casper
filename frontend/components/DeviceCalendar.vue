@@ -2,16 +2,16 @@
 import { loadHaComponents } from "@kipk/load-ha-components";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { entityAppearance, entityLabels } from "./calendar-appearance";
-import { useCalendarDrag } from "./composables/useCalendarDrag";
+import { entityAppearance, entityLabels } from "../helpers/calendar-appearance";
+import { useCalendarDrag } from "../composables/useCalendarDrag";
 import {
   CALENDAR_DAYS,
   calendarSegments,
   calendarWeekSpans,
   formatTime,
   layoutCalendarSegments,
-} from "./time";
-import type { Entry, HomeAssistant } from "./types";
+} from "../helpers/time";
+import type { Entry, HomeAssistant } from "../types";
 
 const props = defineProps<{
   entries: Entry[];

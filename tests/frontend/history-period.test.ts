@@ -1,6 +1,9 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { historyPeriod, maxHistoryDays } from "./history-period.ts";
+import {
+  historyPeriod,
+  maxHistoryDays,
+} from "../../frontend/helpers/history-period.ts";
 
 test("history presets send the requested calendar-aware periods", () => {
   for (const [selection, expected] of [

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import EntityPicker from "./EntityPicker.vue";
-import { MAX_DURATION, formatTime, parseTime } from "./time";
-import type { Entry, HomeAssistant } from "./types";
+import { MAX_DURATION, formatTime, parseTime } from "../helpers/time";
+import type { Entry, HomeAssistant } from "../types";
 
 defineProps<{ name: string; days: string[]; hass: HomeAssistant | null }>();
 const draft = defineModel<Entry>("draft", { required: true });

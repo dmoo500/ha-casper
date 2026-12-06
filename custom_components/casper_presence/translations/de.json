@@ -23,7 +23,6 @@
     "history_custom": "Benutzerdefiniert", "history_amount": "Anzahl", "history_unit": "Einheit",
     "history_unit_days": "Tage", "history_unit_weeks": "Wochen", "history_unit_months": "Monate",
     "history_period_help": "Rückblickend ab heute; ausgewertet werden vollständig vergangene Tage. Maximal zwei Jahre. Die Recorder-Aufbewahrung kann den Zeitraum einschränken.",
-    "invalid_history_period": "Bitte einen gültigen Zeitraum bis maximal zwei Jahre wählen.",
     "calendar_help": "Einträge verschieben oder am oberen und unteren Rand deren Start und Ende ändern. Per Tastatur: Eintrag öffnen und Zeiten oder Knöpfe verwenden. Dargestellt ist je ein exemplarischer Termin; er wiederholt sich wöchentlich.",
     "automation_warning": "Andere Automatisierungen können diese Entity auch während C.A.S.P.E.R. verändern. Prüfe deren Zeitpläne auf Konflikte; C.A.S.P.E.R. deaktiviert sie nicht.",
     "time": "Zeit", "week_label": "{day}, Woche {week}", "week_heading": "Woche {week}", "add_day": "Tag hinzufügen", "add_week": "Woche hinzufügen",

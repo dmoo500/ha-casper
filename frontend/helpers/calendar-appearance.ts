@@ -1,4 +1,4 @@
-import type { HomeAssistant } from "./types";
+import type { HomeAssistant } from "../types";
 
 const COLORS = [
   "#1565c0",

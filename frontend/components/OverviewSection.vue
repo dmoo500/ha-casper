@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useI18n } from "vue-i18n";
+import DeviceCalendar from "./DeviceCalendar.vue";
+import {
+  calendarGroups,
+  type CalendarGrouping,
+} from "../helpers/calendar-groups";
+import type { Entry, HomeAssistant, Label } from "../types";
+
+const props = defineProps<{
+  hass: HomeAssistant | null;
+  entries: Entry[];
+  days: string[];
+  entityNames: ReadonlyMap<string, string>;
+  busy: boolean;
+}>();
+const emit = defineEmits<{
+  "add-entity": [];
+  update: [entry: Entry];
+  edit: [entry: Entry];
+  add: [entityId: string];
+  schedule: [entityId: string];
+}>();
+const { t } = useI18n();
+const grouping = ref<CalendarGrouping>("all");
+const hiddenEntities = ref<string[]>([]);
+const labelRegistry = ref<Label[] | null>(null);
+const labelLoading = ref(false);
+const labelError = ref("");
+
+const registryAvailable = computed(
+  () => !!props.hass?.entities && !!props.hass?.devices && !!props.hass?.areas,
+);
+const overviewGroups = computed(() =>
+  props.hass
+    ? calendarGroups(
+        props.entries,
+        props.hass,
+        grouping.value,
+        labelRegistry.value ?? [],
+        t("group_unassigned"),
+      )
+    : [],
+);
+
+async function loadLabels(): Promise<void> {
+  if (!props.hass || labelLoading.value) return;
+  labelLoading.value = true;
+  labelError.value = "";
+  try {
+    labelRegistry.value = await props.hass.callWS<Label[]>({
+      type: "config/label_registry/list",
+    });
+  } catch (err) {
+    console.error("CASPER could not load Home Assistant labels", err);
+    labelError.value = t("labels_error");
+  } finally {
+    labelLoading.value = false;
+  }
+}
+watch(grouping, (value) => {
+  if (value === "label" && labelRegistry.value === null) void loadLabels();
+});
+watch(
+  () => props.hass,
+  (hass) => {
+    if (
+      hass &&
+      grouping.value === "label" &&
+      labelRegistry.value === null &&
+      !labelError.value
+    )
+      void loadLabels();
+  },
+);
+watch(
+  () => props.entries.map((item) => item.entity_id),
+  (ids) => {
+    const active = new Set(ids);
+    hiddenEntities.value = hiddenEntities.value.filter((id) => active.has(id));
+  },
+);
+function setVisibility(id: string, visible: boolean): void {
+  hiddenEntities.value = visible
+    ? hiddenEntities.value.filter((item) => item !== id)
+    : [...new Set([...hiddenEntities.value, id])];
+}
+</script>
+
+<template>
+  <section>
+    <h2>{{ t("overview_title") }}</h2>
+    <p class="muted">{{ t("overview_help") }}</p>
+    <button :disabled="busy" @click="emit('add-entity')">
+      {{ t("add_entity") }}
+    </button>
+    <label v-if="entries.length" class="grouping-control">
+      {{ t("group_by") }}
+      <select v-model="grouping">
+        <option value="all">{{ t("group_all") }}</option>
+        <option value="area">{{ t("group_area") }}</option>
+        <option value="label">{{ t("group_label") }}</option>
+      </select>
+    </label>
+    <button
+      v-if="grouping === 'label' && labelRegistry && !labelError"
+      :disabled="labelLoading"
+      @click="loadLabels"
+    >
+      {{ t("labels_refresh") }}
+    </button>
+    <p
+      v-if="grouping !== 'all' && !registryAvailable"
+      class="notice"
+      role="status"
+    >
+      {{ t("group_registry_unavailable") }}
+    </p>
+    <p
+      v-else-if="grouping === 'label' && labelLoading"
+      class="muted"
+      role="status"
+    >
+      {{ t("labels_loading") }}
+    </p>
+    <div
+      v-else-if="grouping === 'label' && labelError"
+      class="notice error"
+      role="alert"
+    >
+      {{ labelError }}
+      <button @click="loadLabels">{{ t("retry") }}</button>
+    </div>
+    <template v-else-if="entries.length">
+      <div
+        v-for="group in overviewGroups"
+        :key="group.id"
+        class="calendar-group"
+      >
+        <h3 v-if="grouping !== 'all'">{{ group.name }}</h3>
+        <DeviceCalendar
+          :entries="group.entries"
+          :days="days"
+          :hass="hass"
+          :hidden-entities="hiddenEntities"
+          :entity-names="entityNames"
+          show-entities
+          @update="emit('update', $event)"
+          @edit="emit('edit', $event)"
+          @add="emit('add', $event)"
+          @schedule="emit('schedule', $event)"
+          @visibility="setVisibility"
+        />
+      </div>
+    </template>
+    <p v-else class="muted">{{ t("overview_empty") }}</p>
+  </section>
+</template>

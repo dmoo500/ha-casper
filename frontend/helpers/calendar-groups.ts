@@ -1,4 +1,4 @@
-import type { Entry, HomeAssistant, Label } from "./types";
+import type { Entry, HomeAssistant, Label } from "../types";
 
 export type CalendarGrouping = "all" | "area" | "label";
 

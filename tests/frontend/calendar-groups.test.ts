@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { calendarGroups } from "./calendar-groups.ts";
-import type { Entry, HomeAssistant } from "./types.ts";
+import { calendarGroups } from "../../frontend/helpers/calendar-groups.ts";
+import type { Entry, HomeAssistant } from "../../frontend/types.ts";
 
 const base: Entry = {
   id: "one",

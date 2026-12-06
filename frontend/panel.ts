@@ -1,6 +1,6 @@
 import { LitElement, html, unsafeCSS } from "lit";
 import { createApp, shallowReactive, type App as VueApp } from "vue";
-import CasperApp from "./CasperApp.vue";
+import CasperApp from "./components/CasperApp.vue";
 import { createPanelI18n, panelLocale } from "./i18n";
 import styles from "./style.css?inline";
 import type { HomeAssistant, PanelState } from "./types";

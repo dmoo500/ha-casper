@@ -1,4 +1,4 @@
-import type { Entry } from "./types";
+import type { Entry } from "../types";
 
 export const MAX_DURATION = 52 * 7 * 1440;
 export const CALENDAR_DAYS = 53 * 7;

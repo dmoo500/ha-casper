@@ -10,8 +10,8 @@ import {
   parseTime,
   resizeEntry,
   resizeEntryStart,
-} from "./time.ts";
-import type { Entry } from "./types.ts";
+} from "../../frontend/helpers/time.ts";
+import type { Entry } from "../../frontend/types.ts";
 
 const item: Entry = {
   id: "example",
