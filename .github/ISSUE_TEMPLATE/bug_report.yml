@@ -1,0 +1,74 @@
+name: 🐛 Bug Report
+description: Report a bug or problem
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug! Before submitting, check existing issues and record the exact CASPER and Home Assistant versions.
+        Review any logs, screenshots and diagnostics before sharing. Remove credentials, tokens, entity names, switching times and other personal information.
+  - type: textarea
+    id: description
+    attributes:
+      label: Problem Description
+      description: A clear and concise description of the problem
+      placeholder: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      placeholder: Describe what you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: CASPER Version
+      description: Include the beta suffix if applicable.
+      placeholder: e.g. 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: ha_version
+    attributes:
+      label: Home Assistant Version
+      placeholder: e.g. 2026.10.4
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      options:
+        - Setup
+        - Schedule or activation periods
+        - Device actions
+        - History suggestions
+        - Calendar or interface
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs or diagnostics
+      description: Include relevant errors and tracebacks if available. Remove sensitive information before sharing.
+      render: text
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+      placeholder: Screenshots, configuration, or other relevant details

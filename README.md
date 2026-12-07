@@ -1,7 +1,7 @@
 # CASPER
 
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Custom%20Integration-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
-[![Status](https://img.shields.io/badge/status-development%20preview-orange)](#development-status)
+[![Status](https://img.shields.io/badge/status-early%20release-orange)](#development-status)
 [![Vue 3](https://img.shields.io/badge/frontend-Vue%203-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
 [![TypeScript](https://img.shields.io/badge/frontend-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
@@ -11,7 +11,7 @@ CASPER helps simulate everyday activity while you are away. Create weekly schedu
 
 ## Development status
 
-> **Development preview:** CASPER is not ready to be relied on for presence simulation and has not yet been tested in a live Home Assistant installation. Use a test installation and test entities only; do not rely on it for security or unattended device control.
+> **Early release:** The interface has been tried in Home Assistant, but real-world scheduling and device behavior still need further testing. Use test entities and review your schedules; do not rely on CASPER for security or unattended device control.
 
 The isolated tests currently use Home Assistant 2026.10.4. Compatibility with other versions has not yet been verified.
 
@@ -27,7 +27,7 @@ The isolated tests currently use Home Assistant 2026.10.4. Compatibility with ot
 
 ## Installation
 
-CASPER is a development preview and is not listed in the Home Assistant Marketplace or HACS. For testing, download a [beta release](https://github.com/dmoo500/ha-casper/releases) or clone the `main` branch, then copy `custom_components/casper_presence`, including its `frontend` and `translations` folders, into your Home Assistant configuration directory:
+CASPER is not yet listed in the Home Assistant Marketplace or HACS. Download a [release](https://github.com/dmoo500/ha-casper/releases) or clone the `main` branch, then copy `custom_components/casper_presence`, including its `frontend` and `translations` folders, into your Home Assistant configuration directory:
 
 ```text
 <config>/
