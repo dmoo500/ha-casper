@@ -201,13 +201,17 @@ function deleteWindow(id: string): void {
   plan.value.windows = plan.value.windows.filter((item) => item.id !== id);
   dirty.value = true;
 }
-async function learn(period: HistoryPeriod): Promise<void> {
+async function learn(
+  period: HistoryPeriod,
+  coverStart?: "open" | "close",
+): Promise<void> {
   if (!entity.value) return;
   busy.value = true;
   try {
     proposals.value = await request<HistoryResult>("learn", {
       entity_id: entity.value,
       period,
+      ...(coverStart ? { cover_start: coverStart } : {}),
     });
     error.value = "";
   } catch (err) {
@@ -348,6 +352,7 @@ function toggleMenu(event: Event): void {
       <HistoryDialog
         v-if="proposals"
         :proposals="proposals"
+        :entity-name="proposals.entity_id ? name(proposals.entity_id) : ''"
         :days="DAYS"
         @apply="applyProposals"
         @close="proposals = null"

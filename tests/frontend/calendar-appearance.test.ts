@@ -49,7 +49,7 @@ test("missing and invalid colours use a stable fallback, without losing registry
   assert.equal(entityAppearance(null, "cover.missing").name, "cover.missing");
 });
 
-test("duplicate entity names include their IDs without changing unique names", () => {
+test("duplicate names use HA device and area context instead of entity IDs", () => {
   const states = {
     "light.one": {
       entity_id: "light.one",
@@ -67,17 +67,41 @@ test("duplicate entity names include their IDs without changing unique names", (
       attributes: { friendly_name: "Heater" },
     },
   };
-  const labels = entityLabels({ ...hass, states }, [
-    "light.one",
-    "light.two",
-    "light.one",
-    "switch.one",
-    "cover.missing",
-  ]);
-  assert.equal(labels.get("light.one"), "Licht (light.one)");
-  assert.equal(labels.get("light.two"), "Licht (light.two)");
+  const labels = entityLabels(
+    {
+      ...hass,
+      states,
+      entities: {
+        "light.one": { device_id: "one" },
+        "light.two": { device_id: "two" },
+      },
+      devices: {
+        one: { name: "Deckenlampe", area_id: "living" },
+        two: {
+          name: "Stehlampe",
+          name_by_user: "Leselampe",
+          area_id: "living",
+        },
+      },
+      areas: { living: { name: "Wohnzimmer" } },
+    },
+    ["light.one", "light.two", "light.one", "switch.one", "cover.missing"],
+  );
+  assert.equal(labels.get("light.one"), "Licht (Deckenlampe · Wohnzimmer)");
+  assert.equal(labels.get("light.two"), "Licht (Leselampe · Wohnzimmer)");
   assert.equal(labels.get("switch.one"), "Heater");
   assert.equal(labels.get("cover.missing"), "cover.missing");
+});
+
+test("HA state names use the object ID only when the friendly name is missing", () => {
+  const state = { entity_id: "light.licht_5", state: "on", attributes: {} };
+  assert.equal(
+    entityAppearance(
+      { ...hass, states: { [state.entity_id]: state } },
+      state.entity_id,
+    ).name,
+    "licht 5",
+  );
 });
 
 test("uses Home Assistant's formatted entity name and configured registry icon", () => {

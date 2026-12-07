@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import EntityPicker from "./EntityPicker.vue";
 import { MAX_DURATION, formatTime, parseTime } from "../helpers/time";
@@ -8,6 +9,12 @@ defineProps<{ name: string; days: string[]; hass: HomeAssistant | null }>();
 const draft = defineModel<Entry>("draft", { required: true });
 const emit = defineEmits<{ apply: []; cancel: []; delete: [] }>();
 const { t } = useI18n();
+const coverStart = computed({
+  get: () => draft.value.cover_start ?? "open",
+  set: (value: "open" | "close") => {
+    draft.value.cover_start = value;
+  },
+});
 
 function setStart(item: Entry, event: Event): void {
   item.start = parseTime((event.target as HTMLInputElement).value) ?? -1;
@@ -98,7 +105,15 @@ function setStart(item: Entry, event: Event): void {
       <label
         >{{ t("on_start") }}
         <select v-model="draft.mode">
-          <option value="power">{{ t("power_on") }}</option>
+          <option value="power">
+            {{
+              t(
+                draft.entity_id.startsWith("cover.")
+                  ? "cover_action"
+                  : "power_on",
+              )
+            }}
+          </option>
           <option
             v-if="draft.entity_id.startsWith('media_player.')"
             value="media"
@@ -106,6 +121,15 @@ function setStart(item: Entry, event: Event): void {
             {{ t("play_media") }}
           </option>
           <option value="script">{{ t("run_script") }}</option>
+        </select>
+      </label>
+      <label
+        v-if="draft.entity_id.startsWith('cover.') && draft.mode === 'power'"
+      >
+        {{ t("cover_start") }}
+        <select v-model="coverStart">
+          <option value="open">{{ t("cover_open") }}</option>
+          <option value="close">{{ t("cover_close") }}</option>
         </select>
       </label>
       <template v-if="draft.mode === 'media'">
@@ -125,7 +149,17 @@ function setStart(item: Entry, event: Event): void {
       <label
         >{{ t("on_end") }}
         <select v-model="draft.end_action">
-          <option value="off">{{ t("power_off") }}</option>
+          <option value="off">
+            {{
+              t(
+                draft.entity_id.startsWith("cover.")
+                  ? draft.mode === "power" && coverStart === "close"
+                    ? "cover_open"
+                    : "cover_close"
+                  : "power_off",
+              )
+            }}
+          </option>
           <option
             v-if="draft.entity_id.startsWith('media_player.')"
             value="stop"

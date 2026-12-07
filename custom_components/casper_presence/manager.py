@@ -354,11 +354,13 @@ class CasperManager:
                 "media_player", "media_stop", {"entity_id": entity_id}, blocking=True
             )
         else:
-            action = (
-                ("open_cover" if starting else "close_cover")
-                if domain == "cover"
-                else ("turn_on" if starting else "turn_off")
-            )
+            if domain == "cover":
+                open_at_start = (
+                    entry["mode"] != "power" or entry.get("cover_start", "open") == "open"
+                )
+                action = "open_cover" if starting == open_at_start else "close_cover"
+            else:
+                action = "turn_on" if starting else "turn_off"
             await self.hass.services.async_call(
                 domain, action, {"entity_id": entity_id}, blocking=True
             )

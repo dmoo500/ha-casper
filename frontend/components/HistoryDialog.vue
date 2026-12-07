@@ -6,7 +6,11 @@ import { groupProposals } from "../helpers/groups";
 import { formatTime } from "../helpers/time";
 import type { Entry, HistoryResult } from "../types";
 
-const props = defineProps<{ proposals: HistoryResult; days: string[] }>();
+const props = defineProps<{
+  proposals: HistoryResult;
+  entityName: string;
+  days: string[];
+}>();
 const emit = defineEmits<{ apply: [entries: Entry[]]; close: [] }>();
 const { t } = useI18n();
 const selected = ref<string[]>([]);
@@ -33,8 +37,8 @@ function apply(): void {
 <template>
   <ModalDialog labelledby="history-dialog-title" @close="emit('close')">
     <h3 id="history-dialog-title">{{ t("history_title") }}</h3>
-    <p v-if="proposals.entity_id" class="muted">
-      {{ t("history_entity", { entity: proposals.entity_id }) }}
+    <p v-if="proposals.entity_id" class="muted" :title="proposals.entity_id">
+      {{ t("history_entity", { entity: entityName }) }}
     </p>
     <p v-else class="notice error" role="alert">
       {{ t("history_entity_missing") }}
@@ -68,6 +72,16 @@ function apply(): void {
               </span>
             </strong>
             <span class="muted">
+              <template v-if="item.entity_id.startsWith('cover.')">
+                {{
+                  t(item.cover_start === "close" ? "cover_close" : "cover_open")
+                }}
+                →
+                {{
+                  t(item.cover_start === "close" ? "cover_open" : "cover_close")
+                }}
+                ·
+              </template>
               {{
                 t("history_probability", {
                   probability: item.probability,

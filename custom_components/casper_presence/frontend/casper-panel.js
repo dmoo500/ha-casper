@@ -6616,10 +6616,10 @@ function dm(e, t) {
 var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "row" }, hm = ["value"], gm = ["value"], _m = ["max"], vm = ["aria-label"], ym = ["aria-label"], bm = ["aria-label"], xm = ["aria-label"], Sm = ["aria-label", "onClick"], Cm = { class: "row" }, wm = { value: "power" }, Tm = {
 	key: 0,
 	value: "media"
-}, Em = { value: "script" }, Dm = { value: "off" }, Om = {
+}, Em = { value: "script" }, Dm = { key: 0 }, Om = { value: "open" }, km = { value: "close" }, Am = { value: "off" }, jm = {
 	key: 0,
 	value: "stop"
-}, km = { value: "none" }, Am = { class: "muted" }, jm = /* @__PURE__ */ di({
+}, Mm = { value: "none" }, Nm = { class: "muted" }, Pm = /* @__PURE__ */ di({
 	__name: "EntryEditor",
 	props: /*@__PURE__*/ Wi({
 		name: {},
@@ -6635,14 +6635,19 @@ var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "
 		"delete"
 	], ["update:draft"]),
 	setup(e, { emit: t }) {
-		let n = ua(e, "draft"), r = t, { t: i } = Xf();
-		function a(e, t) {
+		let n = ua(e, "draft"), r = t, { t: i } = Xf(), a = W({
+			get: () => n.value.cover_start ?? "open",
+			set: (e) => {
+				n.value.cover_start = e;
+			}
+		});
+		function o(e, t) {
 			e.start = sm(t.target.value) ?? -1;
 		}
-		return (t, o) => (z(), B("div", fm, [
+		return (t, s) => (z(), B("div", fm, [
 			V("h3", pm, N(L(i)("entry", { name: e.name })), 1),
 			V("div", mm, [
-				V("label", null, [H(N(L(i)("weekday")) + " ", 1), qr(V("select", { "onUpdate:modelValue": o[0] ||= (e) => n.value.day = e }, [(z(!0), B(R, null, Ii(e.days, (e, t) => (z(), B("option", {
+				V("label", null, [H(N(L(i)("weekday")) + " ", 1), qr(V("select", { "onUpdate:modelValue": s[0] ||= (e) => n.value.day = e }, [(z(!0), B(R, null, Ii(e.days, (e, t) => (z(), B("option", {
 					key: e,
 					value: t
 				}, N(e), 9, hm))), 128))], 512), [[
@@ -6654,10 +6659,10 @@ var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "
 				V("label", null, [H(N(L(i)("start")) + " ", 1), V("input", {
 					type: "time",
 					value: L(cm)(n.value.start),
-					onChange: o[1] ||= (e) => a(n.value, e)
+					onChange: s[1] ||= (e) => o(n.value, e)
 				}, null, 40, gm)]),
 				V("label", null, [H(N(L(i)("duration")) + " ", 1), qr(V("input", {
-					"onUpdate:modelValue": o[2] ||= (e) => n.value.duration = e,
+					"onUpdate:modelValue": s[2] ||= (e) => n.value.duration = e,
 					type: "number",
 					min: "1",
 					max: L(rm)
@@ -6669,22 +6674,22 @@ var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "
 				]])]),
 				V("button", {
 					"aria-label": L(i)("earlier"),
-					onClick: o[3] ||= (e) => n.value.start = Math.max(0, n.value.start - 5)
+					onClick: s[3] ||= (e) => n.value.start = Math.max(0, n.value.start - 5)
 				}, N(L(i)("start_minus")), 9, vm),
 				V("button", {
 					"aria-label": L(i)("later"),
-					onClick: o[4] ||= (e) => n.value.start = Math.min(1439, n.value.start + 5)
+					onClick: s[4] ||= (e) => n.value.start = Math.min(1439, n.value.start + 5)
 				}, N(L(i)("start_plus")), 9, ym),
 				V("button", {
 					"aria-label": L(i)("shorter"),
-					onClick: o[5] ||= (e) => n.value.duration = Math.max(1, n.value.duration - 5)
+					onClick: s[5] ||= (e) => n.value.duration = Math.max(1, n.value.duration - 5)
 				}, N(L(i)("duration_minus")), 9, bm),
 				V("button", {
 					"aria-label": L(i)("longer"),
-					onClick: o[6] ||= (e) => n.value.duration = Math.min(L(524160), n.value.duration + 5)
+					onClick: s[6] ||= (e) => n.value.duration = Math.min(L(524160), n.value.duration + 5)
 				}, N(L(i)("duration_plus")), 9, xm),
 				V("label", null, [H(N(L(i)("jitter")) + " ", 1), qr(V("input", {
-					"onUpdate:modelValue": o[7] ||= (e) => n.value.jitter = e,
+					"onUpdate:modelValue": s[7] ||= (e) => n.value.jitter = e,
 					type: "number",
 					min: "0",
 					max: "720"
@@ -6705,7 +6710,7 @@ var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "
 					onClick: (t) => n.value.jitter = e
 				}, " ±" + N(e), 9, Sm)), 64)),
 				V("label", null, [H(N(L(i)("probability")) + " ", 1), qr(V("input", {
-					"onUpdate:modelValue": o[8] ||= (e) => n.value.probability = e,
+					"onUpdate:modelValue": s[8] ||= (e) => n.value.probability = e,
 					type: "number",
 					min: "0",
 					max: "100"
@@ -6716,25 +6721,26 @@ var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "
 					{ number: !0 }
 				]])]),
 				V("label", null, [V("span", null, N(L(i)("active")), 1), qr(V("input", {
-					"onUpdate:modelValue": o[9] ||= (e) => n.value.enabled = e,
+					"onUpdate:modelValue": s[9] ||= (e) => n.value.enabled = e,
 					type: "checkbox"
 				}, null, 512), [[Vs, n.value.enabled]])])
 			]),
 			V("h3", null, N(L(i)("actions")), 1),
 			V("div", Cm, [
-				V("label", null, [H(N(L(i)("on_start")) + " ", 1), qr(V("select", { "onUpdate:modelValue": o[10] ||= (e) => n.value.mode = e }, [
-					V("option", wm, N(L(i)("power_on")), 1),
+				V("label", null, [H(N(L(i)("on_start")) + " ", 1), qr(V("select", { "onUpdate:modelValue": s[10] ||= (e) => n.value.mode = e }, [
+					V("option", wm, N(L(i)(n.value.entity_id.startsWith("cover.") ? "cover_action" : "power_on")), 1),
 					n.value.entity_id.startsWith("media_player.") ? (z(), B("option", Tm, N(L(i)("play_media")), 1)) : U("", !0),
 					V("option", Em, N(L(i)("run_script")), 1)
 				], 512), [[Us, n.value.mode]])]),
-				n.value.mode === "media" ? (z(), B(R, { key: 0 }, [V("label", null, [H(N(L(i)("media_id")) + " ", 1), qr(V("input", { "onUpdate:modelValue": o[11] ||= (e) => n.value.media_id = e }, null, 512), [[Bs, n.value.media_id]])]), V("label", null, [H(N(L(i)("media_type")) + " ", 1), qr(V("input", {
-					"onUpdate:modelValue": o[12] ||= (e) => n.value.media_type = e,
+				n.value.entity_id.startsWith("cover.") && n.value.mode === "power" ? (z(), B("label", Dm, [H(N(L(i)("cover_start")) + " ", 1), qr(V("select", { "onUpdate:modelValue": s[11] ||= (e) => a.value = e }, [V("option", Om, N(L(i)("cover_open")), 1), V("option", km, N(L(i)("cover_close")), 1)], 512), [[Us, a.value]])])) : U("", !0),
+				n.value.mode === "media" ? (z(), B(R, { key: 1 }, [V("label", null, [H(N(L(i)("media_id")) + " ", 1), qr(V("input", { "onUpdate:modelValue": s[12] ||= (e) => n.value.media_id = e }, null, 512), [[Bs, n.value.media_id]])]), V("label", null, [H(N(L(i)("media_type")) + " ", 1), qr(V("input", {
+					"onUpdate:modelValue": s[13] ||= (e) => n.value.media_type = e,
 					placeholder: "video"
 				}, null, 512), [[Bs, n.value.media_type]])])], 64)) : U("", !0),
 				n.value.mode === "script" ? (z(), fo(nm, {
-					key: 1,
+					key: 2,
 					modelValue: n.value.script,
-					"onUpdate:modelValue": o[13] ||= (e) => n.value.script = e,
+					"onUpdate:modelValue": s[14] ||= (e) => n.value.script = e,
 					hass: e.hass,
 					label: L(i)("script"),
 					domains: ["script"]
@@ -6743,27 +6749,27 @@ var fm = { class: "editor" }, pm = { id: "entry-dialog-title" }, mm = { class: "
 					"hass",
 					"label"
 				])) : U("", !0),
-				V("label", null, [H(N(L(i)("on_end")) + " ", 1), qr(V("select", { "onUpdate:modelValue": o[14] ||= (e) => n.value.end_action = e }, [
-					V("option", Dm, N(L(i)("power_off")), 1),
-					n.value.entity_id.startsWith("media_player.") ? (z(), B("option", Om, N(L(i)("stop_media")), 1)) : U("", !0),
-					V("option", km, N(L(i)("no_action")), 1)
+				V("label", null, [H(N(L(i)("on_end")) + " ", 1), qr(V("select", { "onUpdate:modelValue": s[15] ||= (e) => n.value.end_action = e }, [
+					V("option", Am, N(L(i)(n.value.entity_id.startsWith("cover.") ? n.value.mode === "power" && a.value === "close" ? "cover_open" : "cover_close" : "power_off")), 1),
+					n.value.entity_id.startsWith("media_player.") ? (z(), B("option", jm, N(L(i)("stop_media")), 1)) : U("", !0),
+					V("option", Mm, N(L(i)("no_action")), 1)
 				], 512), [[Us, n.value.end_action]])]),
 				V("button", {
 					class: "primary",
-					onClick: o[15] ||= (e) => r("apply")
+					onClick: s[16] ||= (e) => r("apply")
 				}, N(L(i)("apply")), 1),
-				V("button", { onClick: o[16] ||= (e) => r("cancel") }, N(L(i)("cancel")), 1),
+				V("button", { onClick: s[17] ||= (e) => r("cancel") }, N(L(i)("cancel")), 1),
 				V("button", {
 					class: "danger",
-					onClick: o[17] ||= (e) => r("delete")
+					onClick: s[18] ||= (e) => r("delete")
 				}, N(L(i)("delete")), 1)
 			]),
-			V("p", Am, N(L(i)("jitter_help")), 1)
+			V("p", Nm, N(L(i)("jitter_help")), 1)
 		]));
 	}
 });
 // frontend/helpers/groups.ts
-function Mm(e, t) {
+function Fm(e, t) {
 	return t.map((t, n) => ({
 		day: n,
 		label: t,
@@ -6771,29 +6777,27 @@ function Mm(e, t) {
 	})).filter((e) => e.items.length);
 }
 // frontend/components/HistoryDialog.vue?vue&type=script&setup=true&lang.ts
-var Nm = { id: "history-dialog-title" }, Pm = {
-	key: 0,
-	class: "muted"
-}, Fm = {
+var Im = { id: "history-dialog-title" }, Lm = ["title"], Rm = {
 	key: 1,
 	class: "notice error",
 	role: "alert"
-}, Im = { class: "history-coverage" }, Lm = { class: "muted" }, Rm = {
+}, zm = { class: "history-coverage" }, Bm = { class: "muted" }, Vm = {
 	key: 2,
 	class: "muted"
-}, zm = { class: "muted" }, Bm = {
+}, Hm = { class: "muted" }, Um = {
 	key: 3,
 	class: "proposal-groups"
-}, Vm = ["value"], Hm = { class: "proposal-content" }, Um = {
+}, Wm = ["value"], Gm = { class: "proposal-content" }, Km = {
 	key: 0,
 	class: "muted"
-}, Wm = { class: "muted" }, Gm = { key: 5 }, Km = { class: "muted" }, qm = ["aria-label", "value"], Jm = {
+}, qm = { class: "muted" }, Jm = { key: 5 }, Ym = { class: "muted" }, Xm = ["aria-label", "value"], Zm = {
 	key: 1,
 	role: "alert"
-}, Ym = /* @__PURE__ */ di({
+}, Qm = /* @__PURE__ */ di({
 	__name: "HistoryDialog",
 	props: {
 		proposals: {},
+		entityName: {},
 		days: {}
 	},
 	emits: ["apply", "close"],
@@ -6802,7 +6806,7 @@ var Nm = { id: "history-dialog-title" }, Pm = {
 		ei(() => n.proposals, (e) => {
 			a.value = e.proposals.map((e) => e.id);
 		}, { immediate: !0 });
-		let o = W(() => Mm(n.proposals.proposals, n.days));
+		let o = W(() => Fm(n.proposals.proposals, n.days));
 		function s() {
 			r("apply", n.proposals.proposals.filter((e) => a.value.includes(e.id)).map(({ observed_days: e, total_days: t, ...n }) => n));
 		}
@@ -6811,13 +6815,17 @@ var Nm = { id: "history-dialog-title" }, Pm = {
 			onClose: n[2] ||= (e) => r("close")
 		}, {
 			default: Kr(() => [
-				V("h3", Nm, N(L(i)("history_title")), 1),
-				e.proposals.entity_id ? (z(), B("p", Pm, N(L(i)("history_entity", { entity: e.proposals.entity_id })), 1)) : (z(), B("p", Fm, N(L(i)("history_entity_missing")), 1)),
-				V("p", Im, N(L(i)("history_usable_days", { days: e.proposals.usable_days })), 1),
-				V("p", Lm, N(L(i)("history_coverage")), 1),
-				e.proposals.partial_days ? (z(), B("p", Rm, N(L(i)("history_partial", { days: e.proposals.partial_days })), 1)) : U("", !0),
-				V("p", zm, N(L(i)("history_help")), 1),
-				o.value.length ? (z(), B("div", Bm, [(z(!0), B(R, null, Ii(o.value, (e) => (z(), B("fieldset", {
+				V("h3", Im, N(L(i)("history_title")), 1),
+				e.proposals.entity_id ? (z(), B("p", {
+					key: 0,
+					class: "muted",
+					title: e.proposals.entity_id
+				}, N(L(i)("history_entity", { entity: e.entityName })), 9, Lm)) : (z(), B("p", Rm, N(L(i)("history_entity_missing")), 1)),
+				V("p", zm, N(L(i)("history_usable_days", { days: e.proposals.usable_days })), 1),
+				V("p", Bm, N(L(i)("history_coverage")), 1),
+				e.proposals.partial_days ? (z(), B("p", Vm, N(L(i)("history_partial", { days: e.proposals.partial_days })), 1)) : U("", !0),
+				V("p", Hm, N(L(i)("history_help")), 1),
+				o.value.length ? (z(), B("div", Um, [(z(!0), B(R, null, Ii(o.value, (e) => (z(), B("fieldset", {
 					key: e.day,
 					class: "proposal-group"
 				}, [V("legend", null, N(e.label), 1), (z(!0), B(R, null, Ii(e.items, (e) => (z(), B("label", {
@@ -6827,17 +6835,17 @@ var Nm = { id: "history-dialog-title" }, Pm = {
 					"onUpdate:modelValue": n[0] ||= (e) => a.value = e,
 					type: "checkbox",
 					value: e.id
-				}, null, 8, Vm), [[Vs, a.value]]), V("span", Hm, [V("strong", null, [H(N(L(cm)(e.start)) + "–" + N(L(cm)(e.start + e.duration)) + " ", 1), e.start + e.duration >= 1440 ? (z(), B("span", Um, N(L(i)("next_day")), 1)) : U("", !0)]), V("span", Wm, N(L(i)("history_probability", { probability: e.probability })) + " · " + N(L(i)("history_observed", {
+				}, null, 8, Wm), [[Vs, a.value]]), V("span", Gm, [V("strong", null, [H(N(L(cm)(e.start)) + "–" + N(L(cm)(e.start + e.duration)) + " ", 1), e.start + e.duration >= 1440 ? (z(), B("span", Km, N(L(i)("next_day")), 1)) : U("", !0)]), V("span", qm, [e.entity_id.startsWith("cover.") ? (z(), B(R, { key: 0 }, [H(N(L(i)(e.cover_start === "close" ? "cover_close" : "cover_open")) + " → " + N(L(i)(e.cover_start === "close" ? "cover_open" : "cover_close")) + " · ", 1)], 64)) : U("", !0), H(" " + N(L(i)("history_probability", { probability: e.probability })) + " · " + N(L(i)("history_observed", {
 					observed: e.observed_days,
 					total: e.total_days
-				})), 1)])]))), 128))]))), 128))])) : U("", !0),
+				})), 1)])])]))), 128))]))), 128))])) : U("", !0),
 				e.proposals.proposals.length ? (z(), B("button", {
 					key: 4,
 					onClick: s
-				}, N(L(i)("apply_selected")), 1)) : (z(), B("p", Gm, N(L(i)("no_history")), 1)),
+				}, N(L(i)("apply_selected")), 1)) : (z(), B("p", Jm, N(L(i)("no_history")), 1)),
 				V("details", null, [
 					V("summary", null, N(L(i)("history_diagnostics")), 1),
-					V("p", Km, N(L(i)("history_diagnostics_help")), 1),
+					V("p", Ym, N(L(i)("history_diagnostics_help")), 1),
 					e.proposals.diagnostics ? (z(), B("textarea", {
 						key: 0,
 						class: "history-diagnostics",
@@ -6845,14 +6853,14 @@ var Nm = { id: "history-dialog-title" }, Pm = {
 						value: JSON.stringify(e.proposals.diagnostics, null, 2),
 						rows: "8",
 						readonly: ""
-					}, null, 8, qm)) : (z(), B("p", Jm, N(L(i)("history_diagnostics_missing")), 1))
+					}, null, 8, Xm)) : (z(), B("p", Zm, N(L(i)("history_diagnostics_missing")), 1))
 				]),
 				V("button", { onClick: n[1] ||= (e) => r("close") }, N(L(i)("close")), 1)
 			]),
 			_: 1
 		}));
 	}
-}), Xm = [
+}), $m = [
 	"#1565c0",
 	"#7b1fa2",
 	"#00695c",
@@ -6865,19 +6873,19 @@ var Nm = { id: "history-dialog-title" }, Pm = {
 	"#ef6c00",
 	"#5d4037",
 	"#3949ab"
-], Zm = {
+], eh = {
 	light: "mdi:lightbulb",
 	switch: "mdi:toggle-switch",
 	cover: "mdi:window-shutter",
 	media_player: "mdi:speaker"
 };
-function Qm(e) {
+function th(e) {
 	let t = 0;
 	for (let n of e) t = Math.imul(t, 31) + n.charCodeAt(0) >>> 0;
-	return Xm[t % Xm.length];
+	return $m[t % $m.length];
 }
-function $m(e, t) {
-	let n = e?.states[t], r = t.split(".")[0] ?? "", i = n?.attributes.rgb_color, a = r === "light" && Array.isArray(i) && i.length === 3 && i.every((e) => Number.isInteger(e) && e >= 0 && e <= 255) ? `#${i.map((e) => e.toString(16).padStart(2, "0")).join("")}` : Qm(t), o = [
+function nh(e, t) {
+	let n = e?.states[t], r = t.split(".")[0] ?? "", i = n?.attributes.rgb_color, a = r === "light" && Array.isArray(i) && i.length === 3 && i.every((e) => Number.isInteger(e) && e >= 0 && e <= 255) ? `#${i.map((e) => e.toString(16).padStart(2, "0")).join("")}` : th(t), o = [
 		1,
 		3,
 		5
@@ -6886,20 +6894,24 @@ function $m(e, t) {
 		return t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
 	}), s = .2126 * o[0] + .7152 * o[1] + .0722 * o[2], c = n?.attributes.icon;
 	return {
-		name: n && e?.formatEntityName?.(n) || n?.attributes.friendly_name || t,
-		icon: e?.entities?.[t]?.icon || typeof c == "string" && c || e?.entities?.[t]?.original_icon || Zm[r] || "mdi:help-circle-outline",
+		name: n && e?.formatEntityName?.(n) || n?.attributes.friendly_name || (n ? t.split(".").slice(1).join(".").replaceAll("_", " ") : t),
+		icon: e?.entities?.[t]?.icon || typeof c == "string" && c || e?.entities?.[t]?.original_icon || eh[r] || "mdi:help-circle-outline",
 		background: a,
 		foreground: s > .179 ? "#000000" : "#ffffff"
 	};
 }
-function eh(e, t) {
-	let n = new Map([...new Set(t)].map((t) => [t, $m(e, t).name])), r = /* @__PURE__ */ new Map();
+function rh(e, t) {
+	let n = new Map([...new Set(t)].map((t) => [t, nh(e, t).name])), r = /* @__PURE__ */ new Map();
 	for (let e of n.values()) r.set(e, (r.get(e) ?? 0) + 1);
-	return new Map([...n].map(([e, t]) => [e, (r.get(t) ?? 0) > 1 ? `${t} (${e})` : t]));
+	return new Map([...n].map(([t, n]) => {
+		if ((r.get(n) ?? 0) < 2) return [t, n];
+		let i = e?.entities?.[t], a = i?.device_id ? e?.devices?.[i.device_id] : void 0, o = a?.name_by_user || a?.name, s = i?.area_id ?? a?.area_id, c = [o, s ? e?.areas?.[s]?.name : void 0].filter((e) => !!e && e !== n);
+		return [t, c.length ? `${n} (${[...new Set(c)].join(" · ")})` : n];
+	}));
 }
 // frontend/composables/useCalendarDrag.ts
-var th = 1056;
-function nh(e, t, n, r) {
+var ih = 1056;
+function ah(e, t, n, r) {
 	let i = null, a, o = 0;
 	function s() {
 		let e = i?.target.closest(".event");
@@ -6935,7 +6947,7 @@ function nh(e, t, n, r) {
 	}
 	function d(r) {
 		if (!i || r.pointerId !== i.pointerId) return;
-		let a = i, o = (r.clientY - a.y) * 1440 / th, c = Array.from(e.value?.querySelectorAll(".day-column") ?? []).findIndex((e) => {
+		let a = i, o = (r.clientY - a.y) * 1440 / ih, c = Array.from(e.value?.querySelectorAll(".day-column") ?? []).findIndex((e) => {
 			let t = e.getBoundingClientRect();
 			return r.clientX >= t.left && r.clientX < t.right;
 		}), l = c < 0 ? 0 : c - a.column;
@@ -6954,34 +6966,34 @@ function nh(e, t, n, r) {
 	};
 }
 // frontend/components/DeviceCalendar.vue?vue&type=script&setup=true&lang.ts
-var rh = {
+var oh = {
 	key: 0,
 	class: "calendar-legend"
-}, ih = ["title"], ah = { class: "legend-label" }, oh = ["checked", "onChange"], sh = [".hass", ".stateObj"], ch = [".icon"], lh = ["aria-label", "onClick"], uh = ["aria-label", "onClick"], dh = {
+}, sh = ["title"], ch = { class: "legend-label" }, lh = ["checked", "onChange"], uh = [".hass", ".stateObj"], dh = [".icon"], fh = ["aria-label", "onClick"], ph = ["aria-label", "onClick"], mh = {
 	key: 1,
 	class: "muted",
 	role: "status"
-}, fh = {
+}, hh = {
 	key: 2,
 	class: "notice error",
 	role: "alert"
-}, ph = { class: "row" }, mh = ["disabled"], hh = ["disabled"], gh = { class: "time-heading" }, _h = { class: "hours" }, vh = ["aria-label"], yh = [
+}, gh = { class: "row" }, _h = ["disabled"], vh = ["disabled"], yh = { class: "time-heading" }, bh = { class: "hours" }, xh = ["aria-label"], Sh = [
 	"aria-label",
 	"onPointerdown",
 	"onClick"
-], bh = [
+], Ch = [
 	"aria-label",
 	"title",
 	"onPointerdown",
 	"onClick"
-], xh = [".hass", ".stateObj"], Sh = [".icon"], Ch = {
+], wh = [".hass", ".stateObj"], Th = [".icon"], Eh = {
 	key: 2,
 	class: "event-name"
-}, wh = [
+}, Dh = [
 	"aria-label",
 	"onPointerdown",
 	"onClick"
-], Th = /* @__PURE__ */ di({
+], Oh = /* @__PURE__ */ di({
 	__name: "DeviceCalendar",
 	props: {
 		entries: {},
@@ -6999,13 +7011,13 @@ var rh = {
 		"visibility"
 	],
 	setup(e, { emit: t }) {
-		let n = e, { t: r } = Xf(), i = t, a = /* @__PURE__ */ I(null), o = /* @__PURE__ */ I(n.showEntities ? 7 : 14), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(!1), u = W(() => am(o.value)), d = W(() => n.entries.filter((e) => !n.hiddenEntities?.includes(e.entity_id))), f = W(() => om(d.value, o.value).map((e) => im(e, 60))), p = W(() => f.value.map((e) => n.showEntities ? Math.max(180, ...e.map((e) => e.lanes * 88)) : 110)), m = W(() => new Map([...new Set(n.entries.map((e) => e.entity_id))].map((e) => [e, $m(n.hass ?? null, e)]))), h = W(() => n.entityNames ?? eh(n.hass ?? null, n.entries.map((e) => e.entity_id))), g = W(() => [...m.value].map(([e, t]) => ({
+		let n = e, { t: r } = Xf(), i = t, a = /* @__PURE__ */ I(null), o = /* @__PURE__ */ I(n.showEntities ? 7 : 14), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(!1), u = W(() => am(o.value)), d = W(() => n.entries.filter((e) => !n.hiddenEntities?.includes(e.entity_id))), f = W(() => om(d.value, o.value).map((e) => im(e, 60))), p = W(() => f.value.map((e) => n.showEntities ? Math.max(180, ...e.map((e) => e.lanes * 88)) : 110)), m = W(() => new Map([...new Set(n.entries.map((e) => e.entity_id))].map((e) => [e, nh(n.hass ?? null, e)]))), h = W(() => n.entityNames ?? rh(n.hass ?? null, n.entries.map((e) => e.entity_id))), g = W(() => [...m.value].map(([e, t]) => ({
 			id: e,
 			...t,
 			name: h.value.get(e) ?? t.name
 		})).sort((e, t) => e.name.localeCompare(t.name) || e.id.localeCompare(t.id)));
 		function _(e) {
-			let t = m.value.get(e) ?? $m(n.hass ?? null, e);
+			let t = m.value.get(e) ?? nh(n.hass ?? null, e);
 			return {
 				...t,
 				name: h.value.get(e) ?? t.name
@@ -7025,19 +7037,19 @@ var rh = {
 		function y(e) {
 			o.value = Math.min(371, o.value + e);
 		}
-		let { pointerDown: b, pointerMove: ee, pointerUp: x, pointerCancel: S } = nh(a, (e) => i("update", e), (e) => i("edit", e), () => y(7));
+		let { pointerDown: b, pointerMove: ee, pointerUp: x, pointerCancel: S } = ah(a, (e) => i("update", e), (e) => i("edit", e), () => y(7));
 		return (t, n) => (z(), B(R, null, [
-			e.showEntities ? (z(), B("div", rh, [(z(!0), B(R, null, Ii(g.value, (t) => (z(), B("div", {
+			e.showEntities ? (z(), B("div", oh, [(z(!0), B(R, null, Ii(g.value, (t) => (z(), B("div", {
 				key: t.id,
 				class: "legend-item",
 				title: t.id
 			}, [
-				V("label", ah, [
+				V("label", ch, [
 					V("input", {
 						type: "checkbox",
 						checked: !e.hiddenEntities?.includes(t.id),
 						onChange: (e) => i("visibility", t.id, e.target.checked)
-					}, null, 40, oh),
+					}, null, 40, lh),
 					V("span", {
 						class: "legend-icon",
 						style: ht({
@@ -7048,30 +7060,30 @@ var rh = {
 						key: 0,
 						".hass": e.hass,
 						".stateObj": e.hass.states[t.id]
-					}, null, 40, sh)) : s.value ? (z(), B("ha-icon", {
+					}, null, 40, uh)) : s.value ? (z(), B("ha-icon", {
 						key: 1,
 						".icon": t.icon
-					}, null, 40, ch)) : U("", !0)], 4),
+					}, null, 40, dh)) : U("", !0)], 4),
 					H(" " + N(t.name), 1)
 				]),
 				V("button", {
 					"aria-label": L(r)("add_entry_for", { name: t.name }),
 					onClick: (e) => i("add", t.id)
-				}, N(L(r)("add_entry")), 9, lh),
+				}, N(L(r)("add_entry")), 9, fh),
 				V("button", {
 					"aria-label": L(r)("schedule_for", { name: t.name }),
 					onClick: (e) => i("schedule", t.id)
-				}, N(L(r)("device_schedule")), 9, uh)
-			], 8, ih))), 128))])) : U("", !0),
-			e.showEntities && !d.value.length ? (z(), B("p", dh, N(L(r)("overview_hidden")), 1)) : U("", !0),
-			l.value ? (z(), B("p", fh, [H(N(L(r)("calendar_icon_error")) + " ", 1), V("button", { onClick: v }, N(L(r)("retry")), 1)])) : U("", !0),
-			V("div", ph, [V("button", {
+				}, N(L(r)("device_schedule")), 9, ph)
+			], 8, sh))), 128))])) : U("", !0),
+			e.showEntities && !d.value.length ? (z(), B("p", mh, N(L(r)("overview_hidden")), 1)) : U("", !0),
+			l.value ? (z(), B("p", hh, [H(N(L(r)("calendar_icon_error")) + " ", 1), V("button", { onClick: v }, N(L(r)("retry")), 1)])) : U("", !0),
+			V("div", gh, [V("button", {
 				disabled: o.value === L(371),
 				onClick: n[0] ||= (e) => y(1)
-			}, N(L(r)("add_day")), 9, mh), V("button", {
+			}, N(L(r)("add_day")), 9, _h), V("button", {
 				disabled: o.value === L(371),
 				onClick: n[1] ||= (e) => y(7)
-			}, N(L(r)("add_week")), 9, hh)]),
+			}, N(L(r)("add_week")), 9, vh)]),
 			V("div", {
 				ref_key: "calendar",
 				ref: a,
@@ -7080,7 +7092,7 @@ var rh = {
 				class: "calendar",
 				style: ht({ gridTemplateColumns: `55px ${p.value.map((e) => `${e}px`).join(" ")}` })
 			}, [
-				V("div", gh, N(L(r)("time")), 1),
+				V("div", yh, N(L(r)("time")), 1),
 				(z(!0), B(R, null, Ii(u.value, (e, t) => (z(), B("div", {
 					key: t,
 					class: "week-heading",
@@ -7090,7 +7102,7 @@ var rh = {
 					key: t,
 					class: "day-heading"
 				}, N(e.days[(t - 1) % 7]), 1))), 128)),
-				V("div", _h, [(z(), B(R, null, Ii(24, (e) => V("span", {
+				V("div", bh, [(z(), B(R, null, Ii(24, (e) => V("span", {
 					key: e,
 					style: ht({ top: `${(e - 1) * 44}px` })
 				}, N(String(e - 1).padStart(2, "0")) + ":00", 5)), 64))]),
@@ -7128,7 +7140,7 @@ var rh = {
 						}),
 						onPointerdown: (e) => L(b)(e, n.entry, "start", t - 1),
 						onClick: (e) => e.detail === 0 && i("edit", n.entry)
-					}, " ⋮ ", 40, yh)) : U("", !0),
+					}, " ⋮ ", 40, Sh)) : U("", !0),
 					V("button", {
 						class: "event-move",
 						"aria-label": L(r)(e.showEntities ? "entity_event_label" : "event_label", {
@@ -7150,13 +7162,13 @@ var rh = {
 							key: 0,
 							".hass": e.hass,
 							".stateObj": e.hass.states[n.entry.entity_id]
-						}, null, 40, xh)) : e.showEntities && s.value ? (z(), B("ha-icon", {
+						}, null, 40, wh)) : e.showEntities && s.value ? (z(), B("ha-icon", {
 							key: 1,
 							".icon": _(n.entry.entity_id).icon
-						}, null, 40, Sh)) : U("", !0),
-						e.showEntities ? (z(), B("span", Ch, N(_(n.entry.entity_id).name), 1)) : U("", !0),
+						}, null, 40, Th)) : U("", !0),
+						e.showEntities ? (z(), B("span", Eh, N(_(n.entry.entity_id).name), 1)) : U("", !0),
 						H(" " + N(n.first ? L(cm)(n.entry.start) : "↳") + " " + N(n.last ? `–${L(cm)(n.start + n.duration)}` : "…"), 1)
-					], 40, bh),
+					], 40, Ch),
 					n.last ? (z(), B("button", {
 						key: 1,
 						class: "event-resize",
@@ -7167,14 +7179,14 @@ var rh = {
 						}),
 						onPointerdown: (e) => L(b)(e, n.entry, "end", t - 1),
 						onClick: (e) => e.detail === 0 && i("edit", n.entry)
-					}, " ⋮ ", 40, wh)) : U("", !0)
-				], 6))), 128))], 40, vh))), 128))
+					}, " ⋮ ", 40, Dh)) : U("", !0)
+				], 6))), 128))], 40, xh))), 128))
 			], 4)], 512)
 		], 64));
 	}
 });
 // frontend/helpers/calendar-groups.ts
-function Eh(e, t, n, r, i) {
+function kh(e, t, n, r, i) {
 	if (n === "all") return [{
 		id: "all",
 		name: "",
@@ -7206,25 +7218,25 @@ function Eh(e, t, n, r, i) {
 	return [...a.values()].sort((e, t) => Number(e.id === "unassigned") - Number(t.id === "unassigned") || e.name.localeCompare(t.name) || e.id.localeCompare(t.id));
 }
 // frontend/components/OverviewSection.vue?vue&type=script&setup=true&lang.ts
-var Dh = { class: "muted" }, Oh = ["disabled"], kh = {
+var Ah = { class: "muted" }, jh = ["disabled"], Mh = {
 	key: 0,
 	class: "grouping-control"
-}, Ah = { value: "all" }, jh = { value: "area" }, Mh = { value: "label" }, Nh = ["disabled"], Ph = {
+}, Nh = { value: "all" }, Ph = { value: "area" }, Fh = { value: "label" }, Ih = ["disabled"], Lh = {
 	key: 2,
 	class: "notice",
 	role: "status"
-}, Fh = {
+}, Rh = {
 	key: 3,
 	class: "muted",
 	role: "status"
-}, Ih = {
+}, zh = {
 	key: 4,
 	class: "notice error",
 	role: "alert"
-}, Lh = { key: 0 }, Rh = {
+}, Bh = { key: 0 }, Vh = {
 	key: 6,
 	class: "muted"
-}, zh = /* @__PURE__ */ di({
+}, Hh = /* @__PURE__ */ di({
 	__name: "OverviewSection",
 	props: {
 		hass: {},
@@ -7241,7 +7253,7 @@ var Dh = { class: "muted" }, Oh = ["disabled"], kh = {
 		"schedule"
 	],
 	setup(e, { emit: t }) {
-		let n = e, r = t, { t: i } = Xf(), a = /* @__PURE__ */ I("all"), o = /* @__PURE__ */ I([]), s = /* @__PURE__ */ I(null), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(""), u = W(() => !!n.hass?.entities && !!n.hass?.devices && !!n.hass?.areas), d = W(() => n.hass ? Eh(n.entries, n.hass, a.value, s.value ?? [], i("group_unassigned")) : []);
+		let n = e, r = t, { t: i } = Xf(), a = /* @__PURE__ */ I("all"), o = /* @__PURE__ */ I([]), s = /* @__PURE__ */ I(null), c = /* @__PURE__ */ I(!1), l = /* @__PURE__ */ I(""), u = W(() => !!n.hass?.entities && !!n.hass?.devices && !!n.hass?.areas), d = W(() => n.hass ? kh(n.entries, n.hass, a.value, s.value ?? [], i("group_unassigned")) : []);
 		async function f() {
 			if (n.hass && !c.value) {
 				c.value = !0, l.value = "";
@@ -7267,25 +7279,25 @@ var Dh = { class: "muted" }, Oh = ["disabled"], kh = {
 		}
 		return (t, n) => (z(), B("section", null, [
 			V("h2", null, N(L(i)("overview_title")), 1),
-			V("p", Dh, N(L(i)("overview_help")), 1),
+			V("p", Ah, N(L(i)("overview_help")), 1),
 			V("button", {
 				disabled: e.busy,
 				onClick: n[0] ||= (e) => r("add-entity")
-			}, N(L(i)("add_entity")), 9, Oh),
-			e.entries.length ? (z(), B("label", kh, [H(N(L(i)("group_by")) + " ", 1), qr(V("select", { "onUpdate:modelValue": n[1] ||= (e) => a.value = e }, [
-				V("option", Ah, N(L(i)("group_all")), 1),
-				V("option", jh, N(L(i)("group_area")), 1),
-				V("option", Mh, N(L(i)("group_label")), 1)
+			}, N(L(i)("add_entity")), 9, jh),
+			e.entries.length ? (z(), B("label", Mh, [H(N(L(i)("group_by")) + " ", 1), qr(V("select", { "onUpdate:modelValue": n[1] ||= (e) => a.value = e }, [
+				V("option", Nh, N(L(i)("group_all")), 1),
+				V("option", Ph, N(L(i)("group_area")), 1),
+				V("option", Fh, N(L(i)("group_label")), 1)
 			], 512), [[Us, a.value]])])) : U("", !0),
 			a.value === "label" && s.value && !l.value ? (z(), B("button", {
 				key: 1,
 				disabled: c.value,
 				onClick: f
-			}, N(L(i)("labels_refresh")), 9, Nh)) : U("", !0),
-			a.value !== "all" && !u.value ? (z(), B("p", Ph, N(L(i)("group_registry_unavailable")), 1)) : a.value === "label" && c.value ? (z(), B("p", Fh, N(L(i)("labels_loading")), 1)) : a.value === "label" && l.value ? (z(), B("div", Ih, [H(N(l.value) + " ", 1), V("button", { onClick: f }, N(L(i)("retry")), 1)])) : e.entries.length ? (z(!0), B(R, { key: 5 }, Ii(d.value, (t) => (z(), B("div", {
+			}, N(L(i)("labels_refresh")), 9, Ih)) : U("", !0),
+			a.value !== "all" && !u.value ? (z(), B("p", Lh, N(L(i)("group_registry_unavailable")), 1)) : a.value === "label" && c.value ? (z(), B("p", Rh, N(L(i)("labels_loading")), 1)) : a.value === "label" && l.value ? (z(), B("div", zh, [H(N(l.value) + " ", 1), V("button", { onClick: f }, N(L(i)("retry")), 1)])) : e.entries.length ? (z(!0), B(R, { key: 5 }, Ii(d.value, (t) => (z(), B("div", {
 				key: t.id,
 				class: "calendar-group"
-			}, [a.value === "all" ? U("", !0) : (z(), B("h3", Lh, N(t.name), 1)), _o(Th, {
+			}, [a.value === "all" ? U("", !0) : (z(), B("h3", Bh, N(t.name), 1)), _o(Oh, {
 				entries: t.entries,
 				days: e.days,
 				hass: e.hass,
@@ -7303,15 +7315,15 @@ var Dh = { class: "muted" }, Oh = ["disabled"], kh = {
 				"hass",
 				"hidden-entities",
 				"entity-names"
-			])]))), 128)) : (z(), B("p", Rh, N(L(i)("overview_empty")), 1))
+			])]))), 128)) : (z(), B("p", Vh, N(L(i)("overview_empty")), 1))
 		]));
 	}
-}), Bh = {
+}), Uh = {
 	days: 731,
 	weeks: 104,
 	months: 24
 };
-function Vh(e, t = /* @__PURE__ */ new Date()) {
+function Wh(e, t = /* @__PURE__ */ new Date()) {
 	let n;
 	try {
 		n = new Intl.DateTimeFormat("en-US", {
@@ -7326,7 +7338,7 @@ function Vh(e, t = /* @__PURE__ */ new Date()) {
 	let r = (e) => Number(n.find((t) => t.type === e)?.value), i = r("year"), a = r("month") - 1, o = r("day"), s = i - 2, c = new Date(Date.UTC(s, a + 1, 0)).getUTCDate();
 	return (Date.UTC(i, a, o) - Date.UTC(s, a, Math.min(o, c))) / 864e5;
 }
-var Hh = {
+var Gh = {
 	week: {
 		amount: 1,
 		unit: "weeks"
@@ -7352,22 +7364,22 @@ var Hh = {
 		unit: "months"
 	}
 };
-function Uh(e, t, n, r) {
-	return e === "custom" ? typeof t == "number" && Number.isInteger(t) && t >= 1 && t <= (n === "days" ? r : Bh[n]) ? {
+function Kh(e, t, n, r) {
+	return e === "custom" ? typeof t == "number" && Number.isInteger(t) && t >= 1 && t <= (n === "days" ? r : Uh[n]) ? {
 		amount: t,
 		unit: n
-	} : null : Hh[e] ?? null;
+	} : null : Gh[e] ?? null;
 }
 // frontend/components/ScheduleDialog.vue?vue&type=script&setup=true&lang.ts
-var Wh = { id: "schedule-dialog-title" }, Gh = {
+var qh = { id: "schedule-dialog-title" }, Jh = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, Kh = { class: "row" }, qh = { key: 1 }, Jh = ["disabled"], Yh = ["disabled"], Xh = { value: "week" }, Zh = { value: "two_weeks" }, Qh = { value: "month" }, $h = { value: "three_months" }, eg = { value: "six_months" }, tg = { value: "year" }, ng = { value: "custom" }, rg = ["max", "disabled"], ig = ["disabled"], ag = { value: "days" }, og = { value: "weeks" }, sg = { value: "months" }, cg = ["disabled"], lg = { class: "muted" }, ug = { class: "muted" }, dg = {
+}, Yh = { class: "row" }, Xh = { key: 1 }, Zh = ["disabled"], Qh = ["disabled"], $h = { value: "week" }, eg = { value: "two_weeks" }, tg = { value: "month" }, ng = { value: "three_months" }, rg = { value: "six_months" }, ig = { value: "year" }, ag = { value: "custom" }, og = { key: 2 }, sg = ["disabled"], cg = { value: "open" }, lg = { value: "close" }, ug = ["max", "disabled"], dg = ["disabled"], fg = { value: "days" }, pg = { value: "weeks" }, mg = { value: "months" }, hg = ["disabled"], gg = { class: "muted" }, _g = { class: "muted" }, vg = {
 	key: 1,
 	class: "notice",
 	role: "note"
-}, fg = { key: 3 }, pg = /* @__PURE__ */ di({
+}, yg = { key: 3 }, bg = /* @__PURE__ */ di({
 	__name: "ScheduleDialog",
 	props: {
 		hass: {},
@@ -7390,18 +7402,18 @@ var Wh = { id: "schedule-dialog-title" }, Gh = {
 		"close"
 	],
 	setup(e, { emit: t }) {
-		let n = e, r = t, { t: i } = Xf(), a = /* @__PURE__ */ I("week"), o = /* @__PURE__ */ I(1), s = /* @__PURE__ */ I("weeks"), c = W(() => n.hass ? Vh(n.hass.config.time_zone) : 0), l = W(() => Uh(a.value, o.value, s.value, c.value)), u = W(() => n.entries.filter((e) => e.entity_id === n.entity));
-		function d() {
-			l.value && r("learn", l.value);
+		let n = e, r = t, { t: i } = Xf(), a = /* @__PURE__ */ I("week"), o = /* @__PURE__ */ I(1), s = /* @__PURE__ */ I("weeks"), c = /* @__PURE__ */ I("open"), l = W(() => n.hass ? Wh(n.hass.config.time_zone) : 0), u = W(() => Kh(a.value, o.value, s.value, l.value)), d = W(() => n.entries.filter((e) => e.entity_id === n.entity));
+		function f() {
+			u.value && r("learn", u.value, n.entity.startsWith("cover.") ? c.value : void 0);
 		}
 		return (t, n) => (z(), fo(lp, {
 			labelledby: "schedule-dialog-title",
-			onClose: n[8] ||= (e) => r("close")
+			onClose: n[9] ||= (e) => r("close")
 		}, {
 			default: Kr(() => [
-				V("h2", Wh, N(L(i)("device_schedule")), 1),
-				e.error ? (z(), B("p", Gh, N(e.error), 1)) : U("", !0),
-				V("div", Kh, [
+				V("h2", qh, N(L(i)("device_schedule")), 1),
+				e.error ? (z(), B("p", Jh, N(e.error), 1)) : U("", !0),
+				V("div", Yh, [
 					e.newEntity ? (z(), fo(nm, {
 						key: 0,
 						"model-value": e.entity,
@@ -7418,65 +7430,69 @@ var Wh = { id: "schedule-dialog-title" }, Gh = {
 						"domains",
 						"exclude",
 						"disabled"
-					])) : (z(), B("strong", qh, N(e.entityName), 1)),
+					])) : (z(), B("strong", Xh, N(e.entityName), 1)),
 					V("button", {
 						disabled: !e.entity || e.busy,
 						onClick: n[1] ||= (e) => r("add-entry")
-					}, N(L(i)("add_entry")), 9, Jh),
+					}, N(L(i)("add_entry")), 9, Zh),
 					V("label", null, [H(N(L(i)("history_period")) + " ", 1), qr(V("select", {
 						"onUpdate:modelValue": n[2] ||= (e) => a.value = e,
 						disabled: e.busy
 					}, [
-						V("option", Xh, N(L(i)("history_week")), 1),
-						V("option", Zh, N(L(i)("history_two_weeks")), 1),
-						V("option", Qh, N(L(i)("history_month")), 1),
-						V("option", $h, N(L(i)("history_three_months")), 1),
-						V("option", eg, N(L(i)("history_six_months")), 1),
-						V("option", tg, N(L(i)("history_year")), 1),
-						V("option", ng, N(L(i)("history_custom")), 1)
-					], 8, Yh), [[Us, a.value]])]),
-					a.value === "custom" ? (z(), B(R, { key: 2 }, [V("label", null, [H(N(L(i)("history_amount")) + " ", 1), qr(V("input", {
-						"onUpdate:modelValue": n[3] ||= (e) => o.value = e,
+						V("option", $h, N(L(i)("history_week")), 1),
+						V("option", eg, N(L(i)("history_two_weeks")), 1),
+						V("option", tg, N(L(i)("history_month")), 1),
+						V("option", ng, N(L(i)("history_three_months")), 1),
+						V("option", rg, N(L(i)("history_six_months")), 1),
+						V("option", ig, N(L(i)("history_year")), 1),
+						V("option", ag, N(L(i)("history_custom")), 1)
+					], 8, Qh), [[Us, a.value]])]),
+					e.entity.startsWith("cover.") ? (z(), B("label", og, [H(N(L(i)("history_cover_start")) + " ", 1), qr(V("select", {
+						"onUpdate:modelValue": n[3] ||= (e) => c.value = e,
+						disabled: e.busy
+					}, [V("option", cg, N(L(i)("cover_open")), 1), V("option", lg, N(L(i)("cover_close")), 1)], 8, sg), [[Us, c.value]])])) : U("", !0),
+					a.value === "custom" ? (z(), B(R, { key: 3 }, [V("label", null, [H(N(L(i)("history_amount")) + " ", 1), qr(V("input", {
+						"onUpdate:modelValue": n[4] ||= (e) => o.value = e,
 						type: "number",
 						min: "1",
-						max: s.value === "days" ? c.value : L(Bh)[s.value],
+						max: s.value === "days" ? l.value : L(Uh)[s.value],
 						disabled: e.busy
-					}, null, 8, rg), [[
+					}, null, 8, ug), [[
 						Bs,
 						o.value,
 						void 0,
 						{ number: !0 }
 					]])]), V("label", null, [H(N(L(i)("history_unit")) + " ", 1), qr(V("select", {
-						"onUpdate:modelValue": n[4] ||= (e) => s.value = e,
+						"onUpdate:modelValue": n[5] ||= (e) => s.value = e,
 						disabled: e.busy
 					}, [
-						V("option", ag, N(L(i)("history_unit_days")), 1),
-						V("option", og, N(L(i)("history_unit_weeks")), 1),
-						V("option", sg, N(L(i)("history_unit_months")), 1)
-					], 8, ig), [[Us, s.value]])])], 64)) : U("", !0),
+						V("option", fg, N(L(i)("history_unit_days")), 1),
+						V("option", pg, N(L(i)("history_unit_weeks")), 1),
+						V("option", mg, N(L(i)("history_unit_months")), 1)
+					], 8, dg), [[Us, s.value]])])], 64)) : U("", !0),
 					V("button", {
-						disabled: !e.entity || e.busy || !l.value,
-						onClick: d
-					}, N(L(i)("learn")), 9, cg)
+						disabled: !e.entity || e.busy || !u.value,
+						onClick: f
+					}, N(L(i)("learn")), 9, hg)
 				]),
-				V("p", lg, N(L(i)("history_period_help")), 1),
-				V("p", ug, N(L(i)("calendar_help")), 1),
-				e.entity ? (z(), B("p", dg, N(L(i)("automation_warning")), 1)) : U("", !0),
-				e.entity ? (z(), fo(Th, {
+				V("p", gg, N(L(i)("history_period_help")), 1),
+				V("p", _g, N(L(i)("calendar_help")), 1),
+				e.entity ? (z(), B("p", vg, N(L(i)("automation_warning")), 1)) : U("", !0),
+				e.entity ? (z(), fo(Oh, {
 					key: 2,
-					entries: u.value,
+					entries: d.value,
 					days: e.days,
-					onUpdate: n[5] ||= (e) => r("update", e),
-					onEdit: n[6] ||= (e) => r("edit", e)
-				}, null, 8, ["entries", "days"])) : (z(), B("p", fg, N(L(i)("choose_device")), 1)),
-				V("button", { onClick: n[7] ||= (e) => r("close") }, N(L(i)("close")), 1)
+					onUpdate: n[6] ||= (e) => r("update", e),
+					onEdit: n[7] ||= (e) => r("edit", e)
+				}, null, 8, ["entries", "days"])) : (z(), B("p", yg, N(L(i)("choose_device")), 1)),
+				V("button", { onClick: n[8] ||= (e) => r("close") }, N(L(i)("close")), 1)
 			]),
 			_: 1
 		}));
 	}
 });
 // frontend/composables/usePlan.ts
-function mg(e, t, n) {
+function xg(e, t, n) {
 	let r = /* @__PURE__ */ I(null), i = /* @__PURE__ */ I(!1), a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(!1), s;
 	async function c(n, r = {}) {
 		if (!e.hass) throw Error(t("not_connected"));
@@ -7574,28 +7590,28 @@ function mg(e, t, n) {
 	};
 }
 // frontend/components/CasperApp.vue?vue&type=script&setup=true&lang.ts
-var hg = { key: 0 }, gg = {
+var Sg = { key: 0 }, Cg = {
 	class: "notice error",
 	role: "alert"
-}, _g = { key: 1 }, vg = ["aria-label"], yg = ["src"], bg = ["disabled", "aria-pressed"], xg = {
+}, wg = { key: 1 }, Tg = ["aria-label"], Eg = ["src"], Dg = ["disabled", "aria-pressed"], Og = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, Sg = {
+}, kg = {
 	key: 1,
 	class: "notice error",
 	role: "status"
-}, Cg = {
+}, Ag = {
 	key: 2,
 	class: "notice"
-}, wg = ["disabled"], Tg = ["disabled"], Eg = {
+}, jg = ["disabled"], Mg = ["disabled"], Ng = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, Dg = {
+}, Pg = {
 	key: 0,
 	class: "muted"
-}, Og = { class: "list preview" }, kg = { key: 1 }, Ag = /* @__PURE__ */ di({
+}, Fg = { class: "list preview" }, Ig = { key: 1 }, Lg = /* @__PURE__ */ di({
 	__name: "CasperApp",
 	props: {
 		state: {},
@@ -7615,7 +7631,7 @@ var hg = { key: 0 }, gg = {
 			"switch",
 			"cover",
 			"media_player"
-		])], a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(null), l = /* @__PURE__ */ I(null), u = /* @__PURE__ */ I(""), d = /* @__PURE__ */ I(null), { plan: f, busy: p, error: m, dirty: h, request: g, message: _, load: v, save: y, toggle: b, toggleSchedule: ee } = mg(t.state, (e) => n(e), () => !!c.value || !!l.value || o.value), x = W(() => eh(t.state.hass, [...f.value?.entries.map((e) => e.entity_id) ?? [], ...a.value ? [a.value] : []]));
+		])], a = /* @__PURE__ */ I(""), o = /* @__PURE__ */ I(!1), s = /* @__PURE__ */ I(!1), c = /* @__PURE__ */ I(null), l = /* @__PURE__ */ I(null), u = /* @__PURE__ */ I(""), d = /* @__PURE__ */ I(null), { plan: f, busy: p, error: m, dirty: h, request: g, message: _, load: v, save: y, toggle: b, toggleSchedule: ee } = xg(t.state, (e) => n(e), () => !!c.value || !!l.value || o.value), x = W(() => rh(t.state.hass, [...f.value?.entries.map((e) => e.entity_id) ?? [], ...a.value ? [a.value] : []]));
 		function S(e) {
 			return x.value.get(e) ?? t.state.hass?.states[e]?.attributes.friendly_name ?? e;
 		}
@@ -7686,13 +7702,14 @@ var hg = { key: 0 }, gg = {
 		function ce(e) {
 			f.value && (f.value.windows = f.value.windows.filter((t) => t.id !== e), h.value = !0);
 		}
-		async function le(e) {
+		async function le(e, t) {
 			if (a.value) {
 				p.value = !0;
 				try {
 					d.value = await g("learn", {
 						entity_id: a.value,
-						period: e
+						period: e,
+						...t ? { cover_start: t } : {}
 					}), m.value = "";
 				} catch (e) {
 					m.value = _(e);
@@ -7727,32 +7744,32 @@ var hg = { key: 0 }, gg = {
 				key: 0,
 				"aria-label": L(n)("menu"),
 				onClick: he
-			}, " ☰ ", 8, vg)) : U("", !0),
+			}, " ☰ ", 8, Tg)) : U("", !0),
 			V("img", {
 				src: e.iconUrl,
 				alt: ""
-			}, null, 8, yg),
+			}, null, 8, Eg),
 			g[14] ||= V("h1", null, "C.A.S.P.E.R.", -1),
 			V("button", {
 				class: "primary",
 				disabled: L(p),
 				"aria-pressed": L(f).enabled,
 				onClick: g[1] ||= (...e) => L(b) && L(b)(...e)
-			}, N(L(n)(L(f).enabled ? "disable" : "enable")), 9, bg)
+			}, N(L(n)(L(f).enabled ? "disable" : "enable")), 9, Dg)
 		]), V("main", null, [
-			L(m) ? (z(), B("p", xg, N(L(m)), 1)) : U("", !0),
-			L(f).last_error ? (z(), B("p", Sg, N(L(n)("last_error", { error: L(f).last_error })), 1)) : U("", !0),
-			L(h) ? (z(), B("div", Cg, [
+			L(m) ? (z(), B("p", Og, N(L(m)), 1)) : U("", !0),
+			L(f).last_error ? (z(), B("p", kg, N(L(n)("last_error", { error: L(f).last_error })), 1)) : U("", !0),
+			L(h) ? (z(), B("div", Ag, [
 				H(N(L(n)("unsaved")) + " ", 1),
 				V("button", {
 					class: "primary",
 					disabled: L(p),
 					onClick: g[2] ||= (...e) => L(y) && L(y)(...e)
-				}, N(L(n)("save")), 9, wg),
+				}, N(L(n)("save")), 9, jg),
 				V("button", {
 					disabled: L(p),
 					onClick: ne
-				}, N(L(n)("discard")), 9, Tg)
+				}, N(L(n)("discard")), 9, Mg)
 			])) : U("", !0),
 			_o(bp, {
 				draft: l.value,
@@ -7779,7 +7796,7 @@ var hg = { key: 0 }, gg = {
 				"error",
 				"onToggleSchedule"
 			]),
-			o.value ? (z(), fo(pg, {
+			o.value ? (z(), fo(bg, {
 				key: 3,
 				hass: e.state.hass,
 				entity: a.value,
@@ -7813,7 +7830,7 @@ var hg = { key: 0 }, gg = {
 				labelledby: "entry-dialog-title",
 				onClose: g[9] ||= (e) => c.value = null
 			}, {
-				default: Kr(() => [L(m) ? (z(), B("p", Eg, N(L(m)), 1)) : U("", !0), _o(jm, {
+				default: Kr(() => [L(m) ? (z(), B("p", Ng, N(L(m)), 1)) : U("", !0), _o(Pm, {
 					draft: c.value,
 					"onUpdate:draft": g[6] ||= (e) => c.value = e,
 					name: S(c.value.entity_id),
@@ -7830,14 +7847,19 @@ var hg = { key: 0 }, gg = {
 				])]),
 				_: 1
 			})) : U("", !0),
-			d.value ? (z(), fo(Ym, {
+			d.value ? (z(), fo(Qm, {
 				key: 5,
 				proposals: d.value,
+				"entity-name": d.value.entity_id ? S(d.value.entity_id) : "",
 				days: r.value,
 				onApply: ue,
 				onClose: g[10] ||= (e) => d.value = null
-			}, null, 8, ["proposals", "days"])) : U("", !0),
-			_o(zh, {
+			}, null, 8, [
+				"proposals",
+				"entity-name",
+				"days"
+			])) : U("", !0),
+			_o(Hh, {
 				hass: e.state.hass,
 				entries: L(f).entries,
 				days: r.value,
@@ -7857,13 +7879,13 @@ var hg = { key: 0 }, gg = {
 			]),
 			V("section", null, [
 				V("h2", null, N(L(n)("preview")), 1),
-				L(h) ? (z(), B("p", Dg, N(L(n)("saved_preview")), 1)) : U("", !0),
-				V("ul", Og, [(z(!0), B(R, null, Ii(L(f).preview, (t) => (z(), B("li", { key: `${t.entry_id}:${t.source_date}` }, [V("span", null, N(S(t.entity_id)) + " · " + N(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + N(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), V("span", null, N(L(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
-				L(f).preview.length ? U("", !0) : (z(), B("p", kg, N(L(n)("no_preview")), 1))
+				L(h) ? (z(), B("p", Pg, N(L(n)("saved_preview")), 1)) : U("", !0),
+				V("ul", Fg, [(z(!0), B(R, null, Ii(L(f).preview, (t) => (z(), B("li", { key: `${t.entry_id}:${t.source_date}` }, [V("span", null, N(S(t.entity_id)) + " · " + N(new Date(t.start).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })) + " – " + N(new Date(t.end).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })), 1), V("span", null, N(L(n)(t.selected ? "selected" : "skipped")), 1)]))), 128))]),
+				L(f).preview.length ? U("", !0) : (z(), B("p", Ig, N(L(n)("no_preview")), 1))
 			])
-		])], 64)) : (z(), B("main", hg, [V("section", null, [g[13] ||= V("h2", null, "C.A.S.P.E.R.", -1), L(m) ? (z(), B(R, { key: 0 }, [V("p", gg, N(L(m)), 1), V("button", { onClick: g[0] ||= (...e) => L(v) && L(v)(...e) }, N(L(n)("retry")), 1)], 64)) : (z(), B("p", _g, N(L(n)("loading")), 1))])]));
+		])], 64)) : (z(), B("main", Sg, [V("section", null, [g[13] ||= V("h2", null, "C.A.S.P.E.R.", -1), L(m) ? (z(), B(R, { key: 0 }, [V("p", Cg, N(L(m)), 1), V("button", { onClick: g[0] ||= (...e) => L(v) && L(v)(...e) }, N(L(n)("retry")), 1)], 64)) : (z(), B("p", wg, N(L(n)("loading")), 1))])]));
 	}
-}), jg = {
+}), Rg = {
 	config_panel: {
 		days: {
 			monday: "Mo",
@@ -7959,6 +7981,11 @@ var hg = { key: 0 }, gg = {
 		power_on: "Gerät einschalten / öffnen",
 		play_media: "Medium abspielen",
 		run_script: "Home-Assistant-Script ausführen",
+		cover_action: "Cover steuern",
+		cover_start: "Cover beim Start",
+		cover_open: "Öffnen",
+		cover_close: "Schliessen",
+		history_cover_start: "Intervalle auswerten, die beginnen mit",
 		media_id: "Medien-ID",
 		media_type: "Medientyp",
 		script: "Script",
@@ -8027,7 +8054,7 @@ var hg = { key: 0 }, gg = {
 		} },
 		abort: { already_configured: "CASPER ist bereits eingerichtet." }
 	}
-}, Mg = {
+}, zg = {
 	config_panel: {
 		days: {
 			monday: "Mon",
@@ -8123,6 +8150,11 @@ var hg = { key: 0 }, gg = {
 		power_on: "Turn on / open device",
 		play_media: "Play media",
 		run_script: "Run Home Assistant script",
+		cover_action: "Control cover",
+		cover_start: "Cover at start",
+		cover_open: "Open",
+		cover_close: "Close",
+		history_cover_start: "Analyse intervals starting with",
 		media_id: "Media ID",
 		media_type: "Media type",
 		script: "Script",
@@ -8193,41 +8225,41 @@ var hg = { key: 0 }, gg = {
 	}
 };
 // frontend/i18n.ts
-function Ng() {
+function Bg() {
 	return Yf({
 		legacy: !1,
 		locale: "en",
 		fallbackLocale: "en",
 		messages: {
-			de: jg.config_panel,
-			en: Mg.config_panel
+			de: Rg.config_panel,
+			en: zg.config_panel
 		}
 	});
 }
-function Pg(e) {
+function Vg(e) {
 	return e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en";
 }
 // frontend/style.css?inline
-var Fg = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.history-coverage{background:var(--secondary-background-color);border-radius:6px;padding:5px 9px;font-weight:600;display:inline-block}.proposal-groups{gap:12px;margin:16px 0;display:grid}.proposal-group{border:1px solid var(--divider-color);border-radius:8px;min-width:0;padding:8px}.proposal-group legend{padding:0 6px;font-weight:600}.proposal{cursor:pointer;border-radius:6px;align-items:flex-start;gap:10px;padding:9px;display:flex}.proposal+.proposal{border-top:1px solid var(--divider-color)}.proposal input{flex:none;margin:2px 0 0}.proposal-content{gap:3px;min-width:0;display:grid}.calendar-legend{flex-wrap:wrap;gap:8px 14px;margin:12px 0;display:flex}.grouping-control{width:fit-content;margin:12px 0}.calendar-group+.calendar-group{margin-top:20px}.legend-item{overflow-wrap:anywhere;border:1px solid var(--divider-color,#888);border-radius:8px;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:6px;display:flex}.legend-label{align-items:center;gap:6px;display:inline-flex}.legend-label input{flex:none}.legend-icon{border-radius:6px;flex:0 0 28px;justify-content:center;align-items:center;height:28px;display:inline-flex}.legend-icon ha-icon,.legend-icon ha-state-icon,.event-move ha-icon,.event-move ha-state-icon{--mdc-icon-size:18px;width:18px;height:18px}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-move ha-icon,.event-move ha-state-icon{vertical-align:middle}.event-name{text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;max-width:calc(100% - 20px);font-weight:600;display:inline-block;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", Ig = new URL("icon.png", import.meta.url).href, Lg = class extends Fe {
+var Hg = ":host{color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.history-coverage{background:var(--secondary-background-color);border-radius:6px;padding:5px 9px;font-weight:600;display:inline-block}.proposal-groups{gap:12px;margin:16px 0;display:grid}.proposal-group{border:1px solid var(--divider-color);border-radius:8px;min-width:0;padding:8px}.proposal-group legend{padding:0 6px;font-weight:600}.proposal{cursor:pointer;border-radius:6px;align-items:flex-start;gap:10px;padding:9px;display:flex}.proposal+.proposal{border-top:1px solid var(--divider-color)}.proposal input{flex:none;margin:2px 0 0}.proposal-content{gap:3px;min-width:0;display:grid}.calendar-legend{flex-wrap:wrap;gap:8px 14px;margin:12px 0;display:flex}.grouping-control{width:fit-content;margin:12px 0}.calendar-group+.calendar-group{margin-top:20px}.legend-item{overflow-wrap:anywhere;border:1px solid var(--divider-color,#888);border-radius:8px;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:6px;display:flex}.legend-label{align-items:center;gap:6px;display:inline-flex}.legend-label input{flex:none}.legend-icon{border-radius:6px;flex:0 0 28px;justify-content:center;align-items:center;height:28px;display:inline-flex}.legend-icon ha-icon,.legend-icon ha-state-icon,.event-move ha-icon,.event-move ha-state-icon{--mdc-icon-size:18px;width:18px;height:18px}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-move ha-icon,.event-move ha-state-icon{vertical-align:middle}.event-name{text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;max-width:calc(100% - 20px);font-weight:600;display:inline-block;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}.preview{max-height:300px;overflow:auto}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", Ug = new URL("icon.png", import.meta.url).href, Wg = class extends Fe {
 	static properties = {
 		hass: { attribute: !1 },
 		narrow: { type: Boolean }
 	};
-	static styles = a(Fg);
+	static styles = a(Hg);
 	state = /* @__PURE__ */ Yn({
 		hass: null,
 		narrow: !1
 	});
 	app = null;
-	i18n = Ng();
+	i18n = Bg();
 	connectedCallback() {
 		super.connectedCallback(), this.updateComplete.then(() => {
 			if (this.isConnected && !this.app) {
 				let e = this.renderRoot.querySelector("#app");
 				if (!e) throw Error("CASPER panel container is missing");
-				this.app = ec(Ag, {
+				this.app = ec(Lg, {
 					state: this.state,
-					iconUrl: Ig
+					iconUrl: Ug
 				}), this.app.use(this.i18n), this.app.mount(e);
 			}
 		});
@@ -8236,10 +8268,10 @@ var Fg = ":host{color:var(--primary-text-color);background:var(--primary-backgro
 		this.app?.unmount(), this.app = null, super.disconnectedCallback();
 	}
 	willUpdate() {
-		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = Pg(this.hass?.language ?? "en");
+		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = Vg(this.hass?.language ?? "en");
 	}
 	render() {
 		return ve`<div id="app"></div>`;
 	}
 };
-customElements.define("casper-panel", Lg);
+customElements.define("casper-panel", Wg);

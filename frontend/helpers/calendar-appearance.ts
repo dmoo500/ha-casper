@@ -53,7 +53,7 @@ export function entityAppearance(hass: HomeAssistant | null, id: string) {
     name:
       (state && hass?.formatEntityName?.(state)) ||
       state?.attributes.friendly_name ||
-      id,
+      (state ? id.split(".").slice(1).join(".").replaceAll("_", " ") : id),
     icon:
       hass?.entities?.[id]?.icon ||
       (typeof icon === "string" && icon) ||
@@ -73,9 +73,24 @@ export function entityLabels(hass: HomeAssistant | null, ids: string[]) {
   for (const name of names.values())
     counts.set(name, (counts.get(name) ?? 0) + 1);
   return new Map(
-    [...names].map(([id, name]) => [
-      id,
-      (counts.get(name) ?? 0) > 1 ? `${name} (${id})` : name,
-    ]),
+    [...names].map(([id, name]) => {
+      if ((counts.get(name) ?? 0) < 2) return [id, name];
+      const entity = hass?.entities?.[id];
+      const device = entity?.device_id
+        ? hass?.devices?.[entity.device_id]
+        : undefined;
+      const deviceName = device?.name_by_user || device?.name;
+      const areaId = entity?.area_id ?? device?.area_id;
+      const areaName = areaId ? hass?.areas?.[areaId]?.name : undefined;
+      const context = [deviceName, areaName].filter(
+        (part): part is string => !!part && part !== name,
+      );
+      return [
+        id,
+        context.length
+          ? `${name} (${[...new Set(context)].join(" · ")})`
+          : name,
+      ];
+    }),
   );
 }

@@ -40,6 +40,8 @@
     "jitter": "Zufallsabweichung ± Minuten", "jitter_label": "Zufallsabweichung {minutes} Minuten",
     "probability": "Wahrscheinlichkeit %", "actions": "Aktionen", "on_start": "Beim Start",
     "power_on": "Gerät einschalten / öffnen", "play_media": "Medium abspielen", "run_script": "Home-Assistant-Script ausführen",
+    "cover_action": "Cover steuern", "cover_start": "Cover beim Start", "cover_open": "Öffnen", "cover_close": "Schliessen",
+    "history_cover_start": "Intervalle auswerten, die beginnen mit",
     "media_id": "Medien-ID", "media_type": "Medientyp", "script": "Script", "select": "Bitte auswählen",
     "on_end": "Am Ende", "power_off": "Gerät ausschalten / schliessen", "stop_media": "Wiedergabe stoppen", "no_action": "Keine Aktion",
     "jitter_help": "Die Zufallsabweichung verschiebt Start und Ende gemeinsam. Bei Script-Aktionen steuert das Script das Gerät selbst.",

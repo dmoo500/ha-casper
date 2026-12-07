@@ -147,6 +147,37 @@ async def test_setup_switch_and_websocket(
     assert len(response["result"]["diagnostics"]["days"]) == period_days(
         dt_util.now().date(), 24, "months"
     )
+    from custom_components.casper_presence import api
+
+    calls = []
+
+    async def fake_learn(_hass, entity_id, amount, unit="days", cover_start="open"):
+        calls.append((entity_id, amount, unit, cover_start))
+        return {"proposals": []}
+
+    monkeypatch.setattr(api, "async_learn", fake_learn)
+    await period_client.send_json(
+        {
+            "id": 5,
+            "type": "casper_presence/learn",
+            "entity_id": "cover.blind",
+            "period": {"amount": 1, "unit": "weeks"},
+            "cover_start": "close",
+        }
+    )
+    assert (await period_client.receive_json())["success"]
+    assert calls == [("cover.blind", 1, "weeks", "close")]
+    await period_client.send_json(
+        {
+            "id": 6,
+            "type": "casper_presence/learn",
+            "entity_id": "cover.blind",
+            "days": 7,
+            "cover_start": "invalid",
+        }
+    )
+    assert not (await period_client.receive_json())["success"]
+    assert len(calls) == 1
 
     start_local = (dt_util.now() + timedelta(days=30)).replace(
         hour=12, minute=0, second=0, microsecond=0
@@ -236,6 +267,7 @@ async def test_history_suggestions_from_recorded_light_states(recorder_mock, has
     await hass.async_start()
     initial = dt_util.now()
     hass.states.async_set("light.recorded", "off")
+    hass.states.async_set("cover.recorded", "open")
     await hass.async_block_till_done()
     await async_recorder_block_till_done(hass)
     for day in range(1, 8):
@@ -251,10 +283,12 @@ async def test_history_suggestions_from_recorded_light_states(recorder_mock, has
             await async_recorder_block_till_done(hass)
         freezer.move_to(on)
         hass.states.async_set("light.recorded", "on")
+        hass.states.async_set("cover.recorded", "closed")
         await hass.async_block_till_done()
         await async_recorder_block_till_done(hass)
         freezer.move_to(on + timedelta(hours=1))
         hass.states.async_set("light.recorded", "off")
+        hass.states.async_set("cover.recorded", "open")
         await hass.async_block_till_done()
         await async_recorder_block_till_done(hass)
     freezer.move_to((initial + timedelta(days=8)).replace(hour=12, minute=0))
@@ -263,6 +297,12 @@ async def test_history_suggestions_from_recorded_light_states(recorder_mock, has
     assert result["partial_days"] == 1
     assert len(result["proposals"]) == 7
     assert all(item["start"] == 18 * 60 and item["duration"] == 60 for item in result["proposals"])
+    cover_result = await async_learn(hass, "cover.recorded", 7, "days", "close")
+    assert len(cover_result["proposals"]) == 7
+    assert all(
+        item["start"] == 18 * 60 and item["duration"] == 60 and item["cover_start"] == "close"
+        for item in cover_result["proposals"]
+    )
 
 
 def test_panel_translations_match_source():

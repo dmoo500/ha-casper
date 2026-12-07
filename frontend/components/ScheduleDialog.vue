@@ -28,7 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   select: [entityId: string];
   "add-entry": [];
-  learn: [period: HistoryPeriod];
+  learn: [period: HistoryPeriod, coverStart?: "open" | "close"];
   update: [entry: Entry];
   edit: [entry: Entry];
   close: [];
@@ -37,6 +37,7 @@ const { t } = useI18n();
 const historySelection = ref("week");
 const historyAmount = ref<number | string>(1);
 const historyUnit = ref<HistoryUnit>("weeks");
+const coverStart = ref<"open" | "close">("open");
 const maxDays = computed(() =>
   props.hass ? maxHistoryDays(props.hass.config.time_zone) : 0,
 );
@@ -52,7 +53,12 @@ const entityEntries = computed(() =>
   props.entries.filter((item) => item.entity_id === props.entity),
 );
 function learn(): void {
-  if (selectedHistoryPeriod.value) emit("learn", selectedHistoryPeriod.value);
+  if (selectedHistoryPeriod.value)
+    emit(
+      "learn",
+      selectedHistoryPeriod.value,
+      props.entity.startsWith("cover.") ? coverStart.value : undefined,
+    );
 }
 </script>
 
@@ -87,6 +93,13 @@ function learn(): void {
           <option value="six_months">{{ t("history_six_months") }}</option>
           <option value="year">{{ t("history_year") }}</option>
           <option value="custom">{{ t("history_custom") }}</option>
+        </select>
+      </label>
+      <label v-if="entity.startsWith('cover.')">
+        {{ t("history_cover_start") }}
+        <select v-model="coverStart" :disabled="busy">
+          <option value="open">{{ t("cover_open") }}</option>
+          <option value="close">{{ t("cover_close") }}</option>
         </select>
       </label>
       <template v-if="historySelection === 'custom'">

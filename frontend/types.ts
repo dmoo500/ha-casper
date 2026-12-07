@@ -24,6 +24,8 @@ export interface HomeAssistant {
     {
       area_id?: string | null;
       parent_device_id?: string | null;
+      name?: string | null;
+      name_by_user?: string | null;
       labels?: string[];
     }
   >;
@@ -54,6 +56,7 @@ export interface Entry {
   probability: number;
   enabled: boolean;
   mode: "power" | "media" | "script";
+  cover_start?: "open" | "close";
   end_action: "off" | "stop" | "none";
   script: string;
   media_id: string;

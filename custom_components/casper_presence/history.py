@@ -56,13 +56,18 @@ def _activity(domain: str, state: str) -> bool | None:
     return None
 
 
-def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
+def learn_from_states(entity_id: str, states: list, start, end, zone, cover_start="open") -> dict:
     """Create proposals from observed intervals without bridging unknown states."""
     domain = entity_id.split(".", 1)[0]
-    samples = sorted(
-        [(state.last_updated.astimezone(zone), _activity(domain, state.state)) for state in states],
-        key=lambda item: item[0],
-    )
+    if cover_start not in {"open", "close"} or (domain != "cover" and cover_start != "open"):
+        raise HomeAssistantError("Invalid cover direction")
+    samples = []
+    for state in states:
+        activity = _activity(domain, state.state)
+        if domain == "cover" and cover_start == "close" and activity is not None:
+            activity = not activity
+        samples.append((state.last_updated.astimezone(zone), activity))
+    samples.sort(key=lambda item: item[0])
     timestamps = [sample[0] for sample in samples]
     next_non_on: list[int | None] = [None] * (len(samples) + 1)
     for index in range(len(samples) - 1, -1, -1):
@@ -136,25 +141,26 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
     proposals = []
     for weekday, days in by_weekday.items():
         for candidate in propose_intervals(days, partial_days=partial_by_weekday[weekday]):
-            proposals.append(
-                {
-                    "id": str(uuid4()),
-                    "entity_id": entity_id,
-                    "day": weekday,
-                    "start": candidate.start,
-                    "duration": candidate.end - candidate.start,
-                    "jitter": 0,
-                    "probability": round(candidate.probability * 100),
-                    "enabled": True,
-                    "mode": "power",
-                    "end_action": "off",
-                    "script": "",
-                    "media_id": "",
-                    "media_type": "",
-                    "observed_days": candidate.observed_days,
-                    "total_days": candidate.total_days,
-                }
-            )
+            proposal = {
+                "id": str(uuid4()),
+                "entity_id": entity_id,
+                "day": weekday,
+                "start": candidate.start,
+                "duration": candidate.end - candidate.start,
+                "jitter": 0,
+                "probability": round(candidate.probability * 100),
+                "enabled": True,
+                "mode": "power",
+                "end_action": "off",
+                "script": "",
+                "media_id": "",
+                "media_type": "",
+                "observed_days": candidate.observed_days,
+                "total_days": candidate.total_days,
+            }
+            if domain == "cover":
+                proposal["cover_start"] = cover_start
+            proposals.append(proposal)
     return {
         "entity_id": entity_id,
         "proposals": proposals,
@@ -169,7 +175,9 @@ def learn_from_states(entity_id: str, states: list, start, end, zone) -> dict:
     }
 
 
-async def async_learn(hass: HomeAssistant, entity_id: str, amount: int, unit: str = "days") -> dict:
+async def async_learn(
+    hass: HomeAssistant, entity_id: str, amount: int, unit: str = "days", cover_start: str = "open"
+) -> dict:
     """Read Recorder history in its executor without changing the saved plan."""
     if hass.states.get(entity_id) is None:
         raise HomeAssistantError(f"{entity_id} does not exist")
@@ -196,4 +204,6 @@ async def async_learn(hass: HomeAssistant, entity_id: str, amount: int, unit: st
         raise HomeAssistantError(
             f"No Recorder history for {entity_id}; check its retention and exclusions"
         )
-    return await hass.async_add_executor_job(learn_from_states, entity_id, states, start, end, zone)
+    return await hass.async_add_executor_job(
+        learn_from_states, entity_id, states, start, end, zone, cover_start
+    )

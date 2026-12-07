@@ -205,3 +205,41 @@ def test_diagnostics_summarize_dropped_and_complete_intervals():
         ],
     }
     assert len(result["proposals"]) == 1
+
+
+def test_cover_history_respects_selected_direction_and_unknown_states():
+    states = [
+        sample(2026, 11, 29, 23, 0, "open"),
+        sample(2026, 11, 30, 9, 0, "closing"),
+        sample(2026, 11, 30, 10, 0, "closed"),
+        sample(2026, 11, 30, 16, 0, "opening"),
+        sample(2026, 11, 30, 20, 0, "closing"),
+        sample(2026, 11, 30, 21, 0, "unavailable"),
+        sample(2026, 11, 30, 22, 0, "open"),
+    ]
+    args = ("cover.blind", states, date(2026, 11, 30), date(2026, 12, 1), ZONE)
+    closed = learn_from_states(*args, "close")
+    (proposal,) = closed["proposals"]
+    assert (proposal["start"], proposal["duration"], proposal["cover_start"]) == (540, 420, "close")
+    opened = learn_from_states(*args)
+    (proposal,) = opened["proposals"]
+    assert (proposal["start"], proposal["duration"], proposal["cover_start"]) == (960, 240, "open")
+    with pytest.raises(HomeAssistantError):
+        learn_from_states("light.test", states, args[2], args[3], ZONE, "close")
+
+
+def test_closed_cover_interval_can_cross_midnight():
+    states = [
+        sample(2026, 11, 30, 0, 0, "open"),
+        sample(2026, 11, 30, 23, 0, "closed"),
+        sample(2026, 12, 1, 1, 0, "open"),
+    ]
+    result = learn_from_states(
+        "cover.blind", states, date(2026, 11, 30), date(2026, 12, 2), ZONE, "close"
+    )
+    (proposal,) = result["proposals"]
+    assert (proposal["start"], proposal["duration"], proposal["cover_start"]) == (
+        1380,
+        120,
+        "close",
+    )

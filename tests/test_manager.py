@@ -58,6 +58,60 @@ async def test_switch_gates_actions_and_never_replays(manager, hass):
     assert hass.services.async_call.await_args_list[1].args[:2] == ("light", "turn_off")
 
 
+@pytest.mark.parametrize(
+    ("direction", "expected"),
+    [
+        (None, ("open_cover", "close_cover")),
+        ("open", ("open_cover", "close_cover")),
+        ("close", ("close_cover", "open_cover")),
+    ],
+)
+async def test_cover_direction_is_persisted_and_executed(manager, hass, direction, expected):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    hass.states.async_set("cover.blind", "open")
+    entry = make_entry(now, entity_id="cover.blind")
+    if direction:
+        entry["cover_start"] = direction
+    await manager.async_save_plan([entry], [], 0)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert restored.data["entries"] == [entry]
+    await manager.async_set_enabled(True)
+    await manager.async_tick(now)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    await restored.async_tick(now + timedelta(minutes=30))
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == list(expected)
+
+
+async def test_cover_direction_rejected_for_other_devices(manager):
+    now = dt_util.now()
+    with pytest.raises(vol.Invalid):
+        await manager.async_save_plan([make_entry(now, cover_start="close")], [], 0)
+
+
+async def test_cover_direction_respects_no_end_action_and_script_mode(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    hass.states.async_set("cover.blind", "open")
+    hass.states.async_set("script.test", "off")
+    entry = make_entry(now, entity_id="cover.blind", cover_start="close", end_action="none")
+    await manager.async_save_plan([entry], [], 0)
+    await manager.async_set_enabled(True)
+    await manager.async_tick(now)
+    await manager.async_tick(now + timedelta(minutes=30))
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == ["close_cover"]
+    hass.services.async_call.reset_mock()
+    scripted = make_entry(
+        now, entity_id="cover.blind", cover_start="close", mode="script", script="script.test"
+    )
+    await manager._call_action(scripted, True)
+    await manager._call_action(scripted, False)
+    assert [call.args[:2] for call in hass.services.async_call.await_args_list] == [
+        ("script", "turn_on"),
+        ("cover", "close_cover"),
+    ]
+
+
 async def test_disabling_mid_interval_never_turns_off_device(manager, hass):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     await manager.async_save_plan([make_entry(now)], [], 0)

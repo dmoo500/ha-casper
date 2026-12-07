@@ -70,6 +70,7 @@ ENTRY_SCHEMA = vol.Schema(
         vol.Required("probability"): vol.All(int, vol.Range(min=0, max=100)),
         vol.Required("enabled"): bool,
         vol.Required("mode"): vol.In({"power", "media", "script"}),
+        vol.Optional("cover_start"): vol.In({"open", "close"}),
         vol.Required("end_action"): vol.In({"off", "stop", "none"}),
         vol.Required("script"): vol.All(str, _script),
         vol.Required("media_id"): vol.All(str, vol.Length(max=2048)),
@@ -98,6 +99,8 @@ def validate_plan(entries: list, windows: list) -> tuple[list[dict], list[dict]]
         raise vol.Invalid("Entry IDs must be unique")
     for item in entries:
         domain = item["entity_id"].split(".", 1)[0]
+        if "cover_start" in item and domain != "cover":
+            raise vol.Invalid("Cover direction is only valid for covers")
         if item["mode"] == "media" and (
             domain != "media_player" or not item["media_id"] or not item["media_type"]
         ):

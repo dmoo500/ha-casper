@@ -102,6 +102,7 @@ async def set_schedule_enabled(hass, connection, msg):
     {
         vol.Required("type"): f"{DOMAIN}/learn",
         vol.Required("entity_id"): _entity,
+        vol.Optional("cover_start", default="open"): vol.In(["open", "close"]),
         vol.Exclusive("days", "history_period"): vol.All(int, vol.Range(min=1, max=731)),
         vol.Exclusive("period", "history_period"): {
             vol.Required("amount"): vol.All(int, vol.Range(min=1, max=731)),
@@ -116,10 +117,16 @@ async def learn(hass, connection, msg):
         _manager(hass)
         if "period" in msg:
             result = await async_learn(
-                hass, msg["entity_id"], msg["period"]["amount"], msg["period"]["unit"]
+                hass,
+                msg["entity_id"],
+                msg["period"]["amount"],
+                msg["period"]["unit"],
+                msg["cover_start"],
             )
         elif "days" in msg:
-            result = await async_learn(hass, msg["entity_id"], msg["days"])
+            result = await async_learn(
+                hass, msg["entity_id"], msg["days"], "days", msg["cover_start"]
+            )
         else:
             raise HomeAssistantError("A history period is required")
     except HomeAssistantError as err:

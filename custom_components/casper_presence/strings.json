@@ -40,6 +40,8 @@
     "jitter": "Random variation ± minutes", "jitter_label": "Random variation {minutes} minutes",
     "probability": "Probability %", "actions": "Actions", "on_start": "At start",
     "power_on": "Turn on / open device", "play_media": "Play media", "run_script": "Run Home Assistant script",
+    "cover_action": "Control cover", "cover_start": "Cover at start", "cover_open": "Open", "cover_close": "Close",
+    "history_cover_start": "Analyse intervals starting with",
     "media_id": "Media ID", "media_type": "Media type", "script": "Script", "select": "Please select",
     "on_end": "At end", "power_off": "Turn off / close device", "stop_media": "Stop playback", "no_action": "No action",
     "jitter_help": "Random variation shifts the start and end together. For script actions, the script controls the device.",
