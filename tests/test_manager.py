@@ -82,6 +82,31 @@ async def test_window_end_does_not_run_device_end_at_or_after_boundary(manager, 
     assert not manager.data["enabled"]
 
 
+async def test_removing_entry_cancels_its_pending_end_without_switching_device(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    window = window_for(now)
+    entry = make_entry(now)
+    hass.states.async_set("switch.other", "off")
+    other = make_entry(now, entity_id="switch.other")
+    await manager.async_save_plan([entry, other], [window], 0)
+    await manager.async_tick(now)
+    assert manager.data["active"]
+
+    with pytest.raises(PlanConflict):
+        await manager.async_save_plan([other], [window], 0, ["light.test"])
+    assert len(manager.data["active"]) == 2
+    await manager.async_save_plan([other], [window], 1, ["light.test"])
+    assert [active["entry"]["entity_id"] for active in manager.data["active"].values()] == [
+        "switch.other"
+    ]
+    await manager.async_tick(now + timedelta(minutes=30))
+    assert sorted(call.args[:2] for call in hass.services.async_call.await_args_list) == [
+        ("light", "turn_on"),
+        ("switch", "turn_off"),
+        ("switch", "turn_on"),
+    ]
+
+
 async def test_delayed_tick_is_not_replayed(manager, hass, freezer):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     await manager.async_save_plan([make_entry(now)], [window_for(now)], 0)

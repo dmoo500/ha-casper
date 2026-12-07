@@ -64,7 +64,7 @@ onMounted(load);
     />
     <template v-if="error">
       <p class="notice error" role="alert">{{ error }}</p>
-      <button @click="load">{{ t("retry") }}</button>
+      <ha-button @click="load">{{ t("retry") }}</ha-button>
     </template>
     <p v-if="!ready && !error" class="muted">
       {{ t("entity_picker_loading") }}

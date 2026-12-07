@@ -2,6 +2,8 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import {
   createId,
+  eventValue,
+  inputValue,
   openEntityInfo,
   selectedEntity,
 } from "../../frontend/helpers/ha.ts";
@@ -12,12 +14,41 @@ test("Home Assistant Event selections and cleared values update the model", () =
   });
   assert.equal(selectedEntity(event), "light.example");
   assert.equal(
+    eventValue(
+      Object.assign(new Event("value-changed"), {
+        detail: { value: "script" },
+      }),
+    ),
+    "script",
+  );
+  assert.equal(
+    eventValue(
+      Object.assign(new Event("value-changed"), { detail: { value: "75" } }),
+    ),
+    "75",
+  );
+  assert.equal(
     selectedEntity(
       new CustomEvent("value-changed", { detail: { value: undefined } }),
     ),
     "",
   );
   assert.throws(() => selectedEntity(new Event("value-changed")), TypeError);
+});
+
+test("cleared Home Assistant inputs update the form with an empty value", () => {
+  const input = Object.assign(new EventTarget(), {
+    value: undefined as string | undefined,
+  });
+  let value = "previous";
+  input.addEventListener("input", (event) => {
+    value = inputValue(event);
+  });
+  input.dispatchEvent(new Event("input"));
+  assert.equal(value, "");
+  input.value = "2026-12-07T10:00";
+  input.dispatchEvent(new Event("input"));
+  assert.equal(value, "2026-12-07T10:00");
 });
 
 test("entity info requests bubble through the panel with the selected entity", () => {

@@ -11,6 +11,7 @@ export function usePlan(
   const busy = ref(false);
   const error = ref("");
   const dirty = ref(false);
+  const cancelActiveEntities = ref<string[]>([]);
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
   async function request<T>(
@@ -38,14 +39,16 @@ export function usePlan(
     }
     return String(err);
   }
-  async function load(): Promise<void> {
-    if (busy.value) return;
+  async function load(): Promise<boolean> {
+    if (busy.value) return false;
     busy.value = true;
     try {
       plan.value = await request<Plan>("get");
       error.value = "";
+      return true;
     } catch (err) {
       error.value = message(err);
+      return false;
     } finally {
       busy.value = false;
     }
@@ -76,8 +79,10 @@ export function usePlan(
         revision: plan.value.revision,
         entries: plan.value.entries,
         windows: plan.value.windows,
+        cancel_active_entities: cancelActiveEntities.value,
       });
       dirty.value = false;
+      cancelActiveEntities.value = [];
       error.value = "";
       busy.value = false;
       await load();
@@ -122,6 +127,7 @@ export function usePlan(
     busy,
     error,
     dirty,
+    cancelActiveEntities,
     request,
     message,
     load,

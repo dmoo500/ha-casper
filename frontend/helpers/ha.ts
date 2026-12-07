@@ -1,17 +1,45 @@
-export function selectedEntity(event: Event): string {
+export function eventValue(event: Event): unknown {
   if (
     !("detail" in event) ||
     typeof event.detail !== "object" ||
     event.detail === null ||
     !("value" in event.detail)
   ) {
-    throw new TypeError("Entity selector event has no value");
+    throw new TypeError("Home Assistant event has no value");
   }
-  const selected: unknown = event.detail.value;
+  return event.detail.value;
+}
+
+export function selectedEntity(event: Event): string {
+  const selected = eventValue(event);
   if (typeof selected !== "string" && selected !== undefined) {
     throw new TypeError("Entity selector returned an invalid value");
   }
   return selected ?? "";
+}
+
+export function checkedValue(event: Event): boolean {
+  const target = event.currentTarget;
+  if (
+    !target ||
+    !("checked" in target) ||
+    typeof target.checked !== "boolean"
+  ) {
+    throw new TypeError("Home Assistant checkbox event has no checked state");
+  }
+  return target.checked;
+}
+
+export function inputValue(event: Event): string {
+  const target = event.currentTarget;
+  if (!target || !("value" in target)) {
+    throw new TypeError("Home Assistant input event has no value");
+  }
+  if (target.value === undefined || target.value === null) return "";
+  if (typeof target.value !== "string") {
+    throw new TypeError("Home Assistant input returned an invalid value");
+  }
+  return target.value;
 }
 
 export function openEntityInfo(event: Event, entityId: string): void {

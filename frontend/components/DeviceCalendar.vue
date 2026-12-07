@@ -3,7 +3,7 @@ import { loadHaComponents } from "@kipk/load-ha-components";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { entityAppearance, entityLabels } from "../helpers/calendar-appearance";
-import { openEntityInfo } from "../helpers/ha";
+import { checkedValue, openEntityInfo } from "../helpers/ha";
 import { useCalendarDrag } from "../composables/useCalendarDrag";
 import {
   CALENDAR_DAYS,
@@ -134,18 +134,11 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
       class="legend-item"
       :title="item.id"
     >
-      <label class="legend-label">
-        <input
-          type="checkbox"
-          :checked="!hiddenEntities?.includes(item.id)"
-          @change="
-            emit(
-              'visibility',
-              item.id,
-              ($event.target as HTMLInputElement).checked,
-            )
-          "
-        />
+      <ha-checkbox
+        class="legend-label"
+        :checked.prop="!hiddenEntities?.includes(item.id)"
+        @change="emit('visibility', item.id, checkedValue($event))"
+      >
         <span
           class="legend-icon"
           :style="{ background: item.background, color: item.foreground }"
@@ -158,40 +151,36 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
           <ha-icon v-else-if="iconReady" :icon.prop="item.icon" />
         </span>
         {{ item.name }}
-      </label>
-      <button
-        type="button"
+      </ha-checkbox>
+      <ha-icon-button
         class="icon-button"
-        :aria-label="t('entity_info_for', { name: item.name })"
-        :title="t('entity_info_for', { name: item.name })"
+        :label.prop="t('entity_info_for', { name: item.name })"
         @click="openEntityInfo($event, item.id)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5M12 8h.01" />
         </svg>
-      </button>
-      <button
+      </ha-icon-button>
+      <ha-icon-button
         class="icon-button"
-        :aria-label="t('add_entry_for', { name: item.name })"
-        :title="t('add_entry_for', { name: item.name })"
+        :label.prop="t('add_entry_for', { name: item.name })"
         @click="emit('add', item.id)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 5v14M5 12h14" />
         </svg>
-      </button>
-      <button
+      </ha-icon-button>
+      <ha-icon-button
         class="icon-button"
-        :aria-label="t('schedule_for', { name: item.name })"
-        :title="t('schedule_for', { name: item.name })"
+        :label.prop="t('schedule_for', { name: item.name })"
         @click="emit('schedule', item.id)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="4" y="5" width="16" height="15" rx="2" />
           <path d="M8 3v4M16 3v4M4 10h16M8 14h2M14 14h2" />
         </svg>
-      </button>
+      </ha-icon-button>
     </div>
   </div>
   <p v-if="showEntities && !visibleEntries.length" class="muted" role="status">
@@ -199,7 +188,7 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
   </p>
   <p v-if="iconError" class="notice error" role="alert">
     {{ t("calendar_icon_error") }}
-    <button @click="loadIcons">{{ t("retry") }}</button>
+    <ha-button @click="loadIcons">{{ t("retry") }}</ha-button>
   </p>
   <p
     v-if="showEntities && active && hass && now && !clock"
@@ -209,12 +198,12 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
     {{ t("calendar_clock_error") }}
   </p>
   <div class="row">
-    <button :disabled="visibleDays === CALENDAR_DAYS" @click="extend(1)">
+    <ha-button :disabled="visibleDays === CALENDAR_DAYS" @click="extend(1)">
       {{ t("add_day") }}
-    </button>
-    <button :disabled="visibleDays === CALENDAR_DAYS" @click="extend(7)">
+    </ha-button>
+    <ha-button :disabled="visibleDays === CALENDAR_DAYS" @click="extend(7)">
       {{ t("add_week") }}
-    </button>
+    </ha-button>
   </div>
   <div ref="calendar" class="calendar-scroll">
     <div

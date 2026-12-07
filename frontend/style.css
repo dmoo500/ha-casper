@@ -11,6 +11,7 @@ h3 { font-size: 1rem; margin: 16px 0 10px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
 .entity-picker { flex: 1 1 280px; min-width: 0; max-width: 100%; }
 .entity-picker ha-selector { display: block; width: 100%; }
+.ha-field { min-width: 180px; max-width: 100%; }
 label { display: grid; gap: 4px; font-size: .9rem; }
 input, select, button { font: inherit; border-radius: 6px; border: 1px solid var(--divider-color, #888); padding: 7px 9px; color: var(--primary-text-color); background: var(--card-background-color); }
 input[type=checkbox] { width: 18px; height: 18px; }
@@ -27,22 +28,22 @@ dialog h3:first-child { margin-top: 0; }
 .muted { color: var(--secondary-text-color); font-size: .9rem; }
 .history-diagnostics { box-sizing: border-box; width: 100%; max-width: 100%; color: var(--primary-text-color); background: var(--secondary-background-color); }
 .history-coverage { display: inline-block; padding: 5px 9px; border-radius: 6px; background: var(--secondary-background-color); font-weight: 600; }
+.history-actions { margin-top: 16px; }
 .proposal-groups { display: grid; gap: 12px; margin: 16px 0; }
 .proposal-group { border: 1px solid var(--divider-color); border-radius: 8px; padding: 8px; min-width: 0; }
 .proposal-group legend { padding: 0 6px; font-weight: 600; }
 .proposal { display: flex; align-items: flex-start; gap: 10px; padding: 9px; border-radius: 6px; cursor: pointer; }
 .proposal + .proposal { border-top: 1px solid var(--divider-color); }
-.proposal input { flex: 0 0 auto; margin: 2px 0 0; }
+.proposal::part(base) { align-items: flex-start; }
 .proposal-content { display: grid; gap: 3px; min-width: 0; }
 .calendar-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 12px 0; }
 .grouping-control { margin: 12px 0; width: fit-content; }
 .calendar-group + .calendar-group { margin-top: 20px; }
 .legend-item { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; padding: 6px; border: 1px solid var(--divider-color, #888); border-radius: 8px; }
 .legend-label { display: inline-flex; align-items: center; gap: 6px; }
-.legend-label input { flex: 0 0 auto; }
 .legend-icon { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 28px; height: 28px; border-radius: 6px; }
 .legend-icon ha-icon, .legend-icon ha-state-icon, .event-move ha-icon, .event-move ha-state-icon { --mdc-icon-size: 18px; width: 18px; height: 18px; }
-.icon-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; padding: 6px; }
+.icon-button { --ha-icon-button-size: 40px; }
 .icon-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .list { margin: 0; padding: 0; list-style: none; }
 .list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--divider-color); }

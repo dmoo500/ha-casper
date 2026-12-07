@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DeviceCalendar from "./DeviceCalendar.vue";
+import HaSelect from "./HaSelect.vue";
 import {
   calendarGroups,
   type CalendarGrouping,
@@ -25,6 +26,13 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const grouping = ref<CalendarGrouping>("all");
+const groupingSelection = computed({
+  get: () => grouping.value,
+  set: (value: string) => {
+    if (value === "all" || value === "area" || value === "label")
+      grouping.value = value;
+  },
+});
 const hiddenEntities = ref<string[]>([]);
 const labelRegistry = ref<Label[] | null>(null);
 const labelLoading = ref(false);
@@ -103,24 +111,28 @@ function setVisibility(id: string, visible: boolean): void {
   <section>
     <h2>{{ t("overview_title") }}</h2>
     <p class="muted">{{ t("overview_help") }}</p>
-    <button :disabled="busy" @click="emit('add-entity')">
+    <ha-button :disabled="busy" @click="emit('add-entity')">
       {{ t("add_entity") }}
-    </button>
-    <label v-if="entries.length" class="grouping-control">
-      {{ t("group_by") }}
-      <select v-model="grouping">
-        <option value="all">{{ t("group_all") }}</option>
-        <option value="area">{{ t("group_area") }}</option>
-        <option value="label">{{ t("group_label") }}</option>
-      </select>
-    </label>
-    <button
+    </ha-button>
+    <HaSelect
+      v-if="entries.length"
+      v-model="groupingSelection"
+      class="grouping-control"
+      :hass="hass"
+      :label="t('group_by')"
+      :options="[
+        { value: 'all', label: t('group_all') },
+        { value: 'area', label: t('group_area') },
+        { value: 'label', label: t('group_label') },
+      ]"
+    />
+    <ha-button
       v-if="grouping === 'label' && labelRegistry && !labelError"
       :disabled="labelLoading"
       @click="loadLabels"
     >
       {{ t("labels_refresh") }}
-    </button>
+    </ha-button>
     <p
       v-if="grouping !== 'all' && !registryAvailable"
       class="notice"
@@ -141,7 +153,7 @@ function setVisibility(id: string, visible: boolean): void {
       role="alert"
     >
       {{ labelError }}
-      <button @click="loadLabels">{{ t("retry") }}</button>
+      <ha-button @click="loadLabels">{{ t("retry") }}</ha-button>
     </div>
     <template v-else-if="entries.length">
       <div

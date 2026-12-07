@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { loadHaComponents } from "@kipk/load-ha-components";
+import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import ActivationPeriods from "./ActivationPeriods.vue";
 import EntryEditor from "./EntryEditor.vue";
@@ -10,12 +11,29 @@ import ScheduleDialog from "./ScheduleDialog.vue";
 import { entityLabels } from "../helpers/calendar-appearance";
 import { usePlan } from "../composables/usePlan";
 import { createId } from "../helpers/ha";
+import { mergeHistoryEntries } from "../helpers/history-merge";
 import type { HistoryPeriod } from "../helpers/history-period";
 import { MAX_DURATION } from "../helpers/time";
 import type { ControlWindow, Entry, HistoryResult, PanelState } from "../types";
 
 const props = defineProps<{ state: PanelState; iconUrl: string }>();
 const { t } = useI18n();
+const controlsReady = ref(false);
+const controlsError = ref(false);
+async function loadControls(): Promise<void> {
+  controlsError.value = false;
+  try {
+    await loadHaComponents(
+      ["ha-selector", "ha-checkbox", "ha-button", "ha-icon-button", "ha-input"],
+      { discovery: "card" },
+    );
+    controlsReady.value = true;
+  } catch (error) {
+    console.error("CASPER could not load Home Assistant controls", error);
+    controlsError.value = true;
+  }
+}
+onMounted(loadControls);
 const DAYS = computed(() =>
   [
     "monday",
@@ -36,11 +54,13 @@ const draft = ref<Entry | null>(null);
 const windowDraft = ref<ControlWindow | null>(null);
 const windowError = ref("");
 const proposals = ref<HistoryResult | null>(null);
+const historyError = ref("");
 const {
   plan,
   busy,
   error,
   dirty,
+  cancelActiveEntities,
   request,
   message,
   load,
@@ -91,11 +111,13 @@ const excludedEntities = computed(() => [
   ]),
 ]);
 
-function discard(): void {
-  dirty.value = false;
+async function discard(): Promise<void> {
   draft.value = null;
   windowDraft.value = null;
-  void load();
+  if (await load()) {
+    dirty.value = false;
+    cancelActiveEntities.value = [];
+  }
 }
 function newEntry(): void {
   if (!entity.value) return;
@@ -169,6 +191,18 @@ function deleteEntry(id: string): void {
   draft.value = null;
   dirty.value = true;
 }
+function clearEntityEntries(): void {
+  if (!plan.value || !entity.value) return;
+  const entries = plan.value.entries.filter(
+    (item) => item.entity_id !== entity.value,
+  );
+  if (entries.length === plan.value.entries.length) return;
+  plan.value.entries = entries;
+  if (!cancelActiveEntities.value.includes(entity.value)) {
+    cancelActiveEntities.value.push(entity.value);
+  }
+  dirty.value = true;
+}
 function newWindow(): void {
   let id: string;
   try {
@@ -220,6 +254,7 @@ async function learn(
   if (!entity.value) return;
   busy.value = true;
   try {
+    historyError.value = "";
     proposals.value = await request<HistoryResult>("learn", {
       entity_id: entity.value,
       period,
@@ -234,7 +269,14 @@ async function learn(
 }
 function applyProposals(chosen: Entry[]): void {
   if (!plan.value) return;
-  plan.value.entries.push(...chosen);
+  try {
+    plan.value.entries = mergeHistoryEntries(plan.value.entries, chosen);
+  } catch (err) {
+    if (!(err instanceof RangeError)) throw err;
+    historyError.value = t("history_merge_error");
+    return;
+  }
+  historyError.value = "";
   proposals.value = null;
   if (chosen.length) dirty.value = true;
 }
@@ -271,21 +313,37 @@ function toggleMenu(event: Event): void {
 </script>
 
 <template>
-  <main v-if="!plan">
+  <main v-if="!controlsReady">
+    <section>
+      <p v-if="controlsError" class="notice error" role="alert">
+        {{ t("controls_error") }}
+        <button @click="loadControls">{{ t("retry") }}</button>
+      </p>
+      <p v-else class="muted" role="status">{{ t("controls_loading") }}</p>
+    </section>
+  </main>
+  <main v-else-if="!plan">
     <section>
       <h2>C.A.S.P.E.R.</h2>
       <template v-if="error">
         <p class="notice error" role="alert">{{ error }}</p>
-        <button @click="load">{{ t("retry") }}</button>
+        <ha-button @click="load">{{ t("retry") }}</ha-button>
       </template>
       <p v-else>{{ t("loading") }}</p>
     </section>
   </main>
   <template v-else>
     <header>
-      <button v-if="state.narrow" :aria-label="t('menu')" @click="toggleMenu">
-        ☰
-      </button>
+      <ha-icon-button
+        v-if="state.narrow"
+        class="icon-button"
+        :label.prop="t('menu')"
+        @click="toggleMenu"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18M3 12h18M3 18h18" />
+        </svg>
+      </ha-icon-button>
       <img :src="iconUrl" alt="" />
       <h1>C.A.S.P.E.R.</h1>
       <span class="simulation-status" role="status">
@@ -325,12 +383,12 @@ function toggleMenu(event: Event): void {
       </p>
       <div v-if="dirty" class="notice">
         {{ t("unsaved") }}
-        <button class="primary" :disabled="busy" @click="save">
+        <ha-button appearance="accent" :disabled="busy" @click="save">
           {{ t("save") }}
-        </button>
-        <button :disabled="busy" @click="discard">
+        </ha-button>
+        <ha-button appearance="plain" :disabled="busy" @click="discard">
           {{ t("discard") }}
-        </button>
+        </ha-button>
       </div>
       <ActivationPeriods
         v-model:draft="windowDraft"
@@ -361,6 +419,7 @@ function toggleMenu(event: Event): void {
         :error="error"
         @select="selectEntity"
         @add-entry="newEntry"
+        @clear-entries="clearEntityEntries"
         @learn="learn"
         @update="updateEntry"
         @edit="draft = { ...$event }"
@@ -387,6 +446,7 @@ function toggleMenu(event: Event): void {
         :proposals="proposals"
         :entity-name="proposals.entity_id ? name(proposals.entity_id) : ''"
         :days="DAYS"
+        :error="historyError"
         @apply="applyProposals"
         @close="proposals = null"
       />

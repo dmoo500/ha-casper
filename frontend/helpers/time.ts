@@ -3,6 +3,34 @@ import type { Entry } from "../types";
 export const MAX_DURATION = 52 * 7 * 1440;
 export const CALENDAR_DAYS = 53 * 7;
 
+export function durationFields(minutes: number) {
+  return {
+    days: Math.floor(minutes / 1440),
+    hours: Math.floor((minutes % 1440) / 60),
+    minutes: minutes % 60,
+  };
+}
+
+export function durationMinutes(value: unknown): number | null {
+  if (typeof value !== "object" || value === null) return null;
+  const fields = value as Record<string, unknown>;
+  const parts = ["days", "hours", "minutes"].map((unit) =>
+    fields[unit] === undefined ? 0 : fields[unit],
+  );
+  if (
+    !parts.every(
+      (part): part is number =>
+        typeof part === "number" && Number.isSafeInteger(part) && part >= 0,
+    ) ||
+    (fields.seconds !== undefined && fields.seconds !== 0) ||
+    (fields.milliseconds !== undefined && fields.milliseconds !== 0)
+  )
+    return null;
+  const [days = 0, hours = 0, minutes = 0] = parts;
+  const total = days * 1440 + hours * 60 + minutes;
+  return total >= 1 && total <= MAX_DURATION ? total : null;
+}
+
 export function currentCalendarTime(now: Date, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,

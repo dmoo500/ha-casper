@@ -48,6 +48,8 @@ The local source tree must include the built frontend bundle. If you have change
 
 The device calendar initially shows two weeks and the overview starts with one week. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. Drag an entry to move it, or drag its top or bottom edge to adjust its start or end. The calendars show one example of each weekly entry rather than every repetition.
 
+In an entity's weekly schedule, you can remove all its entries after confirmation and save the plan to start over. Saving also cancels pending end actions for that entity without changing the device's current state. This does not remove other entities' entries, activation periods or Recorder history.
+
 While simulation is active, the overview marks the current day and time in Home Assistant's time zone. The last attempted device action and its result remain visible after restart. CASPER also adds an entry to the target entity's Home Assistant activity log; Recorder and Logbook settings may affect whether it is visible.
 
 ## Activation and scheduling
@@ -69,6 +71,8 @@ For a cover, choose whether an entry opens or closes it at the start; the end ac
 ## Learning from history
 
 Select an entity and choose a preset or a custom history period of up to two years. Periods look back from today in Home Assistant's time zone, excluding the current day; months are calendar months with the day clamped at the end of shorter months. CASPER suggests observed intervals from complete days and from partially recorded days when both the start and end are known. It does not infer a transition across unknown or unavailable states. Probabilities use complete days plus partially recorded days on which the matching interval was observed, so they can be less representative when history has gaps. Your Recorder retention and exclusions determine how much history is available. Recorded changes from other automations and previous simulations are included without identifying their cause, so review every suggestion before saving it. CASPER does not automatically add learned suggestions to your plan.
+
+When you add selected suggestions, overlapping entries for the same entity are combined, including across weekdays. Existing entries take precedence: their actions, frequency, random variation and enabled state are retained. If several existing entries are combined, the first existing entry's settings are used. Review the resulting plan before saving.
 
 For covers, select whether to analyse intervals beginning with opening or closing. The resulting suggestions retain that direction. Diagnostics count the selected interval state as “on” and its opposite as “off”.
 

@@ -191,6 +191,17 @@ async def test_setup_switch_and_websocket(
         "end": (end_local + timedelta(days=2)).strftime("%Y-%m-%dT%H:%M"),
         "enabled": False,
     }
+    await period_client.send_json(
+        {
+            "id": 7,
+            "type": "casper_presence/save",
+            "revision": 0,
+            "entries": [],
+            "windows": [],
+            "cancel_active_entities": ["script.not_a_device"],
+        }
+    )
+    assert not (await period_client.receive_json())["success"]
     await client.send_json(
         {
             "id": 6,
@@ -198,6 +209,7 @@ async def test_setup_switch_and_websocket(
             "revision": 0,
             "entries": [],
             "windows": [window, disabled_window],
+            "cancel_active_entities": ["light.recorded"],
         }
     )
     assert (await client.receive_json())["success"]

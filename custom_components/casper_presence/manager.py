@@ -86,7 +86,13 @@ class CasperManager:
             data["enabled"] = self._is_active(data, dt_util.utcnow())
             await self._save(data)
 
-    async def async_save_plan(self, entries: list, windows: list, revision: int) -> None:
+    async def async_save_plan(
+        self,
+        entries: list,
+        windows: list,
+        revision: int,
+        cancel_active_entities: list[str] | None = None,
+    ) -> None:
         """Validate and atomically replace a plan if it is still current."""
         entries, windows = validate_plan(entries, windows)
         for item in entries:
@@ -98,6 +104,13 @@ class CasperManager:
                 raise PlanConflict("Plan changed; reload before saving")
             data = deepcopy(self.data)
             data.update(entries=entries, windows=windows, revision=revision + 1)
+            if cancel_active_entities:
+                cancelled = set(cancel_active_entities)
+                data["active"] = {
+                    key: active
+                    for key, active in data["active"].items()
+                    if active["entry"]["entity_id"] not in cancelled
+                }
             data["enabled"] = self._is_active(data, dt_util.utcnow())
             await self._save(data)
 

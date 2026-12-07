@@ -5,6 +5,8 @@ import {
   calendarSegments,
   calendarWeekSpans,
   currentCalendarTime,
+  durationFields,
+  durationMinutes,
   formatTime,
   layoutCalendarSegments,
   moveEntry,
@@ -37,6 +39,18 @@ test("time inputs validate and midnight formatting wraps", () => {
   assert.equal(parseTime("24:00"), null);
   assert.equal(parseTime("5:30"), null);
   assert.equal(formatTime(1455), "00:15");
+});
+
+test("HA duration fields preserve minutes and enforce supported limits", () => {
+  for (const minutes of [1, 60, 1501, MAX_DURATION]) {
+    assert.equal(durationMinutes(durationFields(minutes)), minutes);
+  }
+  assert.equal(durationMinutes({ days: 0, hours: 2, minutes: 5 }), 125);
+  assert.equal(durationMinutes({ days: 0, hours: 0, minutes: 0 }), null);
+  assert.equal(durationMinutes({ days: 365, hours: 0, minutes: 0 }), null);
+  assert.equal(durationMinutes({ days: -1, hours: 1 }), null);
+  assert.equal(durationMinutes({ hours: "1" }), null);
+  assert.equal(durationMinutes({ minutes: 1, seconds: 1 }), null);
 });
 
 test("calendar clock uses the Home Assistant time zone and weekday", () => {

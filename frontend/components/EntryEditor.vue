@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { loadHaComponents } from "@kipk/load-ha-components";
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import EntityPicker from "./EntityPicker.vue";
-import { MAX_DURATION, formatTime, parseTime } from "../helpers/time";
+import HaSelect from "./HaSelect.vue";
+import { checkedValue, eventValue, inputValue } from "../helpers/ha";
+import {
+  durationFields,
+  durationMinutes,
+  formatTime,
+  parseTime,
+} from "../helpers/time";
 import type { Entry, HomeAssistant } from "../types";
 
 defineProps<{ name: string; days: string[]; hass: HomeAssistant | null }>();
 const draft = defineModel<Entry>("draft", { required: true });
 const emit = defineEmits<{ apply: []; cancel: []; delete: [] }>();
 const { t } = useI18n();
-const timeReady = ref(false);
-const timeError = ref(false);
 const probabilityError = ref(false);
+const durationError = ref(false);
 const actionErrors = reactive({
   mode: false,
   cover_start: false,
@@ -25,12 +30,17 @@ const actionError = computed(
     (draft.value.mode === "power" && actionErrors.cover_start),
 );
 const timeSelector = { time: { no_second: true } };
-const coverStart = computed({
-  get: () => draft.value.cover_start ?? "open",
-  set: (value: "open" | "close") => {
-    draft.value.cover_start = value;
+const durationSelector = {
+  duration: { enable_day: true, enable_second: false },
+};
+const durationValue = ref(durationFields(draft.value.duration));
+const weekday = computed({
+  get: () => String(draft.value.day),
+  set: (value: string) => {
+    draft.value.day = Number(value);
   },
 });
+const coverStart = computed(() => draft.value.cover_start ?? "open");
 const randomTiming = computed({
   get: () => draft.value.jitter > 0,
   set: (enabled: boolean) => {
@@ -39,6 +49,7 @@ const randomTiming = computed({
 });
 const startSelector = computed(() => ({
   select: {
+    mode: "dropdown",
     options: [
       {
         value: "power",
@@ -85,6 +96,7 @@ const endSelector = computed(() => ({
 }));
 const probabilitySelector = computed(() => ({
   select: {
+    mode: "dropdown",
     options: [
       { value: "100", label: t("probability_always") },
       { value: "90", label: t("probability_very_often") },
@@ -94,28 +106,24 @@ const probabilitySelector = computed(() => ({
   },
 }));
 
-async function loadTimeSelector(): Promise<void> {
-  timeError.value = false;
-  try {
-    await loadHaComponents(["ha-selector"]);
-    timeReady.value = true;
-  } catch (error) {
-    console.error(
-      "CASPER could not load the Home Assistant time selector",
-      error,
-    );
-    timeError.value = true;
-  }
-}
 function setStart(event: Event): void {
-  const value = event instanceof CustomEvent ? event.detail?.value : undefined;
+  const value = eventValue(event);
   draft.value.start = typeof value === "string" ? (parseTime(value) ?? -1) : -1;
+}
+function setDuration(event: Event): void {
+  const value = eventValue(event);
+  const minutes = durationMinutes(value);
+  durationError.value = minutes === null;
+  if (minutes !== null) {
+    draft.value.duration = minutes;
+    durationValue.value = durationFields(minutes);
+  }
 }
 function setAction(
   event: Event,
   field: "mode" | "cover_start" | "end_action",
 ): void {
-  const value = event instanceof CustomEvent ? event.detail?.value : undefined;
+  const value = eventValue(event);
   if (
     field === "mode" &&
     (value === "power" ||
@@ -143,7 +151,7 @@ function setAction(
   actionErrors[field] = false;
 }
 function setProbability(event: Event): void {
-  const value = event instanceof CustomEvent ? event.detail?.value : undefined;
+  const value = eventValue(event);
   if (value === "100" || value === "90" || value === "75" || value === "50") {
     draft.value.probability = Number(value);
     probabilityError.value = false;
@@ -152,23 +160,20 @@ function setProbability(event: Event): void {
     probabilityError.value = true;
   }
 }
-onMounted(loadTimeSelector);
 </script>
 
 <template>
   <div class="editor">
     <h3 id="entry-dialog-title">{{ t("entry", { name }) }}</h3>
     <div class="row">
-      <label
-        >{{ t("weekday") }}
-        <select v-model.number="draft.day">
-          <option v-for="(day, i) in days" :key="day" :value="i">
-            {{ day }}
-          </option>
-        </select>
-      </label>
+      <HaSelect
+        v-model="weekday"
+        :hass="hass"
+        :label="t('weekday')"
+        :options="days.map((day, i) => ({ value: String(i), label: day }))"
+      />
       <ha-selector
-        v-if="timeReady && hass"
+        v-if="hass"
         :hass.prop="hass"
         :selector.prop="timeSelector"
         :value.prop="draft.start >= 0 ? formatTime(draft.start) : undefined"
@@ -176,25 +181,26 @@ onMounted(loadTimeSelector);
         :required.prop="true"
         @value-changed="setStart"
       />
-      <div v-if="timeError" role="alert">
-        {{ t("time_picker_error") }}
-        <button @click="loadTimeSelector">{{ t("retry") }}</button>
-      </div>
-      <label
-        >{{ t("duration") }}
-        <input
-          v-model.number="draft.duration"
-          type="number"
-          min="1"
-          :max="MAX_DURATION"
-        />
-      </label>
-      <label>
-        <span>{{ t("random_timing") }}</span>
-        <input v-model="randomTiming" type="checkbox" />
-      </label>
       <ha-selector
-        v-if="timeReady && hass"
+        v-if="hass"
+        :hass.prop="hass"
+        :selector.prop="durationSelector"
+        :value.prop="durationValue"
+        :label.prop="t('duration')"
+        :required.prop="true"
+        @value-changed="setDuration"
+      />
+      <p v-if="durationError" class="notice error" role="alert">
+        {{ t("duration_error") }}
+      </p>
+      <ha-checkbox
+        :checked.prop="randomTiming"
+        @change="randomTiming = checkedValue($event)"
+      >
+        {{ t("random_timing") }}
+      </ha-checkbox>
+      <ha-selector
+        v-if="hass"
         :hass.prop="hass"
         :selector.prop="probabilitySelector"
         :value.prop="String(draft.probability)"
@@ -205,15 +211,17 @@ onMounted(loadTimeSelector);
       <p v-if="probabilityError" class="notice error" role="alert">
         {{ t("probability_error") }}
       </p>
-      <label
-        ><span>{{ t("active") }}</span
-        ><input v-model="draft.enabled" type="checkbox"
-      /></label>
+      <ha-checkbox
+        :checked.prop="draft.enabled"
+        @change="draft.enabled = checkedValue($event)"
+      >
+        {{ t("active") }}
+      </ha-checkbox>
     </div>
     <h3>{{ t("actions") }}</h3>
     <div class="row">
       <ha-selector
-        v-if="timeReady && hass"
+        v-if="hass"
         :hass.prop="hass"
         :selector.prop="startSelector"
         :value.prop="draft.mode"
@@ -223,10 +231,7 @@ onMounted(loadTimeSelector);
       />
       <ha-selector
         v-if="
-          timeReady &&
-          hass &&
-          draft.entity_id.startsWith('cover.') &&
-          draft.mode === 'power'
+          hass && draft.entity_id.startsWith('cover.') && draft.mode === 'power'
         "
         :hass.prop="hass"
         :selector.prop="coverSelector"
@@ -236,11 +241,17 @@ onMounted(loadTimeSelector);
         @value-changed="setAction($event, 'cover_start')"
       />
       <template v-if="draft.mode === 'media'">
-        <label>{{ t("media_id") }} <input v-model="draft.media_id" /></label>
-        <label
-          >{{ t("media_type") }}
-          <input v-model="draft.media_type" placeholder="video"
-        /></label>
+        <ha-input
+          :label.prop="t('media_id')"
+          :value.prop="draft.media_id"
+          @input="draft.media_id = inputValue($event)"
+        />
+        <ha-input
+          :label.prop="t('media_type')"
+          :value.prop="draft.media_type"
+          placeholder="video"
+          @input="draft.media_type = inputValue($event)"
+        />
       </template>
       <EntityPicker
         v-if="draft.mode === 'script'"
@@ -250,7 +261,7 @@ onMounted(loadTimeSelector);
         :domains="['script']"
       />
       <ha-selector
-        v-if="timeReady && hass"
+        v-if="hass"
         :hass.prop="hass"
         :selector.prop="endSelector"
         :value.prop="draft.end_action"
@@ -261,15 +272,19 @@ onMounted(loadTimeSelector);
       <p v-if="actionError" class="notice error" role="alert">
         {{ t("action_picker_error") }}
       </p>
-      <button
-        class="primary"
-        :disabled="!timeReady || !hass || actionError || probabilityError"
+      <ha-button
+        appearance="accent"
+        :disabled="!hass || actionError || probabilityError || durationError"
         @click="emit('apply')"
       >
         {{ t("apply") }}
-      </button>
-      <button @click="emit('cancel')">{{ t("cancel") }}</button>
-      <button class="danger" @click="emit('delete')">{{ t("delete") }}</button>
+      </ha-button>
+      <ha-button appearance="plain" @click="emit('cancel')">{{
+        t("cancel")
+      }}</ha-button>
+      <ha-button appearance="plain" variant="danger" @click="emit('delete')">{{
+        t("delete")
+      }}</ha-button>
     </div>
     <p class="muted">{{ t("jitter_help") }}</p>
   </div>

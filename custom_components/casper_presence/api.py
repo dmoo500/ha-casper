@@ -57,6 +57,9 @@ async def get_plan(hass, connection, msg):
         vol.Required("revision"): int,
         vol.Required("entries"): list,
         vol.Required("windows"): list,
+        vol.Optional("cancel_active_entities", default=list): vol.All(
+            list, vol.Length(max=2000), [_entity]
+        ),
     }
 )
 @websocket_api.require_admin
@@ -64,7 +67,9 @@ async def get_plan(hass, connection, msg):
 async def save_plan(hass, connection, msg):
     try:
         manager = _manager(hass)
-        await manager.async_save_plan(msg["entries"], msg["windows"], msg["revision"])
+        await manager.async_save_plan(
+            msg["entries"], msg["windows"], msg["revision"], msg["cancel_active_entities"]
+        )
     except (vol.Invalid, PlanConflict, HomeAssistantError) as err:
         connection.send_error(msg["id"], "invalid_plan", str(err))
         return
