@@ -14,29 +14,11 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
     manager = hass.data[DOMAIN]["manager"]
-    async_add_entities([CasperSwitch(entry, manager), CasperScheduleSwitch(entry, manager)])
-
-
-class CasperSwitch(CasperEntity, SwitchEntity):
-    """Enable or disable the simulation without changing devices."""
-
-    _attr_name = None
-    _attr_icon = "mdi:home-clock-outline"
-    _attr_extra_state_attributes = {"casper_control": True}
-
-    @property
-    def is_on(self) -> bool:
-        return self.manager.data["enabled"]
-
-    async def async_turn_on(self, **kwargs) -> None:
-        await self.manager.async_set_enabled(True)
-
-    async def async_turn_off(self, **kwargs) -> None:
-        await self.manager.async_set_enabled(False)
+    async_add_entities([CasperScheduleSwitch(entry, manager)])
 
 
 class CasperScheduleSwitch(CasperEntity, SwitchEntity):
-    """Control whether activation period boundaries change the master switch."""
+    """Pause or enable the scheduled simulation."""
 
     _attr_translation_key = "schedule"
     _attr_icon = "mdi:calendar-clock"

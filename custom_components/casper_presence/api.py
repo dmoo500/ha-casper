@@ -15,7 +15,7 @@ from .model import _entity
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for command in (get_plan, save_plan, set_enabled, set_schedule_enabled, learn):
+    for command in (get_plan, save_plan, set_schedule_enabled, learn):
         websocket_api.async_register_command(hass, command)
 
 
@@ -45,6 +45,7 @@ async def get_plan(hass, connection, msg):
             "windows": data["windows"],
             "revision": data["revision"],
             "last_error": data["last_error"],
+            "last_action": data.get("last_action"),
             "preview": manager.preview(datetime.now(UTC)),
         },
     )
@@ -71,31 +72,18 @@ async def save_plan(hass, connection, msg):
 
 
 @websocket_api.websocket_command(
-    {vol.Required("type"): f"{DOMAIN}/set_enabled", vol.Required("enabled"): bool}
-)
-@websocket_api.require_admin
-@websocket_api.async_response
-async def set_enabled(hass, connection, msg):
-    try:
-        await _manager(hass).async_set_enabled(msg["enabled"])
-    except HomeAssistantError as err:
-        connection.send_error(msg["id"], "not_ready", str(err))
-        return
-    connection.send_result(msg["id"])
-
-
-@websocket_api.websocket_command(
     {vol.Required("type"): f"{DOMAIN}/set_schedule_enabled", vol.Required("enabled"): bool}
 )
 @websocket_api.require_admin
 @websocket_api.async_response
 async def set_schedule_enabled(hass, connection, msg):
     try:
-        await _manager(hass).async_set_schedule_enabled(msg["enabled"])
+        manager = _manager(hass)
+        await manager.async_set_schedule_enabled(msg["enabled"])
     except HomeAssistantError as err:
         connection.send_error(msg["id"], "not_ready", str(err))
         return
-    connection.send_result(msg["id"])
+    connection.send_result(msg["id"], {"enabled": manager.data["enabled"]})
 
 
 @websocket_api.websocket_command(

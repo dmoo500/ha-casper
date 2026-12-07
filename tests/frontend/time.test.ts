@@ -4,6 +4,7 @@ import {
   MAX_DURATION,
   calendarSegments,
   calendarWeekSpans,
+  currentCalendarTime,
   formatTime,
   layoutCalendarSegments,
   moveEntry,
@@ -31,9 +32,24 @@ const item: Entry = {
 
 test("time inputs validate and midnight formatting wraps", () => {
   assert.equal(parseTime("05:30"), 330);
+  assert.equal(parseTime("05:30:00"), 330);
+  assert.equal(parseTime("05:30:30"), null);
   assert.equal(parseTime("24:00"), null);
   assert.equal(parseTime("5:30"), null);
   assert.equal(formatTime(1455), "00:15");
+});
+
+test("calendar clock uses the Home Assistant time zone and weekday", () => {
+  const now = new Date("2026-12-06T23:30:00Z");
+  assert.deepEqual(currentCalendarTime(now, "Europe/Zurich"), {
+    day: 0,
+    minute: 30,
+  });
+  assert.deepEqual(currentCalendarTime(now, "America/New_York"), {
+    day: 6,
+    minute: 1110,
+  });
+  assert.throws(() => currentCalendarTime(now, "Invalid/Zone"), RangeError);
 });
 
 test("dragging and resizing snap and respect limits", () => {

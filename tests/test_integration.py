@@ -45,7 +45,8 @@ async def test_setup_switch_and_websocket(
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     assert hass.data["frontend_panels"]["casper"].sidebar_title == "C.A.S.P.E.R."
-    assert hass.states.get("switch.casper").state == "off"
+    assert hass.states.get("binary_sensor.casper").state == "off"
+    assert hass.states.get("switch.casper") is None
     assert hass.states.get("switch.casper_schedule").state == "on"
     assert hass.states.get("calendar.casper_activation_periods") is not None
     assert hass.states.get("sensor.casper_next_activation").state == "unknown"
@@ -65,13 +66,8 @@ async def test_setup_switch_and_websocket(
 
     await client.send_json({"id": 2, "type": "casper_presence/set_enabled", "enabled": True})
     response = await client.receive_json()
-    assert response["success"]
-    await hass.async_block_till_done()
-    assert hass.states.get("switch.casper").state == "on"
+    assert not response["success"]
 
-    await hass.services.async_call(
-        "switch", "turn_off", {"entity_id": "switch.casper"}, blocking=True
-    )
     await client.send_json({"id": 3, "type": "casper_presence/get"})
     response = await client.receive_json()
     assert response["result"]["enabled"] is False
@@ -246,7 +242,7 @@ async def test_setup_switch_and_websocket(
     await hass.async_block_till_done()
     assert hass.states.get("calendar.casper_activation_periods").state == "on"
     assert hass.states.get("sensor.casper_next_activation").state == "unknown"
-    assert hass.states.get("switch.casper").state == "off"
+    assert hass.states.get("binary_sensor.casper").state == "off"
     end = control_time(window["end"], dt_util.get_default_time_zone())
     freezer.move_to(end)
     await hass.data["casper_presence"]["manager"].async_tick(end)

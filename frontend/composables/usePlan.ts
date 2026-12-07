@@ -50,27 +50,17 @@ export function usePlan(
       busy.value = false;
     }
   }
-  async function toggle(): Promise<void> {
-    if (!plan.value) return;
-    busy.value = true;
-    try {
-      const enabled = !plan.value.enabled;
-      await request("set_enabled", { enabled });
-      plan.value.enabled = enabled;
-      error.value = "";
-    } catch (err) {
-      error.value = message(err);
-    } finally {
-      busy.value = false;
-    }
-  }
   async function toggleSchedule(): Promise<void> {
     if (!plan.value || busy.value) return;
     busy.value = true;
     try {
       const enabled = !plan.value.schedule_enabled;
-      await request("set_schedule_enabled", { enabled });
+      const status = await request<{ enabled: boolean }>(
+        "set_schedule_enabled",
+        { enabled },
+      );
       plan.value.schedule_enabled = enabled;
+      plan.value.enabled = status.enabled;
       error.value = "";
     } catch (err) {
       error.value = message(err);
@@ -106,8 +96,23 @@ export function usePlan(
   );
   onMounted(() => {
     refreshTimer = setInterval(() => {
-      if (state.hass && !dirty.value && !busy.value && !refreshPaused())
+      if (!state.hass || busy.value) return;
+      if (!dirty.value && !refreshPaused()) {
         void load();
+      } else {
+        void request<Plan>("get")
+          .then((status) => {
+            if (plan.value) {
+              plan.value.enabled = status.enabled;
+              plan.value.schedule_enabled = status.schedule_enabled;
+              plan.value.last_action = status.last_action;
+              plan.value.last_error = status.last_error;
+            }
+          })
+          .catch((err: unknown) => {
+            error.value = message(err);
+          });
+      }
     }, 60000);
   });
   onUnmounted(() => clearInterval(refreshTimer));
@@ -121,7 +126,6 @@ export function usePlan(
     message,
     load,
     save,
-    toggle,
     toggleSchedule,
   };
 }

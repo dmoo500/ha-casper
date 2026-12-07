@@ -14,6 +14,17 @@ export function selectedEntity(event: Event): string {
   return selected ?? "";
 }
 
+export function openEntityInfo(event: Event, entityId: string): void {
+  if (!event.currentTarget) throw new Error("Entity info button is missing");
+  event.currentTarget.dispatchEvent(
+    new CustomEvent("hass-more-info", {
+      detail: { entityId },
+      bubbles: true,
+      composed: true,
+    }),
+  );
+}
+
 export function createId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6] & 0x0f) | 0x40;

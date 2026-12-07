@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import DeviceCalendar from "./DeviceCalendar.vue";
 import {
@@ -14,6 +14,7 @@ const props = defineProps<{
   days: string[];
   entityNames: ReadonlyMap<string, string>;
   busy: boolean;
+  active: boolean;
 }>();
 const emit = defineEmits<{
   "add-entity": [];
@@ -28,6 +29,16 @@ const hiddenEntities = ref<string[]>([]);
 const labelRegistry = ref<Label[] | null>(null);
 const labelLoading = ref(false);
 const labelError = ref("");
+const now = ref(new Date());
+let clockTimer: ReturnType<typeof setInterval> | undefined;
+onMounted(() => {
+  clockTimer = setInterval(() => {
+    now.value = new Date();
+  }, 10000);
+});
+onUnmounted(() => {
+  if (clockTimer) clearInterval(clockTimer);
+});
 
 const registryAvailable = computed(
   () => !!props.hass?.entities && !!props.hass?.devices && !!props.hass?.areas,
@@ -145,6 +156,8 @@ function setVisibility(id: string, visible: boolean): void {
           :hass="hass"
           :hidden-entities="hiddenEntities"
           :entity-names="entityNames"
+          :active="active"
+          :now="now"
           show-entities
           @update="emit('update', $event)"
           @edit="emit('edit', $event)"

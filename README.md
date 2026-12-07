@@ -17,7 +17,7 @@ The isolated tests currently use Home Assistant 2026.10.4. Compatibility with ot
 
 ## Features
 
-- Turn the simulation on or off manually, or schedule one or more activation periods with a start and end date.
+- Schedule one or more activation periods with a start and end date, and pause or resume the schedule.
 - Edit a weekly schedule for each supported device, including entries lasting across multiple days or weeks.
 - Drag and resize entries, or use the keyboard and editable fields.
 - Add random timing variation and a probability to each entry.
@@ -43,20 +43,26 @@ The local source tree must include the built frontend bundle. If you have change
 
 1. Select **Add new entity** under **All entries**, then choose a test device in the dialog using the searchable entity picker. Entities with existing entries are not offered here.
 2. Add an entry manually or analyse its history and review the proposed entries in the dialog. The calendar groups weekdays under each week and can be scrolled horizontally. Adjust times, duration, probability, random variation and actions as needed.
-3. Use **All entries** to review and edit weekly entries in a shared calendar or separate calendars grouped by area or label. Labels on entities, their devices and their effective areas are included; an entity with several labels appears in each group. Use the controls beside an entity to add another entry, open its weekly schedule or hide it from the view. Hiding an entity applies to all groups but does not change its entries or execution. Save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
-4. Turn on CASPER manually or add an activation period with a start and end date.
+3. Use **All entries** to review and edit weekly entries in a shared calendar or separate calendars grouped by area or label. Labels on entities, their devices and their effective areas are included; an entity with several labels appears in each group. Use the controls beside an entity to open its Home Assistant information, add another entry, open its weekly schedule or hide it from the view. Hiding an entity applies to all groups but does not change its entries or execution. Save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
+4. Add an enabled activation period with a start and end date and enable the schedule. The simulation status shows whether the current time is inside a period.
 
 The device calendar initially shows two weeks and the overview starts with one week. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. Drag an entry to move it, or drag its top or bottom edge to adjust its start or end. The calendars show one example of each weekly entry rather than every repetition.
 
+While simulation is active, the overview marks the current day and time in Home Assistant's time zone. The last attempted device action and its result remain visible after restart. CASPER also adds an entry to the target entity's Home Assistant activity log; Recorder and Logbook settings may affect whether it is visible.
+
 ## Activation and scheduling
 
-CASPER only runs device actions while its master switch is on. Turning the master switch off does **not** turn devices off or change their state. The switch can be changed manually at any time; the next scheduled activation boundary changes it again. Enabled activation periods cannot overlap.
+CASPER only runs device actions at their scheduled times inside an enabled activation period, including its start but excluding its end. Without an active period, no device actions run. Enabled activation periods cannot overlap.
 
-The separate schedule switch controls whether activation periods change the master switch. Turning the schedule switch off leaves the master switch and devices unchanged; turning it on does not replay missed boundaries. The panel offers the same control.
+The schedule switch pauses or enables simulation. Pausing it or reaching the end of an activation period does not change devices. Missed device starts or ends are not replayed when a period begins, the schedule is resumed or Home Assistant restarts. For example, an entry from 08:00 to 12:00 is not started when the activation period begins at 09:00; an entry started at 10:00 is not stopped at 12:00 if the activation period ended at 11:00. Plan and test boundaries carefully so devices are not left in an unwanted state.
 
-Activation times use the time zone configured in Home Assistant. A nonexistent or ambiguous local time during a daylight-saving transition is rejected. Missed start or end boundaries are **not** replayed after a restart or downtime: the last master-switch state remains in effect until it is changed manually or another scheduled boundary occurs. Review the switch after an outage.
+Activation times use the time zone configured in Home Assistant. A nonexistent or ambiguous local time during a daylight-saving transition is rejected. After restart or an edit to the periods, the status immediately reflects the current time, but no missed device actions are replayed.
 
 Each device entry repeats weekly and may last up to 52 weeks. Selected overlapping repetitions of the same entry are combined, so the device remains active without repeated start actions; a skipped repetition does not extend the active interval. Overlapping intervals for the same device from different entries are skipped and reported. Random timing shifts the start and end together. Missed device actions are not replayed.
+
+Random timing can be switched on per entry to shift both its start and end by the same randomly chosen amount of up to five minutes. Existing entries with a nonzero random variation are converted to five minutes; entries without variation remain unchanged.
+
+Choose how often each entry runs: always (100%), very often (90%), often (75%) or 50–50 (50%). Existing intermediate percentages and history suggestions are rounded to the closest option; a 0% entry is disabled rather than activated. Random selection remains stable for each occurrence across restarts.
 
 For a cover, choose whether an entry opens or closes it at the start; the end action does the opposite, unless no end action is selected. Existing entries keep their original open-then-close behaviour. When the start action runs a script, the script controls the start and the default end action closes the cover.
 
@@ -82,14 +88,16 @@ CASPER provides these entities (entity IDs can differ if renamed):
 
 | Entity | Purpose |
 | --- | --- |
-| `switch.casper` | Manually enable or disable device actions without changing devices immediately. |
-| `switch.casper_schedule` | Enable or disable scheduled changes to the master switch. |
+| `binary_sensor.casper` | Read-only status: active only while the schedule is enabled and an activation period is in progress. |
+| `switch.casper_schedule` | Enable or pause the scheduled simulation. |
 | `calendar.casper_activation_periods` | Read-only view of enabled activation periods, even while the schedule switch is off. Edit periods in the CASPER panel. |
 | `sensor.casper_next_activation` | Next planned activation boundary. |
 | `sensor.casper_next_deactivation` | Next planned deactivation boundary. |
 | `sensor.casper_next_planned_device_action` | Next selected device action within seven days, with entity, entry and start/end phase attributes. |
 
-These are planned times, not guarantees that an action will run: switches, skipped overlaps, availability and errors can affect execution. The timestamp sensors are unknown when no matching future time is available.
+The previous `switch.casper` is no longer provided. Update automations and dashboards to use the read-only `binary_sensor.casper` for status and `switch.casper_schedule` to pause or enable the schedule. The old entity registry entry may remain unavailable until removed in Home Assistant.
+
+These are planned times, not guarantees that an action will run: skipped overlaps, availability and errors can affect execution. The timestamp sensors are unknown when no matching future time is available.
 
 ## Development
 

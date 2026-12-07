@@ -3,6 +3,26 @@ import type { Entry } from "../types";
 export const MAX_DURATION = 52 * 7 * 1440;
 export const CALENDAR_DAYS = 53 * 7;
 
+export function currentCalendarTime(now: Date, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value;
+  const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(
+    value("weekday") ?? "",
+  );
+  const hour = Number(value("hour"));
+  const minute = Number(value("minute"));
+  if (day < 0 || !Number.isInteger(hour) || !Number.isInteger(minute))
+    throw new Error("Unable to determine current calendar time");
+  return { day, minute: hour * 60 + minute };
+}
+
 export interface CalendarSegment {
   entry: Entry;
   start: number;
@@ -84,7 +104,7 @@ export function calendarSegments(
 }
 
 export function parseTime(value: string): number | null {
-  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  const match = /^(\d{2}):(\d{2})(?::00)?$/.exec(value);
   if (!match) return null;
   const hour = Number(match[1]);
   const minute = Number(match[2]);

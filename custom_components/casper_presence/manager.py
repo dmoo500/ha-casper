@@ -7,7 +7,8 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import voluptuous as vol
-from homeassistant.core import HomeAssistant
+from homeassistant.components.logbook import async_log_entry
+from homeassistant.core import Context, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
@@ -54,8 +55,9 @@ class CasperManager:
             await self.store.async_save(loaded)
         elif "schedule_enabled" not in loaded:
             loaded["schedule_enabled"] = True
-            await self.store.async_save(loaded)
-        validate_plan(loaded["entries"], loaded["windows"])
+        loaded["entries"], loaded["windows"] = validate_plan(loaded["entries"], loaded["windows"])
+        loaded["enabled"] = self._is_active(loaded, dt_util.utcnow())
+        await self.store.async_save(loaded)
         self.data = loaded
 
     async def _save(self, data: dict) -> None:
@@ -63,18 +65,25 @@ class CasperManager:
         self.data = data
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
-    async def async_set_enabled(self, enabled: bool) -> None:
-        """Change the master switch without altering any device."""
-        async with self.lock:
-            data = deepcopy(self.data)
-            data["enabled"] = enabled
-            await self._save(data)
+    @staticmethod
+    def _is_active(data: dict, now: datetime) -> bool:
+        if not data["schedule_enabled"]:
+            return False
+        zone = dt_util.get_default_time_zone()
+        return any(
+            window["enabled"]
+            and control_time(window["start"], zone)
+            <= now.astimezone(UTC)
+            < control_time(window["end"], zone)
+            for window in data["windows"]
+        )
 
     async def async_set_schedule_enabled(self, enabled: bool) -> None:
-        """Enable or disable scheduled master-switch changes."""
+        """Enable or pause scheduled simulation without changing devices."""
         async with self.lock:
             data = deepcopy(self.data)
             data["schedule_enabled"] = enabled
+            data["enabled"] = self._is_active(data, dt_util.utcnow())
             await self._save(data)
 
     async def async_save_plan(self, entries: list, windows: list, revision: int) -> None:
@@ -89,6 +98,7 @@ class CasperManager:
                 raise PlanConflict("Plan changed; reload before saving")
             data = deepcopy(self.data)
             data.update(entries=entries, windows=windows, revision=revision + 1)
+            data["enabled"] = self._is_active(data, dt_util.utcnow())
             await self._save(data)
 
     def activation_periods(self) -> list[tuple[datetime, datetime, str]]:
@@ -117,7 +127,12 @@ class CasperManager:
             day = first + timedelta(days=(entry["day"] - first.weekday()) % 7)
             while day <= local_now.date() + timedelta(days=8):
                 item = occurrence(entry, day, zone, self.data["seed"])
-                if item and item.selected and current < item.start.astimezone(UTC) <= limit:
+                if (
+                    item
+                    and item.selected
+                    and current < item.start.astimezone(UTC) <= limit
+                    and self._is_active(self.data, item.start)
+                ):
                     occurrences.append((item.start.astimezone(UTC), entry, item))
                 day += timedelta(days=7)
         occurrences.sort(key=lambda item: (item[0], item[1]["id"]))
@@ -144,7 +159,11 @@ class CasperManager:
                 }
             )
         for item in active.values():
-            if current < item["end"] <= limit and item["entry"]["end_action"] != "none":
+            if (
+                current < item["end"] <= limit
+                and item["entry"]["end_action"] != "none"
+                and self._is_active(self.data, item["end"])
+            ):
                 candidates.append(
                     {
                         "time": item["end"],
@@ -176,7 +195,7 @@ class CasperManager:
                             "source_date": day.isoformat(),
                             "start": item.start.isoformat(),
                             "end": item.end.isoformat(),
-                            "selected": item.selected,
+                            "selected": item.selected and self._is_active(self.data, item.start),
                         }
                     )
                 day += timedelta(days=7)
@@ -195,21 +214,15 @@ class CasperManager:
         zone = local_now.tzinfo
         assert zone is not None
         async with self.lock:
-            control_events = []
-            for window in self.data["windows"] if self.data["schedule_enabled"] else []:
-                if not window["enabled"]:
-                    continue
-                for enabled, field in ((True, "start"), (False, "end")):
-                    value = window[field]
-                    if control_time(value, zone) == minute:
-                        control_events.append((enabled, window["id"], value))
-            for enabled, window_id, value in sorted(control_events):
-                key = f"window:{window_id}:{value[:10]}:{value[11:]}:{enabled}"
-                if key not in self.data["executed"]:
-                    data = deepcopy(self.data)
-                    data["enabled"] = enabled
-                    data["executed"][key] = "done"
-                    await self._save(data)
+            current = dt_util.utcnow()
+            enabled = self._is_active(self.data, current)
+            if enabled != self.data["enabled"]:
+                data = deepcopy(self.data)
+                data["enabled"] = enabled
+                await self._save(data)
+            if current.replace(second=0, microsecond=0) != minute:
+                _LOGGER.warning("CASPER skipped a delayed scheduler tick for %s", minute)
+                return
 
             due = []
             if self.data["enabled"]:
@@ -251,7 +264,7 @@ class CasperManager:
                     data["active"].pop(key)
                     await self._save(data)
                 elif end == minute:
-                    await self._execute(active["entry"], active["date"], False, end)
+                    await self._execute(active["entry"], active["date"], False, end, minute)
 
             if not self.data["enabled"]:
                 return
@@ -268,9 +281,11 @@ class CasperManager:
                         "CASPER skipped overlapping interval for %s", entry["entity_id"]
                     )
                     continue
-                await self._execute(entry, item.source_date.isoformat(), True, item.end)
+                await self._execute(entry, item.source_date.isoformat(), True, item.end, minute)
 
-    async def _execute(self, entry: dict, day: str, starting: bool, end: datetime) -> None:
+    async def _execute(
+        self, entry: dict, day: str, starting: bool, end: datetime, minute: datetime
+    ) -> None:
         key = f"entry:{entry['id']}:{day}:{'start' if starting else 'end'}"
         start_key = f"entry:{entry['id']}:{day}:start"
         active_key = f"{entry['id']}:{day}"
@@ -291,19 +306,58 @@ class CasperManager:
             if k in active_starts or k.split(":")[2] >= cutoff
         }
         await self._save(data)
+        current = dt_util.utcnow()
+        if current.replace(second=0, microsecond=0) != minute or not self._is_active(
+            self.data, current
+        ):
+            _LOGGER.warning("CASPER skipped delayed action %s for %s", key, entry["entity_id"])
+            data = deepcopy(self.data)
+            data["executed"][key] = "skipped"
+            data["enabled"] = self._is_active(data, current)
+            if not starting:
+                data["active"].pop(active_key, None)
+            await self._save(data)
+            return
+        context = Context()
+        has_action = starting or entry["end_action"] != "none"
         try:
-            await self._call_action(entry, starting)
+            action = await self._call_action(entry, starting, context)
         except HomeAssistantError as err:
             _LOGGER.error("CASPER could not run %s for %s: %s", key, entry["entity_id"], err)
             data = deepcopy(self.data)
             data["executed"][key] = "failed"
             data["last_error"] = f"{entry['entity_id']}: {err}"
+            if has_action:
+                data["last_action"] = {
+                    "entity_id": entry["entity_id"],
+                    "phase": "start" if starting else "end",
+                    "time": dt_util.utcnow().isoformat(),
+                    "result": "failed",
+                }
             if not starting:
                 data["active"].pop(active_key, None)
             await self._save(data)
+            if has_action:
+                async_log_entry(
+                    self.hass,
+                    "C.A.S.P.E.R.",
+                    "could not run the scheduled start action"
+                    if starting
+                    else "could not run the scheduled end action",
+                    entity_id=entry["entity_id"],
+                    context=context,
+                )
             return
         data = deepcopy(self.data)
         data["executed"][key] = "success"
+        if has_action:
+            data["last_action"] = {
+                "entity_id": entry["entity_id"],
+                "phase": "start" if starting else "end",
+                "time": dt_util.utcnow().isoformat(),
+                "result": "success",
+                "action": action,
+            }
         if starting:
             data["active"][active_key] = {
                 "entry": entry,
@@ -313,6 +367,14 @@ class CasperManager:
         else:
             data["active"].pop(active_key, None)
         await self._save(data)
+        if has_action:
+            async_log_entry(
+                self.hass,
+                "C.A.S.P.E.R.",
+                "ran the scheduled start action" if starting else "ran the scheduled end action",
+                entity_id=entry["entity_id"],
+                context=context,
+            )
         self.hass.bus.async_fire(
             EVENT_ENTRY,
             {
@@ -321,38 +383,30 @@ class CasperManager:
                 "phase": "start" if starting else "end",
                 "source_date": day,
             },
+            context=context,
         )
 
-    async def _call_action(self, entry: dict, starting: bool) -> None:
+    async def _call_action(
+        self, entry: dict, starting: bool, context: Context | None = None
+    ) -> str | None:
         entity_id = entry["entity_id"]
         state = self.hass.states.get(entity_id)
         if state is None or state.state in {"unknown", "unavailable"}:
             raise HomeAssistantError(f"{entity_id} is unavailable")
         domain = entity_id.split(".", 1)[0]
+        data = {"entity_id": entity_id}
         if starting and entry["mode"] == "media":
-            await self.hass.services.async_call(
-                "media_player",
-                "play_media",
-                {
-                    "entity_id": entity_id,
-                    "media_content_id": entry["media_id"],
-                    "media_content_type": entry["media_type"],
-                },
-                blocking=True,
-            )
+            domain, action = "media_player", "play_media"
+            data.update(media_content_id=entry["media_id"], media_content_type=entry["media_type"])
         elif starting and entry["mode"] == "script":
             script = entry["script"]
             if self.hass.states.get(script) is None:
                 raise HomeAssistantError(f"{script} does not exist")
-            await self.hass.services.async_call(
-                "script", "turn_on", {"entity_id": script}, blocking=True
-            )
+            domain, action, data = "script", "turn_on", {"entity_id": script}
         elif not starting and entry["end_action"] == "none":
-            return
+            return None
         elif not starting and entry["end_action"] == "stop":
-            await self.hass.services.async_call(
-                "media_player", "media_stop", {"entity_id": entity_id}, blocking=True
-            )
+            domain, action = "media_player", "media_stop"
         else:
             if domain == "cover":
                 open_at_start = (
@@ -361,6 +415,5 @@ class CasperManager:
                 action = "open_cover" if starting == open_at_start else "close_cover"
             else:
                 action = "turn_on" if starting else "turn_off"
-            await self.hass.services.async_call(
-                domain, action, {"entity_id": entity_id}, blocking=True
-            )
+        await self.hass.services.async_call(domain, action, data, blocking=True, context=context)
+        return f"{domain}.{action}"

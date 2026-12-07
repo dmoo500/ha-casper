@@ -11,6 +11,12 @@ from homeassistant.util import dt as dt_util
 _DAY = vol.All(int, vol.Range(min=0, max=6))
 _MINUTE = vol.All(int, vol.Range(min=0, max=1439))
 _DURATION = vol.All(int, vol.Range(min=1, max=52 * 7 * 1440))
+PROBABILITIES = (50, 75, 90, 100)
+
+
+def probability_level(value: int) -> int:
+    """Round a percentage to the nearest supported probability."""
+    return min(PROBABILITIES, key=lambda level: (abs(level - value), level))
 
 
 def _id(value: str) -> str:
@@ -98,6 +104,12 @@ def validate_plan(entries: list, windows: list) -> tuple[list[dict], list[dict]]
     if len(set(ids)) != len(ids):
         raise vol.Invalid("Entry IDs must be unique")
     for item in entries:
+        item["jitter"] = 5 if item["jitter"] else 0
+        if item["probability"] == 0:
+            item["enabled"] = False
+            item["probability"] = 100
+        else:
+            item["probability"] = probability_level(item["probability"])
         domain = item["entity_id"].split(".", 1)[0]
         if "cover_start" in item and domain != "cover":
             raise vol.Invalid("Cover direction is only valid for covers")

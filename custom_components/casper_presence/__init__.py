@@ -14,7 +14,7 @@ from . import api
 from .const import DOMAIN, PANEL_PATH
 from .manager import CasperManager
 
-PLATFORMS = [Platform.SWITCH, Platform.CALENDAR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SWITCH, Platform.CALENDAR, Platform.SENSOR]
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

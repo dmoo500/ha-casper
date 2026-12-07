@@ -86,6 +86,13 @@ export interface Plan {
   windows: ControlWindow[];
   revision: number;
   last_error: string | null;
+  last_action?: {
+    entity_id: string;
+    phase: "start" | "end";
+    time: string;
+    result: "success" | "failed";
+    action?: string;
+  } | null;
   preview: Preview[];
 }
 

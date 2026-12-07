@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 import voluptuous as vol
+from homeassistant.const import EVENT_LOGBOOK_ENTRY
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
@@ -30,32 +31,155 @@ def make_entry(now, **overrides):
     } | overrides
 
 
+def window_for(now, start=timedelta(days=-1), end=timedelta(days=400)):
+    return {
+        "id": str(uuid4()),
+        "start": (now + start).strftime("%Y-%m-%dT%H:%M"),
+        "end": (now + end).strftime("%Y-%m-%dT%H:%M"),
+        "enabled": True,
+    }
+
+
 @pytest.fixture
-async def manager(hass, monkeypatch):
+async def manager(hass, monkeypatch, freezer):
     manager = CasperManager(hass)
     await manager.async_load()
     hass.states.async_set("light.test", "off")
     monkeypatch.setattr(type(hass.services), "async_call", AsyncMock())
+    tick = CasperManager.async_tick
+
+    async def tick_at_time(self, now):
+        freezer.move_to(now)
+        await tick(self, now)
+
+    monkeypatch.setattr(CasperManager, "async_tick", tick_at_time)
     return manager
 
 
-async def test_switch_gates_actions_and_never_replays(manager, hass):
+async def test_actions_are_limited_to_activation_period_and_never_replayed(manager, hass):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     entry = make_entry(now)
-    await manager.async_save_plan([entry], [], 0)
+    window = window_for(now, timedelta(minutes=1), timedelta(minutes=60))
+    await manager.async_save_plan([entry], [window], 0)
     await manager.async_tick(now)
     hass.services.async_call.assert_not_called()
-    await manager.async_set_enabled(True)
     await manager.async_tick(now + timedelta(minutes=1))
+    assert manager.data["enabled"]
     hass.services.async_call.assert_not_called()
-    await manager.async_tick(now)
-    await manager.async_tick(now)
-    assert hass.services.async_call.await_count == 1
     await manager.async_tick(now + timedelta(minutes=30))
+    hass.services.async_call.assert_not_called()
+    await manager.async_tick(now + timedelta(minutes=60))
+    assert not manager.data["enabled"]
+
+
+async def test_window_end_does_not_run_device_end_at_or_after_boundary(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    window = window_for(now, timedelta(0), timedelta(minutes=30))
+    await manager.async_save_plan([make_entry(now)], [window], 0)
+    await manager.async_tick(now)
     await manager.async_tick(now + timedelta(minutes=30))
-    assert hass.services.async_call.await_count == 2
-    assert hass.services.async_call.await_args_list[0].args[:2] == ("light", "turn_on")
-    assert hass.services.async_call.await_args_list[1].args[:2] == ("light", "turn_off")
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == ["turn_on"]
+    assert not manager.data["enabled"]
+
+
+async def test_delayed_tick_is_not_replayed(manager, hass, freezer):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    await manager.async_save_plan([make_entry(now)], [window_for(now)], 0)
+    freezer.move_to(now + timedelta(minutes=1))
+    await manager._async_tick(now)
+    hass.services.async_call.assert_not_called()
+
+
+async def test_action_delayed_past_window_is_not_run(manager, hass, freezer, monkeypatch):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    freezer.move_to(now)
+    await manager.async_save_plan(
+        [make_entry(now)], [window_for(now, timedelta(0), timedelta(minutes=1))], 0
+    )
+    save = manager._save
+
+    async def delayed_save(data):
+        await save(data)
+        if "attempted" in data["executed"].values():
+            freezer.move_to(now + timedelta(minutes=1))
+
+    monkeypatch.setattr(manager, "_save", delayed_save)
+    await manager.async_tick(now)
+    hass.services.async_call.assert_not_called()
+    assert not manager.data["enabled"]
+    assert list(manager.data["executed"].values()) == ["skipped"]
+
+
+async def test_startup_recalculates_active_status_without_device_actions(manager, hass, freezer):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    await manager.async_save_plan([make_entry(now)], [window_for(now)], 0)
+    await manager.async_set_schedule_enabled(False)
+    old = dict(manager.data)
+    old["schedule_enabled"] = True
+    old["enabled"] = False
+    await manager.store.async_save(old)
+    freezer.move_to(now + timedelta(minutes=1))
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert restored.data["enabled"]
+    await restored.async_tick(now + timedelta(minutes=1))
+    hass.services.async_call.assert_not_called()
+
+
+async def test_existing_random_variation_is_migrated_to_five_minutes(manager, hass):
+    now = dt_util.now()
+    old = dict(manager.data)
+    old["entries"] = [make_entry(now, jitter=60), make_entry(now, jitter=0)]
+    await manager.store.async_save(old)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert [entry["jitter"] for entry in restored.data["entries"]] == [5, 0]
+    assert [entry["jitter"] for entry in (await restored.store.async_load())["entries"]] == [5, 0]
+
+
+async def test_preview_and_next_action_respect_activation_window(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry = make_entry(now)
+    window = window_for(now, timedelta(minutes=1), timedelta(days=8))
+    await manager.async_save_plan([entry], [window], 0)
+    assert not manager.preview(now - timedelta(minutes=1))[0]["selected"]
+    action = manager.next_device_action(now)
+    assert action["time"] == (now + timedelta(days=7)).astimezone(UTC)
+
+
+async def test_existing_probabilities_are_migrated_without_enabling_zero_percent(manager, hass):
+    now = dt_util.now()
+    old = dict(manager.data)
+    old["entries"] = [make_entry(now, probability=value) for value in (0, 42, 70, 95, 100)]
+    await manager.store.async_save(old)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert [entry["probability"] for entry in restored.data["entries"]] == [100, 50, 75, 90, 100]
+    assert not restored.data["entries"][0]["enabled"]
+    assert all(entry["enabled"] for entry in restored.data["entries"][1:])
+
+
+async def test_last_action_is_persistent_and_linked_to_logbook_context(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry = make_entry(now, end_action="none")
+    await manager.async_save_plan([entry], [window_for(now)], 0)
+    log_events = []
+    hass.bus.async_listen(EVENT_LOGBOOK_ENTRY, log_events.append)
+    await manager.async_tick(now)
+    await hass.async_block_till_done()
+    (event,) = log_events
+    assert event.data["name"] == "C.A.S.P.E.R."
+    assert event.data["entity_id"] == "light.test"
+    assert event.context.id == hass.services.async_call.await_args.kwargs["context"].id
+    assert manager.data["last_action"]["result"] == "success"
+    assert manager.data["last_action"]["phase"] == "start"
+    assert manager.data["last_action"]["action"] == "light.turn_on"
+    last_action = manager.data["last_action"]
+    await manager.async_tick(now + timedelta(minutes=30))
+    assert manager.data["last_action"] == last_action
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert restored.data["last_action"] == last_action
 
 
 @pytest.mark.parametrize(
@@ -72,11 +196,10 @@ async def test_cover_direction_is_persisted_and_executed(manager, hass, directio
     entry = make_entry(now, entity_id="cover.blind")
     if direction:
         entry["cover_start"] = direction
-    await manager.async_save_plan([entry], [], 0)
+    await manager.async_save_plan([entry], [window_for(now)], 0)
     restored = CasperManager(hass)
     await restored.async_load()
     assert restored.data["entries"] == [entry]
-    await manager.async_set_enabled(True)
     await manager.async_tick(now)
     restored = CasperManager(hass)
     await restored.async_load()
@@ -95,8 +218,7 @@ async def test_cover_direction_respects_no_end_action_and_script_mode(manager, h
     hass.states.async_set("cover.blind", "open")
     hass.states.async_set("script.test", "off")
     entry = make_entry(now, entity_id="cover.blind", cover_start="close", end_action="none")
-    await manager.async_save_plan([entry], [], 0)
-    await manager.async_set_enabled(True)
+    await manager.async_save_plan([entry], [window_for(now)], 0)
     await manager.async_tick(now)
     await manager.async_tick(now + timedelta(minutes=30))
     assert [call.args[1] for call in hass.services.async_call.await_args_list] == ["close_cover"]
@@ -114,12 +236,11 @@ async def test_cover_direction_respects_no_end_action_and_script_mode(manager, h
 
 async def test_disabling_mid_interval_never_turns_off_device(manager, hass):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
-    await manager.async_save_plan([make_entry(now)], [], 0)
-    await manager.async_set_enabled(True)
+    await manager.async_save_plan([make_entry(now)], [window_for(now)], 0)
     await manager.async_tick(now)
-    await manager.async_set_enabled(False)
+    await manager.async_set_schedule_enabled(False)
     await manager.async_tick(now + timedelta(minutes=30))
-    await manager.async_set_enabled(True)
+    await manager.async_set_schedule_enabled(True)
     await manager.async_tick(now + timedelta(minutes=31))
     assert hass.services.async_call.await_count == 1
     assert not manager.data["active"]
@@ -127,18 +248,19 @@ async def test_disabling_mid_interval_never_turns_off_device(manager, hass):
 
 async def test_running_interval_keeps_end_when_plan_changes(manager, hass):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
-    await manager.async_save_plan([make_entry(now)], [], 0)
-    await manager.async_set_enabled(True)
+    window = window_for(now)
+    await manager.async_save_plan([make_entry(now)], [window], 0)
     await manager.async_tick(now)
-    await manager.async_save_plan([], [], 1)
+    await manager.async_save_plan([], [window], 1)
     await manager.async_tick(now + timedelta(minutes=30))
     assert hass.services.async_call.await_args_list[1].args[:2] == ("light", "turn_off")
 
 
 async def test_overlapping_intervals_do_not_interrupt_each_other(manager, hass):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
-    await manager.async_save_plan([make_entry(now), make_entry(now + timedelta(minutes=5))], [], 0)
-    await manager.async_set_enabled(True)
+    await manager.async_save_plan(
+        [make_entry(now), make_entry(now + timedelta(minutes=5))], [window_for(now)], 0
+    )
     await manager.async_tick(now)
     await manager.async_tick(now + timedelta(minutes=5))
     assert hass.services.async_call.await_count == 1
@@ -147,13 +269,13 @@ async def test_overlapping_intervals_do_not_interrupt_each_other(manager, hass):
 
 async def test_failed_start_does_not_run_end_action(manager, hass):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
-    await manager.async_save_plan([make_entry(now)], [], 0)
-    await manager.async_set_enabled(True)
+    await manager.async_save_plan([make_entry(now)], [window_for(now)], 0)
     hass.services.async_call.side_effect = HomeAssistantError("test failure")
     await manager.async_tick(now)
     await manager.async_tick(now + timedelta(minutes=30))
     assert hass.services.async_call.await_count == 1
     assert "test failure" in manager.data["last_error"]
+    assert manager.data["last_action"]["result"] == "failed"
 
 
 async def test_revision_and_overlapping_control_windows(manager):
@@ -173,7 +295,7 @@ async def test_revision_and_overlapping_control_windows(manager):
     assert manager.data["windows"] == [first]
 
 
-async def test_absolute_activation_boundaries_and_manual_override(manager, hass):
+async def test_activation_status_follows_current_period(manager, hass):
     from custom_components.casper_presence.model import control_time
 
     start = control_time("2026-12-07T05:30", dt_util.get_default_time_zone())
@@ -186,16 +308,14 @@ async def test_absolute_activation_boundaries_and_manual_override(manager, hass)
     await manager.async_save_plan([], [window], 0)
     await manager.async_tick(start)
     assert manager.data["enabled"]
-    await manager.async_set_enabled(False)
-    await manager.async_tick(start)
-    assert not manager.data["enabled"]
-    await manager.async_set_enabled(True)
+    await manager.async_tick(start + timedelta(days=1))
+    assert manager.data["enabled"]
     await manager.async_tick(start + timedelta(days=28))
     assert not manager.data["enabled"]
     hass.services.async_call.assert_not_called()
 
 
-async def test_missed_absolute_boundary_is_not_replayed(manager):
+async def test_activation_recovers_after_missed_boundary(manager):
     from custom_components.casper_presence.model import control_time
 
     start = control_time("2026-12-07T05:30", dt_util.get_default_time_zone())
@@ -207,10 +327,10 @@ async def test_missed_absolute_boundary_is_not_replayed(manager):
     }
     await manager.async_save_plan([], [window], 0)
     await manager.async_tick(start + timedelta(minutes=1))
-    assert not manager.data["enabled"]
+    assert manager.data["enabled"]
 
 
-async def test_schedule_switch_suppresses_boundaries_not_manual_control(manager, hass):
+async def test_schedule_switch_pauses_and_resumes_within_period(manager, hass, freezer):
     from custom_components.casper_presence.model import control_time
 
     start = control_time("2026-12-07T05:30", dt_util.get_default_time_zone())
@@ -222,18 +342,17 @@ async def test_schedule_switch_suppresses_boundaries_not_manual_control(manager,
     }
     await manager.async_save_plan([], [window], 0)
     await manager.async_set_schedule_enabled(False)
+    freezer.move_to(start)
     await manager.async_tick(start)
     assert not manager.data["enabled"]
-    await manager.async_set_enabled(True)
     await manager.async_set_schedule_enabled(True)
-    await manager.async_tick(start + timedelta(minutes=1))
     assert manager.data["enabled"]
     await manager.async_tick(start + timedelta(days=21))
     assert not manager.data["enabled"]
     hass.services.async_call.assert_not_called()
 
 
-async def test_existing_plan_gains_enabled_schedule_without_losing_state(manager, hass):
+async def test_existing_plan_gains_schedule_without_trusting_stale_status(manager, hass):
     old = dict(manager.data)
     old.pop("schedule_enabled")
     old["enabled"] = True
@@ -241,7 +360,7 @@ async def test_existing_plan_gains_enabled_schedule_without_losing_state(manager
     restored = CasperManager(hass)
     await restored.async_load()
     assert restored.data["schedule_enabled"] is True
-    assert restored.data["enabled"] is True
+    assert restored.data["enabled"] is False
     assert (await restored.store.async_load())["schedule_enabled"] is True
 
 
@@ -249,9 +368,8 @@ async def test_next_planned_device_action_accounts_for_active_repetitions(manage
     start = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     entry = make_entry(start, duration=8 * 1440)
     excluded = make_entry(start + timedelta(minutes=10), probability=0)
-    await manager.async_save_plan([entry, excluded], [], 0)
+    await manager.async_save_plan([entry, excluded], [window_for(start)], 0)
     assert manager.next_device_action(start - timedelta(minutes=1))["time"] == start.astimezone(UTC)
-    await manager.async_set_enabled(True)
     await manager.async_tick(start)
     assert manager.next_device_action(start + timedelta(days=2)) is None
     result = manager.next_device_action(start + timedelta(days=9))
@@ -262,8 +380,7 @@ async def test_next_planned_device_action_accounts_for_active_repetitions(manage
 async def test_next_planned_device_action_shows_active_end_and_no_action(manager):
     start = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     entry = make_entry(start)
-    await manager.async_save_plan([entry], [], 0)
-    await manager.async_set_enabled(True)
+    await manager.async_save_plan([entry], [window_for(start)], 0)
     await manager.async_tick(start)
     result = manager.next_device_action(start + timedelta(minutes=1))
     assert result == {
@@ -280,15 +397,15 @@ async def test_next_planned_device_action_shows_active_end_and_no_action(manager
 async def test_overlapping_weekly_repetitions_extend_without_retrigger(manager, hass):
     start = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     entry = make_entry(start, duration=28 * 1440)
-    await manager.async_save_plan([entry], [], 0)
-    await manager.async_set_enabled(True)
+    window = window_for(start)
+    await manager.async_save_plan([entry], [window], 0)
     await manager.async_tick(start)
     for week in range(1, 5):
         await manager.async_tick(start + timedelta(weeks=week))
     assert hass.services.async_call.await_count == 1
     active = next(iter(manager.data["active"].values()))
     assert datetime.fromisoformat(active["end"]) == (start + timedelta(weeks=8)).astimezone(UTC)
-    await manager.async_save_plan([], [], 1)
+    await manager.async_save_plan([], [window], 1)
     await manager.async_tick(start + timedelta(weeks=8))
     assert hass.services.async_call.await_count == 2
     assert hass.services.async_call.await_args_list[-1].args[:2] == ("light", "turn_off")

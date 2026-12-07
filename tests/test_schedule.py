@@ -30,6 +30,20 @@ def test_randomization_is_stable_and_preserves_duration():
     assert first.selected
 
 
+def test_five_minute_randomization_shifts_start_and_end_together():
+    day = date(2026, 12, 7)
+    zone = ZoneInfo("Europe/Zurich")
+    offsets = set()
+    for seed in range(50):
+        result = occurrence(entry(jitter=5), day, zone, str(seed))
+        assert result is not None
+        offset = result.start.hour * 60 + result.start.minute - 330
+        offsets.add(offset)
+        assert -5 <= offset <= 5
+        assert (result.end - result.start).total_seconds() == 7200
+    assert len(offsets) > 1
+
+
 def test_probability_and_weekday():
     zone = ZoneInfo("Europe/Zurich")
     monday = date(2026, 12, 7)

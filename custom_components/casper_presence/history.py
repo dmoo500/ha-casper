@@ -12,6 +12,7 @@ from homeassistant.helpers.recorder import get_instance
 from homeassistant.util import dt as dt_util
 
 from .learning import Interval, propose_intervals
+from .model import probability_level
 
 
 def period_days(end: date, amount: int, unit: str) -> int:
@@ -148,7 +149,7 @@ def learn_from_states(entity_id: str, states: list, start, end, zone, cover_star
                 "start": candidate.start,
                 "duration": candidate.end - candidate.start,
                 "jitter": 0,
-                "probability": round(candidate.probability * 100),
+                "probability": probability_level(round(candidate.probability * 100)),
                 "enabled": True,
                 "mode": "power",
                 "end_action": "off",

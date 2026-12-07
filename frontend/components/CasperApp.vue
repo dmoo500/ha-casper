@@ -45,7 +45,6 @@ const {
   message,
   load,
   save,
-  toggle,
   toggleSchedule,
 } = usePlan(
   props.state,
@@ -65,6 +64,19 @@ function name(id: string): string {
     props.state.hass?.states[id]?.attributes.friendly_name ??
     id
   );
+}
+function actionName(action?: string): string {
+  const key = {
+    "cover.open_cover": "action_open",
+    "cover.close_cover": "action_close",
+    "script.turn_on": "action_script",
+    "media_player.play_media": "action_play",
+    "media_player.media_stop": "action_stop",
+  }[action ?? ""];
+  if (key) return t(key);
+  if (action?.endsWith(".turn_on")) return t("action_on");
+  if (action?.endsWith(".turn_off")) return t("action_off");
+  return "";
 }
 const excludedEntities = computed(() => [
   ...new Set([
@@ -276,19 +288,40 @@ function toggleMenu(event: Event): void {
       </button>
       <img :src="iconUrl" alt="" />
       <h1>C.A.S.P.E.R.</h1>
-      <button
-        class="primary"
-        :disabled="busy"
-        :aria-pressed="plan.enabled"
-        @click="toggle"
-      >
-        {{ t(plan.enabled ? "disable" : "enable") }}
-      </button>
+      <span class="simulation-status" role="status">
+        {{ t(plan.enabled ? "control_on" : "control_off") }}
+      </span>
     </header>
     <main>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <p v-if="plan.last_error" class="notice error" role="status">
         {{ t("last_error", { error: plan.last_error }) }}
+      </p>
+      <p v-if="plan.last_action" class="notice" role="status">
+        {{
+          t("last_action", {
+            entity: name(plan.last_action.entity_id),
+            phase: [
+              t(
+                plan.last_action.phase === "start"
+                  ? "action_start"
+                  : "action_end",
+              ),
+              actionName(plan.last_action.action),
+            ]
+              .filter(Boolean)
+              .join(" – "),
+            result: t(
+              plan.last_action.result === "success"
+                ? "action_success"
+                : "action_failed",
+            ),
+            time: new Date(plan.last_action.time).toLocaleString(
+              state.hass?.language.replaceAll("_", "-"),
+              { timeZone: state.hass?.config.time_zone },
+            ),
+          })
+        }}
       </p>
       <div v-if="dirty" class="notice">
         {{ t("unsaved") }}
@@ -363,6 +396,7 @@ function toggleMenu(event: Event): void {
         :days="DAYS"
         :entity-names="labels"
         :busy="busy"
+        :active="plan.enabled"
         @add-entity="openSchedule()"
         @update="updateEntry"
         @edit="draft = { ...$event }"

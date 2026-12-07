@@ -3,11 +3,13 @@ import { loadHaComponents } from "@kipk/load-ha-components";
 import { computed, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { entityAppearance, entityLabels } from "../helpers/calendar-appearance";
+import { openEntityInfo } from "../helpers/ha";
 import { useCalendarDrag } from "../composables/useCalendarDrag";
 import {
   CALENDAR_DAYS,
   calendarSegments,
   calendarWeekSpans,
+  currentCalendarTime,
   formatTime,
   layoutCalendarSegments,
 } from "../helpers/time";
@@ -20,6 +22,8 @@ const props = defineProps<{
   hass?: HomeAssistant | null;
   hiddenEntities?: string[];
   entityNames?: ReadonlyMap<string, string>;
+  active?: boolean;
+  now?: Date;
 }>();
 const { t } = useI18n();
 const emit = defineEmits<{
@@ -34,6 +38,19 @@ const visibleDays = ref(props.showEntities ? 7 : 14);
 const iconReady = ref(false);
 const stateIconReady = ref(false);
 const iconError = ref(false);
+const clock = computed(() => {
+  if (!props.showEntities || !props.active || !props.hass || !props.now)
+    return null;
+  try {
+    return currentCalendarTime(props.now, props.hass.config.time_zone);
+  } catch (error) {
+    console.error(
+      "CASPER could not determine the current calendar time",
+      error,
+    );
+    return null;
+  }
+});
 const weeks = computed(() => calendarWeekSpans(visibleDays.value));
 const visibleEntries = computed(() =>
   props.entries.filter(
@@ -143,16 +160,37 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
         {{ item.name }}
       </label>
       <button
-        :aria-label="t('add_entry_for', { name: item.name })"
-        @click="emit('add', item.id)"
+        type="button"
+        class="icon-button"
+        :aria-label="t('entity_info_for', { name: item.name })"
+        :title="t('entity_info_for', { name: item.name })"
+        @click="openEntityInfo($event, item.id)"
       >
-        {{ t("add_entry") }}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
       </button>
       <button
+        class="icon-button"
+        :aria-label="t('add_entry_for', { name: item.name })"
+        :title="t('add_entry_for', { name: item.name })"
+        @click="emit('add', item.id)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </button>
+      <button
+        class="icon-button"
         :aria-label="t('schedule_for', { name: item.name })"
+        :title="t('schedule_for', { name: item.name })"
         @click="emit('schedule', item.id)"
       >
-        {{ t("device_schedule") }}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="5" width="16" height="15" rx="2" />
+          <path d="M8 3v4M16 3v4M4 10h16M8 14h2M14 14h2" />
+        </svg>
       </button>
     </div>
   </div>
@@ -162,6 +200,13 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
   <p v-if="iconError" class="notice error" role="alert">
     {{ t("calendar_icon_error") }}
     <button @click="loadIcons">{{ t("retry") }}</button>
+  </p>
+  <p
+    v-if="showEntities && active && hass && now && !clock"
+    class="notice error"
+    role="alert"
+  >
+    {{ t("calendar_clock_error") }}
   </p>
   <div class="row">
     <button :disabled="visibleDays === CALENDAR_DAYS" @click="extend(1)">
@@ -209,6 +254,13 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
         @pointerup="pointerUp"
         @pointercancel="pointerCancel"
       >
+        <div
+          v-if="clock && index === clock.day + 1"
+          class="current-time"
+          :style="{ top: `${(clock.minute / 1440) * 1056}px` }"
+          :title="t('current_time', { time: formatTime(clock.minute) })"
+          aria-hidden="true"
+        ></div>
         <div
           v-for="segment in segments[index - 1]"
           :key="segment.entry.id"

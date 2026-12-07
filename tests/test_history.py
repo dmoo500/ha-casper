@@ -60,6 +60,23 @@ def test_frequency_uses_complete_days_and_ignores_unknown_data():
     assert (candidate["observed_days"], candidate["total_days"]) == (2, 2)
 
 
+def test_history_frequency_is_rounded_to_supported_level():
+    states = [
+        sample(2026, 11, 30, 0, 0, "off"),
+        sample(2026, 11, 30, 18, 0, "on"),
+        sample(2026, 11, 30, 19, 0, "off"),
+        sample(2026, 12, 7, 18, 0, "on"),
+        sample(2026, 12, 7, 19, 0, "off"),
+    ]
+    result = learn_from_states("light.test", states, date(2026, 11, 30), date(2026, 12, 21), ZONE)
+    (candidate,) = [item for item in result["proposals"] if item["day"] == 0]
+    assert (candidate["observed_days"], candidate["total_days"], candidate["probability"]) == (
+        2,
+        3,
+        75,
+    )
+
+
 def test_cross_midnight_interval_and_unfinished_event():
     states = [
         sample(2026, 11, 30, 0, 0, "off"),
