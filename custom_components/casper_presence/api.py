@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN
 from .history import async_learn
 from .manager import PlanConflict
-from .model import _entity
+from .model import _entity, _id
 
 
 @callback
@@ -43,6 +43,7 @@ async def get_plan(hass, connection, msg):
             "schedule_enabled": data["schedule_enabled"],
             "entries": data["entries"],
             "windows": data["windows"],
+            "profiles": data["profiles"],
             "revision": data["revision"],
             "last_error": data["last_error"],
             "last_action": data.get("last_action"),
@@ -57,8 +58,14 @@ async def get_plan(hass, connection, msg):
         vol.Required("revision"): int,
         vol.Required("entries"): list,
         vol.Required("windows"): list,
+        vol.Optional("profiles"): list,
         vol.Optional("cancel_active_entities", default=list): vol.All(
             list, vol.Length(max=2000), [_entity]
+        ),
+        vol.Optional("cancel_active_profile_entities", default=list): vol.All(
+            list,
+            vol.Length(max=2000),
+            [{vol.Required("profile_id"): _id, vol.Required("entity_id"): _entity}],
         ),
     }
 )
@@ -68,7 +75,12 @@ async def save_plan(hass, connection, msg):
     try:
         manager = _manager(hass)
         await manager.async_save_plan(
-            msg["entries"], msg["windows"], msg["revision"], msg["cancel_active_entities"]
+            msg["entries"],
+            msg["windows"],
+            msg["revision"],
+            msg["cancel_active_entities"],
+            msg.get("profiles"),
+            msg["cancel_active_profile_entities"],
         )
     except (vol.Invalid, PlanConflict, HomeAssistantError) as err:
         connection.send_error(msg["id"], "invalid_plan", str(err))
