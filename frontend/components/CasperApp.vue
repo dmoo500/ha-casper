@@ -1,20 +1,27 @@
 <script setup lang="ts">
 import { loadHaComponents } from "@kipk/load-ha-components";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import ActivationPeriods from "./ActivationPeriods.vue";
 import EntryEditor from "./EntryEditor.vue";
 import HistoryDialog from "./HistoryDialog.vue";
+import HaSelect from "./HaSelect.vue";
 import ModalDialog from "./ModalDialog.vue";
 import OverviewSection from "./OverviewSection.vue";
 import ScheduleDialog from "./ScheduleDialog.vue";
 import { entityLabels } from "../helpers/calendar-appearance";
 import { usePlan } from "../composables/usePlan";
-import { createId } from "../helpers/ha";
+import { checkedValue, createId, inputValue } from "../helpers/ha";
 import { mergeHistoryEntries } from "../helpers/history-merge";
 import type { HistoryPeriod } from "../helpers/history-period";
 import { MAX_DURATION } from "../helpers/time";
-import type { ControlWindow, Entry, HistoryResult, PanelState } from "../types";
+import {
+  DEFAULT_PROFILE_ID,
+  type ControlWindow,
+  type Entry,
+  type HistoryResult,
+  type PanelState,
+} from "../types";
 
 const props = defineProps<{ state: PanelState; iconUrl: string }>();
 const { t } = useI18n();
@@ -55,12 +62,17 @@ const windowDraft = ref<ControlWindow | null>(null);
 const windowError = ref("");
 const proposals = ref<HistoryResult | null>(null);
 const historyError = ref("");
+const selectedProfile = ref(DEFAULT_PROFILE_ID);
+const profileDialog = ref<"new" | "rename" | "delete" | null>(null);
+const profileName = ref("");
+const copyProfile = ref(false);
+const profileError = ref("");
 const {
   plan,
   busy,
   error,
   dirty,
-  cancelActiveEntities,
+  cancelActiveProfileEntities,
   request,
   message,
   load,
@@ -69,8 +81,138 @@ const {
 } = usePlan(
   props.state,
   (key) => t(key),
-  () => !!draft.value || !!windowDraft.value || scheduleOpen.value,
+  () =>
+    !!draft.value ||
+    !!windowDraft.value ||
+    scheduleOpen.value ||
+    !!profileDialog.value,
 );
+
+watch(
+  () => plan.value?.profiles,
+  (profiles) => {
+    if (
+      profiles?.length &&
+      !profiles.some((profile) => profile.id === selectedProfile.value)
+    ) {
+      selectedProfile.value = profiles[0]!.id;
+    }
+  },
+  { immediate: true },
+);
+const profileEntries = computed<Entry[]>({
+  get: () =>
+    (plan.value?.entries ?? []).filter(
+      (entry) =>
+        (entry.profile_id ?? DEFAULT_PROFILE_ID) === selectedProfile.value,
+    ),
+  set: (entries) => {
+    if (!plan.value) return;
+    plan.value.entries = [
+      ...plan.value.entries.filter(
+        (entry) =>
+          (entry.profile_id ?? DEFAULT_PROFILE_ID) !== selectedProfile.value,
+      ),
+      ...entries.map((entry) => ({
+        ...entry,
+        profile_id: selectedProfile.value,
+      })),
+    ];
+  },
+});
+const profileOptions = computed(() =>
+  (plan.value?.profiles ?? []).map((profile) => ({
+    value: profile.id,
+    label: profile.name,
+  })),
+);
+const profileUsed = computed(
+  () =>
+    plan.value?.windows.some(
+      (window) =>
+        (window.profile_id ?? DEFAULT_PROFILE_ID) === selectedProfile.value,
+    ) ?? false,
+);
+function openProfileDialog(mode: "new" | "rename" | "delete"): void {
+  profileName.value =
+    mode === "rename"
+      ? (plan.value?.profiles.find(
+          (profile) => profile.id === selectedProfile.value,
+        )?.name ?? "")
+      : "";
+  copyProfile.value = false;
+  profileError.value = "";
+  profileDialog.value = mode;
+}
+function applyProfile(): void {
+  if (!plan.value || !profileDialog.value) return;
+  const mode = profileDialog.value;
+  if (mode === "delete") {
+    if (profileUsed.value || plan.value.profiles.length <= 1) {
+      profileError.value = t("profile_delete_blocked");
+      return;
+    }
+    const removed = selectedProfile.value;
+    plan.value.entries = plan.value.entries.filter(
+      (entry) => (entry.profile_id ?? DEFAULT_PROFILE_ID) !== removed,
+    );
+    plan.value.profiles = plan.value.profiles.filter(
+      (profile) => profile.id !== removed,
+    );
+    selectedProfile.value = plan.value.profiles[0]!.id;
+  } else {
+    const name = profileName.value.trim();
+    if (
+      !name ||
+      name.length > 100 ||
+      plan.value.profiles.some(
+        (profile) =>
+          profile.id !== (mode === "rename" ? selectedProfile.value : "") &&
+          profile.name.toLocaleLowerCase() === name.toLocaleLowerCase(),
+      )
+    ) {
+      profileError.value = t("profile_name_error");
+      return;
+    }
+    if (mode === "new") {
+      if (plan.value.profiles.length >= 100) {
+        profileError.value = t("profile_limit");
+        return;
+      }
+      try {
+        const id = createId();
+        if (
+          copyProfile.value &&
+          plan.value.entries.length + profileEntries.value.length > 2000
+        ) {
+          profileError.value = t("profile_entries_limit");
+          return;
+        }
+        const copied = copyProfile.value
+          ? profileEntries.value.map((entry) => ({
+              ...entry,
+              id: createId(),
+              profile_id: id,
+            }))
+          : [];
+        plan.value.entries.push(...copied);
+        plan.value.profiles.push({ id, name });
+        selectedProfile.value = id;
+      } catch (err) {
+        profileError.value = message(err);
+        return;
+      }
+    } else {
+      const profile = plan.value.profiles.find(
+        (item) => item.id === selectedProfile.value,
+      );
+      if (!profile) return;
+      profile.name = name;
+    }
+  }
+  dirty.value = true;
+  profileDialog.value = null;
+}
 
 const labels = computed(() =>
   entityLabels(props.state.hass, [
@@ -104,7 +246,7 @@ const excludedEntities = computed(() => [
       .filter((state) => state.attributes.casper_control)
       .map((state) => state.entity_id),
     ...(newEntity.value
-      ? (plan.value?.entries ?? [])
+      ? profileEntries.value
           .map((item) => item.entity_id)
           .filter((id) => id !== entity.value)
       : []),
@@ -116,7 +258,7 @@ async function discard(): Promise<void> {
   windowDraft.value = null;
   if (await load()) {
     dirty.value = false;
-    cancelActiveEntities.value = [];
+    cancelActiveProfileEntities.value = [];
   }
 }
 function newEntry(): void {
@@ -177,8 +319,8 @@ function applyEntry(): void {
     error.value = t("invalid_script");
     return;
   }
-  plan.value.entries = [
-    ...plan.value.entries.filter((entry) => entry.id !== item.id),
+  profileEntries.value = [
+    ...profileEntries.value.filter((entry) => entry.id !== item.id),
     { ...item },
   ];
   draft.value = null;
@@ -187,19 +329,33 @@ function applyEntry(): void {
 }
 function deleteEntry(id: string): void {
   if (!plan.value) return;
-  plan.value.entries = plan.value.entries.filter((entry) => entry.id !== id);
+  profileEntries.value = profileEntries.value.filter(
+    (entry) => entry.id !== id,
+  );
   draft.value = null;
   dirty.value = true;
 }
 function clearEntityEntries(): void {
   if (!plan.value || !entity.value) return;
-  const entries = plan.value.entries.filter(
+  const removed = profileEntries.value.filter(
+    (item) => item.entity_id === entity.value,
+  );
+  const entries = profileEntries.value.filter(
     (item) => item.entity_id !== entity.value,
   );
-  if (entries.length === plan.value.entries.length) return;
-  plan.value.entries = entries;
-  if (!cancelActiveEntities.value.includes(entity.value)) {
-    cancelActiveEntities.value.push(entity.value);
+  if (!removed.length) return;
+  profileEntries.value = entries;
+  if (
+    !cancelActiveProfileEntities.value.some(
+      (item) =>
+        item.profile_id === selectedProfile.value &&
+        item.entity_id === entity.value,
+    )
+  ) {
+    cancelActiveProfileEntities.value.push({
+      profile_id: selectedProfile.value,
+      entity_id: entity.value,
+    });
   }
   dirty.value = true;
 }
@@ -217,11 +373,15 @@ function newWindow(): void {
     start: "",
     end: "",
     enabled: true,
+    profile_id: selectedProfile.value,
   };
 }
 function editWindow(item: ControlWindow): void {
   windowError.value = "";
-  windowDraft.value = { ...item };
+  windowDraft.value = {
+    ...item,
+    profile_id: item.profile_id ?? DEFAULT_PROFILE_ID,
+  };
 }
 function cancelWindow(): void {
   windowDraft.value = null;
@@ -270,7 +430,7 @@ async function learn(
 function applyProposals(chosen: Entry[]): void {
   if (!plan.value) return;
   try {
-    plan.value.entries = mergeHistoryEntries(plan.value.entries, chosen);
+    profileEntries.value = mergeHistoryEntries(profileEntries.value, chosen);
   } catch (err) {
     if (!(err instanceof RangeError)) throw err;
     historyError.value = t("history_merge_error");
@@ -300,7 +460,7 @@ function addForEntity(id: string): void {
 
 function updateEntry(updated: Entry): void {
   if (!plan.value) return;
-  plan.value.entries = plan.value.entries.map((item) =>
+  profileEntries.value = profileEntries.value.map((item) =>
     item.id === updated.id ? updated : item,
   );
   dirty.value = true;
@@ -396,6 +556,8 @@ function toggleMenu(event: Event): void {
         :schedule-enabled="plan.schedule_enabled"
         :busy="busy"
         :windows="plan.windows"
+        :profiles="plan.profiles"
+        :hass="state.hass"
         :timezone="state.hass?.config.time_zone ?? ''"
         :error="windowError"
         @add="newWindow"
@@ -405,6 +567,83 @@ function toggleMenu(event: Event): void {
         @cancel="cancelWindow"
         @toggle-schedule="toggleSchedule"
       />
+      <section>
+        <h2>{{ t("profiles") }}</h2>
+        <p class="muted">{{ t("profiles_help") }}</p>
+        <HaSelect
+          v-model="selectedProfile"
+          :hass="state.hass"
+          :label="t('edit_profile')"
+          :options="profileOptions"
+        />
+        <div class="row">
+          <ha-button @click="openProfileDialog('new')">{{
+            t("profile_new")
+          }}</ha-button>
+          <ha-button @click="openProfileDialog('rename')">{{
+            t("profile_rename")
+          }}</ha-button>
+          <ha-button
+            variant="danger"
+            :disabled="profileUsed || plan.profiles.length <= 1"
+            @click="openProfileDialog('delete')"
+            >{{ t("profile_delete") }}</ha-button
+          >
+        </div>
+        <p v-if="profileUsed || plan.profiles.length <= 1" class="muted">
+          {{ t("profile_delete_blocked") }}
+        </p>
+      </section>
+      <ModalDialog
+        v-if="profileDialog"
+        labelledby="profile-dialog-title"
+        @close="profileDialog = null"
+      >
+        <h3 id="profile-dialog-title">
+          {{
+            t(
+              profileDialog === "new"
+                ? "profile_new"
+                : profileDialog === "rename"
+                  ? "profile_rename"
+                  : "profile_delete",
+            )
+          }}
+        </h3>
+        <p v-if="profileError" class="notice error" role="alert">
+          {{ profileError }}
+        </p>
+        <template v-if="profileDialog !== 'delete'">
+          <ha-input
+            :label.prop="t('profile_name')"
+            :value.prop="profileName"
+            @input="profileName = inputValue($event)"
+          />
+          <ha-checkbox
+            v-if="profileDialog === 'new'"
+            :checked.prop="copyProfile"
+            @change="copyProfile = checkedValue($event)"
+            >{{ t("profile_copy") }}</ha-checkbox
+          >
+        </template>
+        <p v-else>
+          {{
+            t("profile_delete_confirm", {
+              name: plan.profiles.find(
+                (profile) => profile.id === selectedProfile,
+              )?.name,
+            })
+          }}
+        </p>
+        <div class="row">
+          <ha-button appearance="accent" @click="applyProfile">{{
+            t(profileDialog === "delete" ? "delete" : "apply")
+          }}</ha-button>
+          <ha-button appearance="plain" @click="profileDialog = null">{{
+            t("cancel")
+          }}</ha-button>
+        </div>
+      </ModalDialog>
       <ScheduleDialog
         v-if="scheduleOpen"
         :hass="state.hass"
@@ -412,7 +651,7 @@ function toggleMenu(event: Event): void {
         :entity-name="name(entity)"
         :new-entity="newEntity"
         :busy="busy"
-        :entries="plan.entries"
+        :entries="profileEntries"
         :days="DAYS"
         :domains="deviceDomains"
         :exclude="excludedEntities"
@@ -452,7 +691,7 @@ function toggleMenu(event: Event): void {
       />
       <OverviewSection
         :hass="state.hass"
-        :entries="plan.entries"
+        :entries="profileEntries"
         :days="DAYS"
         :entity-names="labels"
         :busy="busy"
@@ -476,12 +715,17 @@ function toggleMenu(event: Event): void {
             <span
               >{{ name(item.entity_id) }} ·
               {{
+                plan.profiles.find((profile) => profile.id === item.profile_id)
+                  ?.name
+              }}
+              · <span class="preview-start">{{ t("preview_start") }}</span>
+              {{
                 new Date(item.start).toLocaleString(
                   state.hass?.language.replaceAll("_", "-"),
                   { timeZone: state.hass?.config.time_zone },
                 )
               }}
-              –
+              – <span class="preview-end">{{ t("preview_end") }}</span>
               {{
                 new Date(item.end).toLocaleString(
                   state.hass?.language.replaceAll("_", "-"),
@@ -489,7 +733,17 @@ function toggleMenu(event: Event): void {
                 )
               }}</span
             >
-            <span>{{ t(item.selected ? "selected" : "skipped") }}</span>
+            <span v-if="item.selected" class="preview-selected">{{
+              t("selected")
+            }}</span>
+            <span v-else class="preview-skipped">
+              {{ t("skipped") }}:
+              {{
+                item.skip_reasons
+                  .map((reason) => t(`skip_reason_${reason}`))
+                  .join(", ")
+              }}
+            </span>
           </li>
         </ul>
         <p v-if="!plan.preview.length">{{ t("no_preview") }}</p>
