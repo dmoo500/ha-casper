@@ -27,7 +27,7 @@ The isolated tests currently use Home Assistant 2026.10.4. Compatibility with ot
 
 ## Installation
 
-CASPER is not yet listed in the Home Assistant Marketplace or HACS. Download a [release](https://github.com/dmoo500/ha-casper/releases) or clone the `main` branch, then copy `custom_components/casper_presence`, including its `frontend` and `translations` folders, into your Home Assistant configuration directory:
+CASPER is not yet listed in the Home Assistant Marketplace or the HACS default catalog. In HACS, add `https://github.com/dmoo500/ha-casper` as a custom repository in the **Integration** category, then install CASPER. Alternatively, download a [release](https://github.com/dmoo500/ha-casper/releases) or clone the `main` branch and copy `custom_components/casper_presence`, including its `frontend` and `translations` folders, into your Home Assistant configuration directory:
 
 ```text
 <config>/

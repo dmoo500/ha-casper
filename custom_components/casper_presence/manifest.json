@@ -1,12 +1,13 @@
 {
   "domain": "casper_presence",
   "name": "CASPER",
-  "after_dependencies": ["panel_custom"],
+  "after_dependencies": ["logbook", "panel_custom"],
   "codeowners": ["@dmoo500"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "recorder", "websocket_api"],
   "documentation": "https://github.com/dmoo500/ha-casper",
   "integration_type": "service",
   "iot_class": "local_push",
+  "issue_tracker": "https://github.com/dmoo500/ha-casper/issues",
   "version": "0.2.0b2"
 }
