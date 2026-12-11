@@ -13,7 +13,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 )
 
 from custom_components.casper_presence.history import async_learn, period_days
-from custom_components.casper_presence.model import control_time
+from custom_components.casper_presence.model import DEFAULT_PROFILE_ID, control_time
 
 
 @pytest.fixture
@@ -268,6 +268,40 @@ async def test_setup_switch_and_websocket(
     assert response["result"]["enabled"] is False
     assert response["result"]["schedule_enabled"] is False
     assert response["result"]["windows"] == [window, disabled_window]
+    profile_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": profile_id, "name": "Holiday"},
+    ]
+    assigned = window | {"profile_id": profile_id}
+    await client.send_json(
+        {
+            "id": 8,
+            "type": "casper_presence/save",
+            "revision": response["result"]["revision"],
+            "entries": [],
+            "windows": [assigned, disabled_window],
+            "profiles": profiles,
+            "cancel_active_profile_entities": [
+                {"profile_id": profile_id, "entity_id": "light.recorded"}
+            ],
+        }
+    )
+    saved = await client.receive_json()
+    assert saved["success"]
+    await client.send_json(
+        {
+            "id": 9,
+            "type": "casper_presence/save",
+            "revision": saved["result"]["revision"],
+            "entries": [],
+            "windows": [assigned],
+            "profiles": profiles[:1],
+        }
+    )
+    assert not (await client.receive_json())["success"]
+    await client.send_json({"id": 10, "type": "casper_presence/get"})
+    assert (await client.receive_json())["result"]["profiles"] == profiles
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 

@@ -23,7 +23,7 @@ The isolated tests currently use Home Assistant 2026.10.4. Compatibility with ot
 - Add random timing variation and a probability to each entry.
 - Review suggestions from Recorder history before adding them to a schedule.
 - Turn lights and switches on or off, open or close covers, and control media players or start Home Assistant scripts.
-- Review the generated times in the seven-day preview. The panel is available in English and German.
+- Review the generated start and end times and reasons for skipped entries in the seven-day preview. The panel is available in English and German.
 
 ## Installation
 
@@ -44,11 +44,12 @@ The local source tree must include the built frontend bundle. If you have change
 1. Select **Add new entity** under **All entries**, then choose a test device in the dialog using the searchable entity picker. Entities with existing entries are not offered here.
 2. Add an entry manually or analyse its history and review the proposed entries in the dialog. The calendar groups weekdays under each week and can be scrolled horizontally. Adjust times, duration, probability, random variation and actions as needed.
 3. Use **All entries** to review and edit weekly entries in a shared calendar or separate calendars grouped by area or label. Labels on entities, their devices and their effective areas are included; an entity with several labels appears in each group. Use the controls beside an entity to open its Home Assistant information, add another entry, open its weekly schedule or hide it from the view. Hiding an entity applies to all groups but does not change its entries or execution. Save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
-4. Add an enabled activation period with a start and end date and enable the schedule. The simulation status shows whether the current time is inside a period.
+4. Create named profiles such as summer or Christmas holidays, each with its own entries. You can start with an empty profile or copy the currently selected profile. Choose the profile to edit above the calendar; this does not change the active simulation.
+5. Add an enabled activation period with a start and end date, choose its profile and enable the schedule. The simulation status shows whether the current time is inside a period.
 
 The device calendar initially shows two weeks and the overview starts with one week. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. Drag an entry to move it, or drag its top or bottom edge to adjust its start or end. The calendars show one example of each weekly entry rather than every repetition.
 
-In an entity's weekly schedule, you can remove all its entries after confirmation and save the plan to start over. Saving also cancels pending end actions for that entity without changing the device's current state. This does not remove other entities' entries, activation periods or Recorder history.
+In an entity's weekly schedule, you can remove all its entries in the selected profile after confirmation and save the plan to start over. Saving also cancels pending end actions for that entity in that profile without changing the device's current state. This does not remove entries in other profiles, other entities' entries, activation periods or Recorder history.
 
 While simulation is active, the overview marks the current day and time in Home Assistant's time zone. The last attempted device action and its result remain visible after restart. CASPER also adds an entry to the target entity's Home Assistant activity log; Recorder and Logbook settings may affect whether it is visible.
 
@@ -56,7 +57,13 @@ While simulation is active, the overview marks the current day and time in Home 
 
 CASPER only runs device actions at their scheduled times inside an enabled activation period, including its start but excluding its end. Without an active period, no device actions run. Enabled activation periods cannot overlap.
 
+Every activation period uses one profile. Existing plans and periods are migrated to a profile named **Standard**. Profiles can be renamed, created empty or copied; deleting a profile requires first removing or reassigning all its activation periods, including disabled ones. At least one profile must remain. Profile and period edits take effect only after saving.
+
+Back up Home Assistant before upgrading. Earlier CASPER versions cannot read plans containing profiles; restoring a pre-upgrade backup is necessary if you downgrade.
+
 The schedule switch pauses or enables simulation. Pausing it or reaching the end of an activation period does not change devices. Missed device starts or ends are not replayed when a period begins, the schedule is resumed or Home Assistant restarts. For example, an entry from 08:00 to 12:00 is not started when the activation period begins at 09:00; an entry started at 10:00 is not stopped at 12:00 if the activation period ended at 11:00. Plan and test boundaries carefully so devices are not left in an unwanted state.
+
+An action started in one activation period cannot run its end action in a different period, even when the periods touch or use the same profile. A new profile's scheduled actions run normally within its own period; no action is run merely because the profile changes.
 
 Activation times use the time zone configured in Home Assistant. A nonexistent or ambiguous local time during a daylight-saving transition is rejected. After restart or an edit to the periods, the status immediately reflects the current time, but no missed device actions are replayed.
 
