@@ -17,6 +17,6 @@ onBeforeUnmount(() => {
     :aria-labelledby="labelledby"
     @cancel.prevent="emit('close')"
   >
-    <slot></slot>
+    <slot />
   </dialog>
 </template>
