@@ -28,7 +28,7 @@
     "eslint-plugin-vue": "10.11.1",
     "oxlint": "^1.93.0",
     "prettier": "3.10.1",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "typescript-eslint": "^8.72.1",
     "vite": "^8.3.8",
     "vue-tsc": "3.3.13"
