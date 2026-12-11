@@ -112,7 +112,7 @@ These are planned times, not guarantees that an action will run: skipped overlap
 
 ## Development
 
-The isolated Python test environment uses Python 3.14.2 or newer for the current Home Assistant test dependency. The frontend checks have been run with Node.js 26.
+The isolated Python test environment uses Python 3.14.2 or newer for the current Home Assistant test dependency. CI runs the frontend checks with Node.js 24.
 
 ```bash
 python3 -m venv .venv
