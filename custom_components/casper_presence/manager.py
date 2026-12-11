@@ -2,6 +2,8 @@
 
 import asyncio
 import logging
+from bisect import bisect_right
+from collections.abc import Callable
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
@@ -15,7 +17,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, STORAGE_KEY, STORAGE_VERSION
-from .model import control_time, validate_plan
+from .model import DEFAULT_PROFILE_ID, control_time, validate_plan, validate_profiles
 from .schedule import occurrence
 
 _LOGGER = logging.getLogger(__name__)
@@ -56,6 +58,23 @@ class CasperManager:
         elif "schedule_enabled" not in loaded:
             loaded["schedule_enabled"] = True
         loaded["entries"], loaded["windows"] = validate_plan(loaded["entries"], loaded["windows"])
+        if "profiles" not in loaded:
+            loaded["profiles"] = [{"id": DEFAULT_PROFILE_ID, "name": "Standard"}]
+        loaded["profiles"] = validate_profiles(
+            loaded["profiles"], loaded["entries"], loaded["windows"]
+        )
+        for active in loaded["active"].values():
+            if "window_id" not in active:
+                date = datetime.fromisoformat(active["date"]).date()
+                item = occurrence(
+                    active["entry"], date, dt_util.get_default_time_zone(), loaded["seed"]
+                )
+                window = (
+                    self._window_at(loaded | {"schedule_enabled": True}, item.start)
+                    if item
+                    else None
+                )
+                active["window_id"] = window["id"] if window else None
         loaded["enabled"] = self._is_active(loaded, dt_util.utcnow())
         await self.store.async_save(loaded)
         self.data = loaded
@@ -66,17 +85,55 @@ class CasperManager:
         async_dispatcher_send(self.hass, SIGNAL_UPDATE)
 
     @staticmethod
-    def _is_active(data: dict, now: datetime) -> bool:
+    def _window_at(data: dict, now: datetime) -> dict | None:
         if not data["schedule_enabled"]:
-            return False
+            return None
         zone = dt_util.get_default_time_zone()
-        return any(
-            window["enabled"]
-            and control_time(window["start"], zone)
-            <= now.astimezone(UTC)
-            < control_time(window["end"], zone)
-            for window in data["windows"]
+        return next(
+            (
+                window
+                for window in data["windows"]
+                if window["enabled"]
+                and control_time(window["start"], zone)
+                <= now.astimezone(UTC)
+                < control_time(window["end"], zone)
+            ),
+            None,
         )
+
+    @classmethod
+    def _is_active(cls, data: dict, now: datetime) -> bool:
+        return cls._window_at(data, now) is not None
+
+    @staticmethod
+    def _matches_profile(window: dict | None, entry: dict) -> bool:
+        return bool(
+            window
+            and window.get("profile_id", DEFAULT_PROFILE_ID)
+            == entry.get("profile_id", DEFAULT_PROFILE_ID)
+        )
+
+    @staticmethod
+    def _window_lookup(data: dict) -> Callable[[datetime], dict | None]:
+        zone = dt_util.get_default_time_zone()
+        periods = sorted(
+            (
+                control_time(window["start"], zone),
+                control_time(window["end"], zone),
+                window,
+            )
+            for window in data["windows"]
+            if window["enabled"]
+        )
+        starts = [period[0] for period in periods]
+
+        def find(now: datetime) -> dict | None:
+            index = bisect_right(starts, now.astimezone(UTC)) - 1
+            if index >= 0 and now.astimezone(UTC) < periods[index][1]:
+                return periods[index][2]
+            return None
+
+        return find
 
     async def async_set_schedule_enabled(self, enabled: bool) -> None:
         """Enable or pause scheduled simulation without changing devices."""
@@ -92,6 +149,8 @@ class CasperManager:
         windows: list,
         revision: int,
         cancel_active_entities: list[str] | None = None,
+        profiles: list | None = None,
+        cancel_active_profile_entities: list[dict] | None = None,
     ) -> None:
         """Validate and atomically replace a plan if it is still current."""
         entries, windows = validate_plan(entries, windows)
@@ -102,14 +161,28 @@ class CasperManager:
         async with self.lock:
             if revision != self.data["revision"]:
                 raise PlanConflict("Plan changed; reload before saving")
+            if profiles is None:
+                if len(self.data["profiles"]) != 1:
+                    raise vol.Invalid("Reload the panel before saving profiles")
+                profiles = self.data["profiles"]
+            profiles = validate_profiles(profiles, entries, windows)
             data = deepcopy(self.data)
-            data.update(entries=entries, windows=windows, revision=revision + 1)
-            if cancel_active_entities:
-                cancelled = set(cancel_active_entities)
+            data.update(entries=entries, windows=windows, profiles=profiles, revision=revision + 1)
+            if cancel_active_entities or cancel_active_profile_entities:
+                cancelled = set(cancel_active_entities or [])
+                cancelled_pairs = {
+                    (item["profile_id"], item["entity_id"])
+                    for item in (cancel_active_profile_entities or [])
+                }
                 data["active"] = {
                     key: active
                     for key, active in data["active"].items()
                     if active["entry"]["entity_id"] not in cancelled
+                    and (
+                        active["entry"].get("profile_id", DEFAULT_PROFILE_ID),
+                        active["entry"]["entity_id"],
+                    )
+                    not in cancelled_pairs
                 }
             data["enabled"] = self._is_active(data, dt_util.utcnow())
             await self._save(data)
@@ -134,6 +207,7 @@ class CasperManager:
         assert zone is not None
         current = now.astimezone(UTC)
         limit = current + timedelta(days=7)
+        window_at = self._window_lookup(self.data)
         occurrences = []
         for entry in self.data["entries"]:
             first = local_now.date() - timedelta(days=1)
@@ -144,7 +218,8 @@ class CasperManager:
                     item
                     and item.selected
                     and current < item.start.astimezone(UTC) <= limit
-                    and self._is_active(self.data, item.start)
+                    and self.data["schedule_enabled"]
+                    and self._matches_profile(window_at(item.start), entry)
                 ):
                     occurrences.append((item.start.astimezone(UTC), entry, item))
                 day += timedelta(days=7)
@@ -154,13 +229,20 @@ class CasperManager:
             item["entry"]["id"]: {
                 "end": datetime.fromisoformat(item["end"]).astimezone(UTC),
                 "entry": item["entry"],
+                "window_id": item.get("window_id"),
             }
             for item in self.data["active"].values()
         }
         candidates = []
         for start, entry, item in occurrences:
             running = active.get(entry["id"])
-            if running and start <= running["end"]:
+            window = window_at(start)
+            if (
+                running
+                and window
+                and window["id"] == running["window_id"]
+                and start <= running["end"]
+            ):
                 running["end"] = max(running["end"], item.end.astimezone(UTC))
                 continue
             candidates.append(
@@ -175,7 +257,10 @@ class CasperManager:
             if (
                 current < item["end"] <= limit
                 and item["entry"]["end_action"] != "none"
-                and self._is_active(self.data, item["end"])
+                and self.data["schedule_enabled"]
+                and (window := window_at(item["end"]))
+                and window["id"] == item["window_id"]
+                and self._matches_profile(window, item["entry"])
             ):
                 candidates.append(
                     {
@@ -195,12 +280,25 @@ class CasperManager:
         zone = local_now.tzinfo
         assert zone is not None
         result = []
+        window_at = self._window_lookup(self.data)
         for entry in self.data["entries"]:
             first = local_now.date() - timedelta(days=(entry["duration"] + 1439) // 1440 + 1)
             day = first + timedelta(days=(entry["day"] - first.weekday()) % 7)
             while day <= local_now.date() + timedelta(days=7):
                 item = occurrence(entry, day, zone, self.data["seed"])
                 if item and item.end >= local_now and item.start < local_now + timedelta(days=7):
+                    window = window_at(item.start)
+                    matches = self._matches_profile(window, entry)
+                    if len(self.data["profiles"]) > 1 and window and not matches:
+                        day += timedelta(days=7)
+                        continue
+                    reasons = []
+                    if not self.data["schedule_enabled"]:
+                        reasons.append("schedule_paused")
+                    if not matches:
+                        reasons.append("no_activation_period")
+                    if not item.selected:
+                        reasons.append("random")
                     result.append(
                         {
                             "entry_id": item.entry_id,
@@ -208,7 +306,9 @@ class CasperManager:
                             "source_date": day.isoformat(),
                             "start": item.start.isoformat(),
                             "end": item.end.isoformat(),
-                            "selected": item.selected and self._is_active(self.data, item.start),
+                            "profile_id": entry.get("profile_id", DEFAULT_PROFILE_ID),
+                            "selected": not reasons,
+                            "skip_reasons": reasons,
                         }
                     )
                 day += timedelta(days=7)
@@ -238,14 +338,26 @@ class CasperManager:
                 return
 
             due = []
+            current_window = self._window_at(self.data, current)
             if self.data["enabled"]:
                 for offset in (-2, -1, 0, 1):
                     day = local_now.date() + timedelta(days=offset)
                     for entry in self.data["entries"]:
+                        if not self._matches_profile(current_window, entry):
+                            continue
                         item = occurrence(entry, day, zone, self.data["seed"])
                         if item and item.selected and item.start.astimezone(UTC) == minute:
                             due.append((entry, item))
                 due.sort(key=lambda value: value[0]["id"])
+
+            for key, active in list(self.data["active"].items()):
+                if current_window and (
+                    active.get("window_id") != current_window["id"]
+                    or not self._matches_profile(current_window, active["entry"])
+                ):
+                    data = deepcopy(self.data)
+                    data["active"].pop(key)
+                    await self._save(data)
 
             remaining = []
             for entry, item in due:
@@ -320,8 +432,14 @@ class CasperManager:
         }
         await self._save(data)
         current = dt_util.utcnow()
-        if current.replace(second=0, microsecond=0) != minute or not self._is_active(
-            self.data, current
+        window = self._window_at(self.data, current)
+        if (
+            current.replace(second=0, microsecond=0) != minute
+            or not self._matches_profile(window, entry)
+            or (
+                not starting
+                and (not window or self.data["active"][active_key].get("window_id") != window["id"])
+            )
         ):
             _LOGGER.warning("CASPER skipped delayed action %s for %s", key, entry["entity_id"])
             data = deepcopy(self.data)
@@ -376,6 +494,7 @@ class CasperManager:
                 "entry": entry,
                 "date": day,
                 "end": end.astimezone(UTC).isoformat(),
+                "window_id": window["id"],
             }
         else:
             data["active"].pop(active_key, None)

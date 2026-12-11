@@ -1,3 +1,5 @@
+export const DEFAULT_PROFILE_ID = "00000000-0000-4000-8000-000000000001";
+
 export interface State {
   entity_id: string;
   state: string;
@@ -48,6 +50,7 @@ export interface PanelState {
 
 export interface Entry {
   id: string;
+  profile_id?: string;
   entity_id: string;
   day: number;
   start: number;
@@ -65,18 +68,26 @@ export interface Entry {
 
 export interface ControlWindow {
   id: string;
+  profile_id?: string;
   start: string;
   end: string;
   enabled: boolean;
 }
 
+export interface Profile {
+  id: string;
+  name: string;
+}
+
 export interface Preview {
   entry_id: string;
+  profile_id: string;
   entity_id: string;
   source_date: string;
   start: string;
   end: string;
   selected: boolean;
+  skip_reasons: ("schedule_paused" | "no_activation_period" | "random")[];
 }
 
 export interface Plan {
@@ -84,6 +95,7 @@ export interface Plan {
   schedule_enabled: boolean;
   entries: Entry[];
   windows: ControlWindow[];
+  profiles: Profile[];
   revision: number;
   last_error: string | null;
   last_action?: {

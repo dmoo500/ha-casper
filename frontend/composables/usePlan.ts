@@ -11,7 +11,9 @@ export function usePlan(
   const busy = ref(false);
   const error = ref("");
   const dirty = ref(false);
-  const cancelActiveEntities = ref<string[]>([]);
+  const cancelActiveProfileEntities = ref<
+    { profile_id: string; entity_id: string }[]
+  >([]);
   let refreshTimer: ReturnType<typeof setInterval> | undefined;
 
   async function request<T>(
@@ -64,6 +66,8 @@ export function usePlan(
       );
       plan.value.schedule_enabled = enabled;
       plan.value.enabled = status.enabled;
+      const saved = await request<Plan>("get");
+      plan.value.preview = saved.preview;
       error.value = "";
     } catch (err) {
       error.value = message(err);
@@ -79,10 +83,11 @@ export function usePlan(
         revision: plan.value.revision,
         entries: plan.value.entries,
         windows: plan.value.windows,
-        cancel_active_entities: cancelActiveEntities.value,
+        profiles: plan.value.profiles,
+        cancel_active_profile_entities: cancelActiveProfileEntities.value,
       });
       dirty.value = false;
-      cancelActiveEntities.value = [];
+      cancelActiveProfileEntities.value = [];
       error.value = "";
       busy.value = false;
       await load();
@@ -112,6 +117,7 @@ export function usePlan(
               plan.value.schedule_enabled = status.schedule_enabled;
               plan.value.last_action = status.last_action;
               plan.value.last_error = status.last_error;
+              plan.value.preview = status.preview;
             }
           })
           .catch((err: unknown) => {
@@ -127,7 +133,7 @@ export function usePlan(
     busy,
     error,
     dirty,
-    cancelActiveEntities,
+    cancelActiveProfileEntities,
     request,
     message,
     load,

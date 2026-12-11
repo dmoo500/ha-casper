@@ -11,6 +11,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from custom_components.casper_presence.manager import CasperManager, PlanConflict
+from custom_components.casper_presence.model import DEFAULT_PROFILE_ID
 
 
 def make_entry(now, **overrides):
@@ -80,6 +81,205 @@ async def test_window_end_does_not_run_device_end_at_or_after_boundary(manager, 
     await manager.async_tick(now + timedelta(minutes=30))
     assert [call.args[1] for call in hass.services.async_call.await_args_list] == ["turn_on"]
     assert not manager.data["enabled"]
+
+
+async def test_existing_plan_migrates_to_standard_profile(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry, window = make_entry(now), window_for(now)
+    old = dict(manager.data)
+    old.pop("profiles")
+    old.update(entries=[entry], windows=[window])
+    await manager.store.async_save(old)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert restored.data["profiles"] == [{"id": DEFAULT_PROFILE_ID, "name": "Standard"}]
+    assert restored.data["entries"] == [entry]
+    assert restored.data["windows"] == [window]
+    await restored.async_tick(now)
+    assert hass.services.async_call.await_count == 1
+
+
+async def test_profile_switch_does_not_run_old_end_and_runs_new_profile(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Summer"},
+    ]
+    first = make_entry(now, duration=30)
+    second = make_entry(now + timedelta(minutes=30), profile_id=other_id, duration=10)
+    windows = [
+        window_for(now, timedelta(0), timedelta(minutes=30)),
+        window_for(now, timedelta(minutes=30), timedelta(hours=2)) | {"profile_id": other_id},
+    ]
+    await manager.async_save_plan([first, second], windows, 0, profiles=profiles)
+    await manager.async_tick(now)
+    assert manager.next_device_action(now)["entry_id"] == second["id"]
+    await manager.async_tick(now + timedelta(minutes=30))
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == [
+        "turn_on",
+        "turn_on",
+    ]
+    assert len(manager.data["active"]) == 1
+    await manager.async_tick(now + timedelta(minutes=40))
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == [
+        "turn_on",
+        "turn_on",
+        "turn_off",
+    ]
+
+
+async def test_profile_switch_discards_long_running_action_after_restart(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Winter"},
+    ]
+    first = make_entry(now, duration=60)
+    windows = [
+        window_for(now, timedelta(0), timedelta(minutes=30)),
+        window_for(now, timedelta(minutes=30), timedelta(hours=2)) | {"profile_id": other_id},
+    ]
+    await manager.async_save_plan([first], windows, 0, profiles=profiles)
+    await manager.async_tick(now)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    await restored.async_tick(now + timedelta(minutes=30))
+    await restored.async_tick(now + timedelta(minutes=60))
+    assert not restored.data["active"]
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == ["turn_on"]
+
+
+async def test_migrated_active_action_survives_pause_within_same_period(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry, window = make_entry(now), window_for(now)
+    await manager.async_save_plan([entry], [window], 0)
+    await manager.async_tick(now)
+    await manager.async_set_schedule_enabled(False)
+    old = dict(manager.data)
+    old.pop("profiles")
+    old["active"] = {
+        key: {k: v for k, v in active.items() if k != "window_id"}
+        for key, active in old["active"].items()
+    }
+    await manager.store.async_save(old)
+    restored = CasperManager(hass)
+    await restored.async_load()
+    assert next(iter(restored.data["active"].values()))["window_id"] == window["id"]
+    await restored.async_set_schedule_enabled(True)
+    await restored.async_tick(now + timedelta(minutes=30))
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == [
+        "turn_on",
+        "turn_off",
+    ]
+
+
+async def test_preview_includes_only_period_profile(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Winter"},
+    ]
+    standard = make_entry(now + timedelta(minutes=1))
+    winter = make_entry(now + timedelta(minutes=1), profile_id=other_id)
+    window = window_for(now, timedelta(0), timedelta(days=2)) | {"profile_id": other_id}
+    await manager.async_save_plan([standard, winter], [window], 0, profiles=profiles)
+    result = manager.preview(now)
+    assert [(item["entry_id"], item["profile_id"], item["selected"]) for item in result] == [
+        (winter["id"], other_id, True)
+    ]
+    assert manager.next_device_action(now)["entry_id"] == winter["id"]
+
+
+async def test_preview_explains_all_reasons_for_skipping(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry = make_entry(now + timedelta(minutes=1), probability=50)
+    await manager.async_save_plan([entry], [], 0)
+    manager.data["seed"] = "preview-test"
+    manager.data["entries"][0]["probability"] = 0
+    await manager.async_set_schedule_enabled(False)
+    item = manager.preview(now)[0]
+    assert not item["selected"]
+    assert item["skip_reasons"] == ["schedule_paused", "no_activation_period", "random"]
+
+    await manager.async_set_schedule_enabled(True)
+    manager.data["entries"][0]["probability"] = 100
+    item = manager.preview(now)[0]
+    assert item["skip_reasons"] == ["no_activation_period"]
+
+    manager.data["windows"] = [window_for(now)]
+    item = manager.preview(now)[0]
+    assert item["selected"]
+    assert item["skip_reasons"] == []
+
+
+async def test_preview_shows_entries_without_period_when_multiple_profiles_exist(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Winter"},
+    ]
+    standard = make_entry(now + timedelta(minutes=1))
+    winter = make_entry(now + timedelta(minutes=1), profile_id=other_id)
+    await manager.async_save_plan([standard, winter], [], 0, profiles=profiles)
+    result = manager.preview(now)
+    assert {item["entry_id"] for item in result} == {standard["id"], winter["id"]}
+    assert all(item["skip_reasons"] == ["no_activation_period"] for item in result)
+
+
+async def test_profiles_validate_references_and_revision_atomically(manager):
+    now = dt_util.now()
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Winter"},
+    ]
+    window = window_for(now) | {"profile_id": other_id}
+    await manager.async_save_plan([], [window], 0, profiles=profiles)
+    with pytest.raises(vol.Invalid):
+        await manager.async_save_plan([], [window], 1, profiles=profiles[:1])
+    with pytest.raises(vol.Invalid):
+        await manager.async_save_plan([], [], 1, profiles=[profiles[0], profiles[0]])
+    with pytest.raises(PlanConflict):
+        await manager.async_save_plan([], [], 0, profiles=profiles[:1])
+    assert manager.data["windows"] == [window]
+    assert manager.data["profiles"] == profiles
+
+
+async def test_cancel_entity_is_scoped_to_its_profile(manager, hass):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Winter"},
+    ]
+    entry = make_entry(now, profile_id=other_id)
+    window = window_for(now) | {"profile_id": other_id}
+    await manager.async_save_plan([entry], [window], 0, profiles=profiles)
+    await manager.async_tick(now)
+    await manager.async_save_plan(
+        [entry],
+        [window],
+        1,
+        profiles=profiles,
+        cancel_active_profile_entities=[
+            {"profile_id": DEFAULT_PROFILE_ID, "entity_id": "light.test"}
+        ],
+    )
+    assert len(manager.data["active"]) == 1
+    await manager.async_save_plan(
+        [],
+        [window],
+        2,
+        profiles=profiles,
+        cancel_active_profile_entities=[{"profile_id": other_id, "entity_id": "light.test"}],
+    )
+    assert not manager.data["active"]
+    await manager.async_tick(now + timedelta(minutes=30))
+    assert [call.args[1] for call in hass.services.async_call.await_args_list] == ["turn_on"]
 
 
 async def test_removing_entry_cancels_its_pending_end_without_switching_device(manager, hass):

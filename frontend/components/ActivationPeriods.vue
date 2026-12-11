@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import ModalDialog from "./ModalDialog.vue";
+import HaSelect from "./HaSelect.vue";
 import { checkedValue, inputValue } from "../helpers/ha";
-import type { ControlWindow } from "../types";
+import { DEFAULT_PROFILE_ID } from "../types";
+import type { ControlWindow, HomeAssistant, Profile } from "../types";
 
-defineProps<{
+const props = defineProps<{
   enabled: boolean;
   scheduleEnabled: boolean;
   busy: boolean;
   windows: ControlWindow[];
   timezone: string;
   error: string;
+  profiles: Profile[];
+  hass: HomeAssistant | null;
 }>();
 const draft = defineModel<ControlWindow | null>("draft", { required: true });
 const emit = defineEmits<{
@@ -22,6 +26,13 @@ const emit = defineEmits<{
   toggleSchedule: [];
 }>();
 const { t } = useI18n();
+function profileName(window: ControlWindow): string {
+  return (
+    props.profiles.find(
+      (profile) => profile.id === (window.profile_id ?? DEFAULT_PROFILE_ID),
+    )?.name ?? ""
+  );
+}
 </script>
 
 <template>
@@ -43,6 +54,8 @@ const { t } = useI18n();
         <span>
           {{ window.start.replace("T", " ") }} –
           {{ window.end.replace("T", " ") }}
+          ·
+          {{ profileName(window) }}
           {{ window.enabled ? "" : t("inactive") }}
         </span>
         <ha-button appearance="plain" @click="emit('edit', window)">{{
@@ -66,6 +79,18 @@ const { t } = useI18n();
       <h3 id="window-dialog-title">{{ t("edit_window") }}</h3>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
       <p class="muted">{{ t("timezone", { zone: timezone }) }}</p>
+      <HaSelect
+        v-if="draft.profile_id"
+        v-model="draft.profile_id"
+        :hass="hass"
+        :label="t('profile')"
+        :options="
+          profiles.map((profile) => ({
+            value: profile.id,
+            label: profile.name,
+          }))
+        "
+      />
       <div class="row">
         <ha-input
           type="datetime-local"
