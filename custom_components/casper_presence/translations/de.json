@@ -85,6 +85,8 @@
     "labels_loading": "Lade Labels…", "labels_error": "Die Home-Assistant-Labels konnten nicht geladen werden.", "labels_refresh": "Labels aktualisieren",
     "preview": "Vorschau der nächsten sieben Tage", "saved_preview": "Die Vorschau zeigt den zuletzt gespeicherten Plan.",
     "selected": "ausgewählt", "skipped": "diesmal ausgelassen", "no_preview": "Keine geplanten Einträge.",
+    "preview_start": "Beginn", "preview_end": "Ende",
+    "skip_reason_schedule_paused": "Zeitplan pausiert", "skip_reason_no_activation_period": "kein passender Aktivierungszeitraum", "skip_reason_random": "zufällig nicht ausgewählt",
     "not_connected": "Home Assistant ist nicht verbunden",
     "invalid_entry": "Bitte gültige Zeiten, Dauer und Zufallswerte eingeben.",
     "invalid_media": "Bitte Medien-ID und Medientyp eingeben.", "invalid_script": "Bitte ein Script auswählen.",

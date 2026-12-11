@@ -85,6 +85,8 @@
     "labels_loading": "Loading labels…", "labels_error": "Unable to load Home Assistant labels.", "labels_refresh": "Refresh labels",
     "preview": "Next seven days", "saved_preview": "The preview shows the last saved plan.",
     "selected": "selected", "skipped": "skipped this time", "no_preview": "No scheduled entries.",
+    "preview_start": "Start", "preview_end": "End",
+    "skip_reason_schedule_paused": "schedule paused", "skip_reason_no_activation_period": "no matching activation period", "skip_reason_random": "not selected randomly",
     "not_connected": "Home Assistant is not connected",
     "invalid_entry": "Enter valid times, duration and randomisation values.",
     "invalid_media": "Enter a media ID and media type.", "invalid_script": "Select a script.",

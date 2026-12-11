@@ -23,7 +23,7 @@ The isolated tests currently use Home Assistant 2026.10.4. Compatibility with ot
 - Add random timing variation and a probability to each entry.
 - Review suggestions from Recorder history before adding them to a schedule.
 - Turn lights and switches on or off, open or close covers, and control media players or start Home Assistant scripts.
-- Review the generated times in the seven-day preview. The panel is available in English and German.
+- Review the generated start and end times and reasons for skipped entries in the seven-day preview. The panel is available in English and German.
 
 ## Installation
 

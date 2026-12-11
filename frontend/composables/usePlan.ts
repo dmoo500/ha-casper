@@ -66,6 +66,8 @@ export function usePlan(
       );
       plan.value.schedule_enabled = enabled;
       plan.value.enabled = status.enabled;
+      const saved = await request<Plan>("get");
+      plan.value.preview = saved.preview;
       error.value = "";
     } catch (err) {
       error.value = message(err);
@@ -115,6 +117,7 @@ export function usePlan(
               plan.value.schedule_enabled = status.schedule_enabled;
               plan.value.last_action = status.last_action;
               plan.value.last_error = status.last_error;
+              plan.value.preview = status.preview;
             }
           })
           .catch((err: unknown) => {

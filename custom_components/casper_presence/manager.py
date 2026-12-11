@@ -287,10 +287,18 @@ class CasperManager:
             while day <= local_now.date() + timedelta(days=7):
                 item = occurrence(entry, day, zone, self.data["seed"])
                 if item and item.end >= local_now and item.start < local_now + timedelta(days=7):
-                    matches = self._matches_profile(window_at(item.start), entry)
-                    if len(self.data["profiles"]) > 1 and not matches:
+                    window = window_at(item.start)
+                    matches = self._matches_profile(window, entry)
+                    if len(self.data["profiles"]) > 1 and window and not matches:
                         day += timedelta(days=7)
                         continue
+                    reasons = []
+                    if not self.data["schedule_enabled"]:
+                        reasons.append("schedule_paused")
+                    if not matches:
+                        reasons.append("no_activation_period")
+                    if not item.selected:
+                        reasons.append("random")
                     result.append(
                         {
                             "entry_id": item.entry_id,
@@ -299,7 +307,8 @@ class CasperManager:
                             "start": item.start.isoformat(),
                             "end": item.end.isoformat(),
                             "profile_id": entry.get("profile_id", DEFAULT_PROFILE_ID),
-                            "selected": item.selected and self.data["schedule_enabled"] and matches,
+                            "selected": not reasons,
+                            "skip_reasons": reasons,
                         }
                     )
                 day += timedelta(days=7)

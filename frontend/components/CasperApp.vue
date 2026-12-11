@@ -718,14 +718,14 @@ function toggleMenu(event: Event): void {
                 plan.profiles.find((profile) => profile.id === item.profile_id)
                   ?.name
               }}
-              ·
+              · <span class="preview-start">{{ t("preview_start") }}</span>
               {{
                 new Date(item.start).toLocaleString(
                   state.hass?.language.replaceAll("_", "-"),
                   { timeZone: state.hass?.config.time_zone },
                 )
               }}
-              –
+              – <span class="preview-end">{{ t("preview_end") }}</span>
               {{
                 new Date(item.end).toLocaleString(
                   state.hass?.language.replaceAll("_", "-"),
@@ -733,7 +733,17 @@ function toggleMenu(event: Event): void {
                 )
               }}</span
             >
-            <span>{{ t(item.selected ? "selected" : "skipped") }}</span>
+            <span v-if="item.selected" class="preview-selected">{{
+              t("selected")
+            }}</span>
+            <span v-else class="preview-skipped">
+              {{ t("skipped") }}:
+              {{
+                item.skip_reasons
+                  .map((reason) => t(`skip_reason_${reason}`))
+                  .join(", ")
+              }}
+            </span>
           </li>
         </ul>
         <p v-if="!plan.preview.length">{{ t("no_preview") }}</p>

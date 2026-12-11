@@ -193,6 +193,43 @@ async def test_preview_includes_only_period_profile(manager):
     assert manager.next_device_action(now)["entry_id"] == winter["id"]
 
 
+async def test_preview_explains_all_reasons_for_skipping(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry = make_entry(now + timedelta(minutes=1), probability=50)
+    await manager.async_save_plan([entry], [], 0)
+    manager.data["seed"] = "preview-test"
+    manager.data["entries"][0]["probability"] = 0
+    await manager.async_set_schedule_enabled(False)
+    item = manager.preview(now)[0]
+    assert not item["selected"]
+    assert item["skip_reasons"] == ["schedule_paused", "no_activation_period", "random"]
+
+    await manager.async_set_schedule_enabled(True)
+    manager.data["entries"][0]["probability"] = 100
+    item = manager.preview(now)[0]
+    assert item["skip_reasons"] == ["no_activation_period"]
+
+    manager.data["windows"] = [window_for(now)]
+    item = manager.preview(now)[0]
+    assert item["selected"]
+    assert item["skip_reasons"] == []
+
+
+async def test_preview_shows_entries_without_period_when_multiple_profiles_exist(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    other_id = str(uuid4())
+    profiles = [
+        {"id": DEFAULT_PROFILE_ID, "name": "Standard"},
+        {"id": other_id, "name": "Winter"},
+    ]
+    standard = make_entry(now + timedelta(minutes=1))
+    winter = make_entry(now + timedelta(minutes=1), profile_id=other_id)
+    await manager.async_save_plan([standard, winter], [], 0, profiles=profiles)
+    result = manager.preview(now)
+    assert {item["entry_id"] for item in result} == {standard["id"], winter["id"]}
+    assert all(item["skip_reasons"] == ["no_activation_period"] for item in result)
+
+
 async def test_profiles_validate_references_and_revision_atomically(manager):
     now = dt_util.now()
     other_id = str(uuid4())

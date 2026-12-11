@@ -87,6 +87,7 @@ export interface Preview {
   start: string;
   end: string;
   selected: boolean;
+  skip_reasons: ("schedule_paused" | "no_activation_period" | "random")[];
 }
 
 export interface Plan {
