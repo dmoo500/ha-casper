@@ -12,6 +12,7 @@ _DAY = vol.All(int, vol.Range(min=0, max=6))
 _MINUTE = vol.All(int, vol.Range(min=0, max=1439))
 _DURATION = vol.All(int, vol.Range(min=1, max=52 * 7 * 1440))
 PROBABILITIES = (50, 75, 90, 100)
+DEFAULT_PROFILE_ID = "00000000-0000-4000-8000-000000000001"
 
 
 def probability_level(value: int) -> int:
@@ -68,6 +69,7 @@ def control_time(value: str, zone: tzinfo) -> datetime:
 ENTRY_SCHEMA = vol.Schema(
     {
         vol.Required("id"): _id,
+        vol.Optional("profile_id"): _id,
         vol.Required("entity_id"): _entity,
         vol.Required("day"): _DAY,
         vol.Required("start"): _MINUTE,
@@ -87,11 +89,30 @@ ENTRY_SCHEMA = vol.Schema(
 WINDOW_SCHEMA = vol.Schema(
     {
         vol.Required("id"): _id,
+        vol.Optional("profile_id"): _id,
         vol.Required("start"): str,
         vol.Required("end"): str,
         vol.Required("enabled"): bool,
     }
 )
+
+PROFILE_SCHEMA = vol.Schema(
+    {
+        vol.Required("id"): _id,
+        vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=100)),
+    }
+)
+
+
+def validate_profiles(profiles: list, entries: list, windows: list) -> list[dict]:
+    """Validate profiles and all references, including disabled periods."""
+    profiles = vol.All(list, vol.Length(min=1, max=100), [PROFILE_SCHEMA])(profiles)
+    ids = [profile["id"] for profile in profiles]
+    if len(set(ids)) != len(ids) or len({p["name"].casefold() for p in profiles}) != len(ids):
+        raise vol.Invalid("Profile IDs and names must be unique")
+    if any(item.get("profile_id", DEFAULT_PROFILE_ID) not in ids for item in entries + windows):
+        raise vol.Invalid("Every entry and activation period must reference an existing profile")
+    return profiles
 
 
 def validate_plan(entries: list, windows: list) -> tuple[list[dict], list[dict]]:
