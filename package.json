@@ -9,9 +9,11 @@
     "lint:check": "oxlint --deny-warnings && npm run lint:eslint && npm run format:check",
     "lint:oxlint": "oxlint --deny-warnings",
     "lint:eslint": "eslint . --max-warnings=0",
-    "format": "prettier --write \"**/*.{js,cjs,ts,vue}\"",
-    "format:check": "prettier --check \"**/*.{js,cjs,ts,vue}\"",
-    "test": "node --experimental-strip-types --test tests/frontend/*.test.ts"
+    "format": "prettier --write \"**/*.{js,cjs,mjs,ts,vue}\"",
+    "format:check": "prettier --check \"**/*.{js,cjs,mjs,ts,vue}\"",
+    "test": "node --experimental-strip-types --test tests/frontend/*.test.ts",
+    "test:browser": "node --test tests/browser/*.test.mjs",
+    "screenshots": "npm run build && node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@kipk/load-ha-components": "2.1.0",
@@ -27,6 +29,7 @@
     "eslint-plugin-oxlint": "^1.97.0",
     "eslint-plugin-vue": "10.13.0",
     "oxlint": "^1.97.0",
+    "playwright": "1.66.0",
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.75.0",

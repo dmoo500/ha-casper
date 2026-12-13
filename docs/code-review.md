@@ -9,6 +9,7 @@ These checks are applied to every substantial change before it is committed or r
 - Review correctness, concurrency (event loop versus executor), error handling, performance, data compatibility and test coverage.
 - Run the focused automated tests and, when useful and feasible, a realistic manual test. Never change data in a live Home Assistant installation without approval.
 - Summarize findings, changes, tests and remaining limitations.
+- Update affected documentation, workflow diagrams and screenshots whenever the described behaviour changes.
 
 ## Structural refactoring
 
