@@ -1,5 +1,5 @@
 import { onUnmounted, type Ref } from "vue";
-import { moveEntry, resizeEntry, resizeEntryStart } from "../helpers/time";
+import { moveEntry, resizeEntry, resizeEntryStart } from "../helpers/time.ts";
 import type { Entry } from "../types";
 
 const DAY_HEIGHT = 1056;
@@ -9,6 +9,7 @@ export function useCalendarDrag(
   update: (entry: Entry) => void,
   edit: (entry: Entry) => void,
   extend: () => void,
+  touchEditing: Ref<boolean>,
 ) {
   let drag: {
     entry: Entry;
@@ -21,6 +22,7 @@ export function useCalendarDrag(
   } | null = null;
   let scrollFrame: number | undefined;
   let pointerX = 0;
+  let lockedTouch = false;
 
   function stop(): void {
     const block = drag?.target.closest<HTMLElement>(".event");
@@ -36,8 +38,10 @@ export function useCalendarDrag(
     entry: Entry,
     mode: "move" | "start" | "end",
     column: number,
+    draggable = true,
   ): void {
-    if (event.button !== 0) return;
+    lockedTouch = event.pointerType === "touch" && !touchEditing.value;
+    if (lockedTouch || !draggable || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     const target = event.currentTarget as HTMLElement;
@@ -117,5 +121,19 @@ export function useCalendarDrag(
     update(updated);
   }
 
-  return { pointerDown, pointerMove, pointerUp, pointerCancel: stop };
+  function clickEntry(
+    event: MouseEvent,
+    entry: Entry,
+    editOnClick = false,
+  ): void {
+    if (event.detail === 0 || editOnClick || lockedTouch) edit(entry);
+  }
+
+  return {
+    pointerDown,
+    pointerMove,
+    pointerUp,
+    pointerCancel: stop,
+    clickEntry,
+  };
 }

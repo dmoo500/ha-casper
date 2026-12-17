@@ -41,13 +41,38 @@ The local source tree must include the built frontend bundle. If you have change
 
 ## Getting started
 
-1. Select **Add new entity** under **All entries**, then choose a test device in the dialog using the searchable entity picker. Entities with existing entries are not offered here.
-2. Add an entry manually or analyse its history and review the proposed entries in the dialog. The calendar groups weekdays under each week and can be scrolled horizontally. Adjust times, duration, probability, random variation and actions as needed.
-3. Use **All entries** to review and edit weekly entries in a shared calendar or separate calendars grouped by area or label. Labels on entities, their devices and their effective areas are included; an entity with several labels appears in each group. Use the controls beside an entity to open its Home Assistant information, add another entry, open its weekly schedule or hide it from the view. Hiding an entity applies to all groups but does not change its entries or execution. Save your changes and inspect the seven-day preview. The calendar uses a light's current reported colour where available and an automatically assigned colour otherwise; colours do not control the devices.
-4. Create named profiles such as summer or Christmas holidays, each with its own entries. You can start with an empty profile or copy the currently selected profile. Choose the profile to edit above the calendar; this does not change the active simulation.
-5. Add an enabled activation period with a start and end date, choose its profile and enable the schedule. The simulation status shows whether the current time is inside a period.
+1. Choose a profile above the calendar. You can create named profiles, such as summer or Christmas holidays, either empty or as a copy of the selected profile. Choosing a profile to edit does not change the active simulation.
+2. Select **Add new entity** under **All entries**, then choose a test device using the searchable entity picker. Entities with existing entries are not offered here.
+3. Add an entry manually or analyse its history and review the suggestions. Adjust times, duration, probability, random variation and actions as needed.
+4. Save your changes and inspect the seven-day preview.
+5. Add an enabled activation period with a start and end date, choose its profile and save again. Enable the schedule and check the preview; the simulation status shows whether the current time is inside a period.
 
-The device calendar initially shows two weeks and the overview starts with one week. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge. Drag an entry to move it, or drag its top or bottom edge to adjust its start or end. The calendars show one example of each weekly entry rather than every repetition.
+See the [workflow diagrams](docs/user-flows.md) for an overview of setup, touch editing and history suggestions.
+
+### Using the calendars
+
+The device calendar initially shows two weeks and the overview starts with one week. Weekdays are grouped under each week, and each entry appears once as an example of its weekly recurrence. Add a day or week with the buttons, or extend the view by dragging an entry towards the right edge.
+
+![Overview calendar with example lights and weekly entries](docs/images/casper-overview.png)
+
+| Input | Move or change an entry | Scroll or open an entry |
+| --- | --- | --- |
+| Mouse | Drag the entry to move it, or its top or bottom edge to change its start or end. | Scroll the calendar; click an entry to edit it. |
+| Touch, **Drag and resize: off** | Protected against accidental dragging. | Swipe over entries to scroll the calendar or page; tap an entry to edit it. |
+| Touch, **Drag and resize: on** | Drag the entry or its edges. A coloured border marks the active mode. | Tap an entry to edit it. Switch the mode off to scroll freely over entries again. |
+| Keyboard | Open an entry and use its fields or buttons. | Tab to an entry and open it. |
+
+On a touchscreen, the coloured border and the button indicate when dragging is enabled:
+
+![Mobile calendar with drag and resize enabled and a blue border](docs/images/casper-mobile-calendar.png)
+
+The touch setting applies separately to each displayed calendar. In **All entries**, use a shared calendar or group calendars by area or label:
+
+| Control or display | Behaviour |
+| --- | --- |
+| Group by area or label | Includes labels on entities, their devices and their effective areas. An entity with several labels appears in each group. |
+| Entity controls | Open Home Assistant information, add an entry, open the weekly schedule or hide the entity. Hiding applies to all groups but does not change entries or execution. |
+| Entry colours | Use the light's current reported colour where available, or an automatically assigned colour. Colours do not control devices. |
 
 In an entity's weekly schedule, you can remove all its entries in the selected profile after confirmation and save the plan to start over. Saving also cancels pending end actions for that entity in that profile without changing the device's current state. This does not remove entries in other profiles, other entities' entries, activation periods or Recorder history.
 
@@ -61,9 +86,13 @@ Every activation period uses one profile. Existing plans and periods are migrate
 
 Back up Home Assistant before upgrading. Earlier CASPER versions cannot read plans containing profiles; restoring a pre-upgrade backup is necessary if you downgrade.
 
-The schedule switch pauses or enables simulation. Pausing it or reaching the end of an activation period does not change devices. Missed device starts or ends are not replayed when a period begins, the schedule is resumed or Home Assistant restarts. For example, an entry from 08:00 to 12:00 is not started when the activation period begins at 09:00; an entry started at 10:00 is not stopped at 12:00 if the activation period ended at 11:00. Plan and test boundaries carefully so devices are not left in an unwanted state.
+The schedule switch pauses or enables simulation. Plan and test boundaries carefully so devices are not left in an unwanted state:
 
-An action started in one activation period cannot run its end action in a different period, even when the periods touch or use the same profile. A new profile's scheduled actions run normally within its own period; no action is run merely because the profile changes.
+| Situation | Behaviour |
+| --- | --- |
+| Schedule paused or activation period ends | Devices are not changed just because the schedule paused or the period ended. |
+| An action was missed | Starts and ends are not replayed when a period begins, the schedule resumes or Home Assistant restarts. For example, an 08:00–12:00 entry does not start when its period begins at 09:00; a device started at 10:00 is not stopped at 12:00 if its period ended at 11:00. |
+| Start and end fall in different periods | The end action does not run, even if the periods touch or use the same profile. A new profile's scheduled actions run normally within its own period; changing profiles alone does not run an action. |
 
 Activation times use the time zone configured in Home Assistant. A nonexistent or ambiguous local time during a daylight-saving transition is rejected. After restart or an edit to the periods, the status immediately reflects the current time, but no missed device actions are replayed.
 
@@ -72,6 +101,16 @@ Each device entry repeats weekly and may last up to 52 weeks. Selected overlappi
 Random timing can be switched on per entry to shift both its start and end by the same randomly chosen amount of up to five minutes. Existing entries with a nonzero random variation are converted to five minutes; entries without variation remain unchanged.
 
 Choose how often each entry runs: always (100%), very often (90%), often (75%) or 50–50 (50%). Existing intermediate percentages and history suggestions are rounded to the closest option; a 0% entry is disabled rather than activated. Random selection remains stable for each occurrence across restarts.
+
+The seven-day preview can show more than one reason why an entry is skipped:
+
+| Reason | Meaning |
+| --- | --- |
+| Schedule paused | The schedule switch is off. |
+| No matching activation period | There is no matching enabled activation period and profile at the entry's start. |
+| Not selected randomly | This occurrence was not selected by its frequency setting. |
+
+The preview is not a guarantee of execution; overlapping intervals, device availability and errors can also affect actions.
 
 For a cover, choose whether an entry opens or closes it at the start; the end action does the opposite, unless no end action is selected. Existing entries keep their original open-then-close behaviour. When the start action runs a script, the script controls the start and the default end action closes the cover.
 
@@ -127,3 +166,9 @@ npm test
 ```
 
 Use `npm run lint` to apply the same Vue/TypeScript formatting and lint fixes used by the Music Assistant frontend. The frontend bundle is generated in `custom_components/casper_presence/frontend`. Reviews follow the checks in [docs/code-review.md](docs/code-review.md).
+
+### Browser tests and screenshots
+
+Install Playwright's Chromium once with `npx playwright install chromium`. Run `npm run test:browser` for fast calendar interaction tests with a simulated panel and synthetic data.
+
+Run `npm run screenshots` to rebuild the frontend and generate the documentation images in `docs/images`. This requires Docker (including OrbStack) and downloads the pinned Home Assistant image on first use. The command creates a temporary Home Assistant, a local-only proxy and synthetic lights and schedules; the schedule stays disabled and no real devices or existing Home Assistant data are used. It waits until Home Assistant has started, then removes the temporary containers, networks and configuration. Review the images before committing them; they are not committed automatically. If the command is forcibly interrupted, check Docker for resources named `casper-screenshots-*` and remove only those belonging to the interrupted run.

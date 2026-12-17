@@ -42,6 +42,7 @@
     "calendar_help": "Einträge verschieben oder am oberen und unteren Rand deren Start und Ende ändern. Per Tastatur: Eintrag öffnen und Zeiten oder Knöpfe verwenden. Dargestellt ist je ein exemplarischer Termin; er wiederholt sich wöchentlich.",
     "automation_warning": "Andere Automatisierungen können diese Entity auch während C.A.S.P.E.R. verändern. Prüfe deren Zeitpläne auf Konflikte; C.A.S.P.E.R. deaktiviert sie nicht.",
     "time": "Zeit", "week_label": "{day}, Woche {week}", "week_heading": "Woche {week}", "add_day": "Tag hinzufügen", "add_week": "Woche hinzufügen",
+    "calendar_touch_edit": "Ziehen und Anpassen", "calendar_touch_on": "an", "calendar_touch_off": "aus",
     "event_label": "{day} {time}, {duration} Minuten; bearbeiten",
     "resize_label": "Dauer von {day} {time} ändern; alternativ Eintrag bearbeiten",
     "start_resize_label": "Start von {day} {time} ändern; alternativ Eintrag bearbeiten",

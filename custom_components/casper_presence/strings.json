@@ -42,6 +42,7 @@
     "calendar_help": "Drag entries to move them, or drag their top and bottom edges to change the start and end. With a keyboard, open an entry and use the fields or buttons. Each displayed entry is an example of a weekly recurrence.",
     "automation_warning": "Other automations can also change this entity while C.A.S.P.E.R. is running. Review their schedules to avoid conflicts; C.A.S.P.E.R. does not disable them.",
     "time": "Time", "week_label": "{day}, week {week}", "week_heading": "Week {week}", "add_day": "Add day", "add_week": "Add week",
+    "calendar_touch_edit": "Drag and resize", "calendar_touch_on": "on", "calendar_touch_off": "off",
     "event_label": "{day} {time}, {duration} minutes; edit",
     "resize_label": "Change duration of {day} {time}; alternatively edit the entry",
     "start_resize_label": "Change start of {day} {time}; alternatively edit the entry",

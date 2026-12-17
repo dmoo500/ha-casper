@@ -34,6 +34,7 @@ const emit = defineEmits<{
   visibility: [entityId: string, visible: boolean];
 }>();
 const calendar = ref<HTMLElement | null>(null);
+const touchEditing = ref(false);
 const visibleDays = ref(props.showEntities ? 7 : 14);
 const iconReady = ref(false);
 const stateIconReady = ref(false);
@@ -118,12 +119,14 @@ onMounted(() => {
 function extend(days: number): void {
   visibleDays.value = Math.min(CALENDAR_DAYS, visibleDays.value + days);
 }
-const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
-  calendar,
-  (entry) => emit("update", entry),
-  (entry) => emit("edit", entry),
-  () => extend(7),
-);
+const { pointerDown, pointerMove, pointerUp, pointerCancel, clickEntry } =
+  useCalendarDrag(
+    calendar,
+    (entry) => emit("update", entry),
+    (entry) => emit("edit", entry),
+    () => extend(7),
+    touchEditing,
+  );
 </script>
 
 <template>
@@ -204,8 +207,22 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
     <ha-button :disabled="visibleDays === CALENDAR_DAYS" @click="extend(7)">
       {{ t("add_week") }}
     </ha-button>
+    <button
+      type="button"
+      class="calendar-touch-toggle"
+      :class="{ active: touchEditing }"
+      :aria-label="t('calendar_touch_edit')"
+      :aria-pressed="touchEditing"
+      @click="touchEditing = !touchEditing"
+    >
+      {{ t("calendar_touch_edit") }}:
+      {{ touchEditing ? t("calendar_touch_on") : t("calendar_touch_off") }}
+    </button>
   </div>
-  <div ref="calendar" class="calendar-scroll">
+  <div
+    ref="calendar"
+    :class="['calendar-scroll', { 'touch-editing': touchEditing }]"
+  >
     <div
       class="calendar"
       :style="{
@@ -285,7 +302,7 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
             @pointerdown="
               pointerDown($event, segment.entry, 'start', index - 1)
             "
-            @click="$event.detail === 0 && emit('edit', segment.entry)"
+            @click="clickEntry($event, segment.entry)"
           >
             ⋮
           </button>
@@ -310,13 +327,15 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
                 : undefined
             "
             @pointerdown="
-              segment.first &&
-              pointerDown($event, segment.entry, 'move', index - 1)
+              pointerDown(
+                $event,
+                segment.entry,
+                'move',
+                index - 1,
+                segment.first,
+              )
             "
-            @click="
-              (!segment.first || $event.detail === 0) &&
-              emit('edit', segment.entry)
-            "
+            @click="clickEntry($event, segment.entry, !segment.first)"
           >
             <ha-state-icon
               v-if="
@@ -352,7 +371,7 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel } = useCalendarDrag(
               })
             "
             @pointerdown="pointerDown($event, segment.entry, 'end', index - 1)"
-            @click="$event.detail === 0 && emit('edit', segment.entry)"
+            @click="clickEntry($event, segment.entry)"
           >
             ⋮
           </button>
