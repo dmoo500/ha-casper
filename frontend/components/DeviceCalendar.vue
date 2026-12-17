@@ -314,7 +314,8 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel, clickEntry } =
                 day: days[segment.entry.day],
                 time: formatTime(segment.entry.start),
                 duration: segment.entry.duration,
-              })
+              }) +
+              `; ${t('history_probability', { probability: segment.entry.probability })}`
             "
             :title="
               showEntities
@@ -337,6 +338,9 @@ const { pointerDown, pointerMove, pointerUp, pointerCancel, clickEntry } =
             "
             @click="clickEntry($event, segment.entry, !segment.first)"
           >
+            <span class="event-probability" aria-hidden="true">
+              {{ segment.entry.probability }}%
+            </span>
             <ha-state-icon
               v-if="
                 showEntities &&

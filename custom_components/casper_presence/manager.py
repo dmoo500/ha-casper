@@ -274,8 +274,8 @@ class CasperManager:
             return None
         return min(candidates, key=lambda item: (item["time"], item["entry_id"]))
 
-    def preview(self, now: datetime) -> list[dict]:
-        """Generate the next seven days, including excluded random events."""
+    def preview(self, now: datetime, days: int = 7) -> list[dict]:
+        """Generate upcoming occurrences, including excluded random events."""
         local_now = dt_util.as_local(now)
         zone = local_now.tzinfo
         assert zone is not None
@@ -284,9 +284,9 @@ class CasperManager:
         for entry in self.data["entries"]:
             first = local_now.date() - timedelta(days=(entry["duration"] + 1439) // 1440 + 1)
             day = first + timedelta(days=(entry["day"] - first.weekday()) % 7)
-            while day <= local_now.date() + timedelta(days=7):
+            while day <= local_now.date() + timedelta(days=days):
                 item = occurrence(entry, day, zone, self.data["seed"])
-                if item and item.end >= local_now and item.start < local_now + timedelta(days=7):
+                if item and item.end >= local_now and item.start < local_now + timedelta(days=days):
                     window = window_at(item.start)
                     matches = self._matches_profile(window, entry)
                     if len(self.data["profiles"]) > 1 and window and not matches:
@@ -503,7 +503,8 @@ class CasperManager:
             async_log_entry(
                 self.hass,
                 "C.A.S.P.E.R.",
-                "ran the scheduled start action" if starting else "ran the scheduled end action",
+                ("ran the scheduled start action" if starting else "ran the scheduled end action")
+                + (f" ({action})" if action else ""),
                 entity_id=entry["entity_id"],
                 context=context,
             )

@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { strict as assert } from "node:assert";
 import { randomBytes, randomUUID } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -28,6 +29,8 @@ frontend:
 config:
 http:
 recorder:
+  commit_interval: 1
+logbook:
 `;
 
 function docker(...args) {
@@ -259,7 +262,15 @@ function seedPlan(base, token) {
   });
 }
 
-async function capture(browser, base, auth, output, mobile) {
+async function capture(
+  browser,
+  base,
+  auth,
+  output,
+  mobile,
+  dashboard = false,
+  history = false,
+) {
   const context = await browser.newContext({
     locale: "en-US",
     timezoneId: "Europe/Zurich",
@@ -286,6 +297,41 @@ async function capture(browser, base, auth, output, mobile) {
     );
     const page = await context.newPage();
     await page.goto(`${base}/casper`, { waitUntil: "domcontentloaded" });
+    const planningTab = page.getByRole("tab", { name: "Planning" });
+    const previewTab = page.getByRole("tab", { name: "Preview" });
+    const dashboardSummary = page.locator("casper-panel .dashboard");
+    await dashboardSummary.waitFor();
+    assert.equal(await page.getByRole("tab", { name: "Overview" }).count(), 0);
+    await planningTab.waitFor();
+    assert.equal(await planningTab.getAttribute("aria-selected"), "true");
+    const tabsLayout = await planningTab.evaluate((button) => {
+      const nav = button.closest(".panel-tabs");
+      const main = button.closest("main");
+      if (!nav || !main) throw new Error("CASPER navigation layout not found");
+      const navBounds = nav.getBoundingClientRect();
+      const mainBounds = main.getBoundingClientRect();
+      return {
+        offset: Math.abs(
+          navBounds.x +
+            navBounds.width / 2 -
+            (mainBounds.x + mainBounds.width / 2),
+        ),
+        color: getComputedStyle(button).backgroundColor,
+        primary: getComputedStyle(button)
+          .getPropertyValue("--primary-color")
+          .trim(),
+      };
+    });
+    assert.ok(tabsLayout.offset < 1);
+    assert.equal(tabsLayout.color, "rgb(24, 120, 123)");
+    assert.equal(tabsLayout.primary, "#18787b");
+    await planningTab.focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await previewTab.getAttribute("aria-selected"), "true");
+    assert.equal(await dashboardSummary.isVisible(), true);
+    await page.keyboard.press("Home");
+    assert.equal(await planningTab.getAttribute("aria-selected"), "true");
+    assert.equal(await previewTab.getAttribute("tabindex"), "-1");
     const section = page.locator("casper-panel section").filter({
       has: page.getByRole("heading", { name: "All entries" }),
     });
@@ -299,23 +345,98 @@ async function capture(browser, base, auth, output, mobile) {
         state: "hidden",
         timeout: 30_000,
       });
+    if (dashboard || mobile) {
+      const profiles = page.locator("casper-panel section").filter({
+        has: page.getByRole("heading", { name: "Profiles", exact: true }),
+      });
+      const selector = await profiles.locator(".ha-field").boundingBox();
+      const newProfile = await profiles
+        .getByRole("button", { name: "New profile" })
+        .boundingBox();
+      const rename = await profiles
+        .getByRole("button", { name: "Rename profile" })
+        .boundingBox();
+      assert.ok(selector && newProfile && rename);
+      assert.ok(newProfile.y - (selector.y + selector.height) >= 12);
+      assert.equal(newProfile.height, rename.height);
+    }
+    if (dashboard) {
+      await page.getByRole("button", { name: "New profile" }).click();
+      await page
+        .locator("casper-panel dialog ha-input input")
+        .fill("Unsaved test profile");
+      await page.getByRole("button", { name: "Apply", exact: true }).click();
+      await page.getByRole("button", { name: "Discard and reload" }).waitFor();
+      await page
+        .locator(".dashboard")
+        .getByText("The preview shows the last saved plan.")
+        .first()
+        .waitFor();
+      await page.getByRole("button", { name: "Open preview" }).click();
+      assert.equal(
+        await page
+          .getByRole("tab", { name: "Preview" })
+          .getAttribute("aria-selected"),
+        "true",
+      );
+      await page
+        .getByRole("tabpanel", { name: "Preview" })
+        .getByText("The preview shows the last saved plan.")
+        .waitFor();
+      const previewPanel = page.getByRole("tabpanel", { name: "Preview" });
+      const weekCount = await previewPanel.locator(".preview li").count();
+      await previewPanel.locator("ha-selector").getByRole("button").click();
+      await page.getByText("Next 30 days", { exact: true }).click();
+      await previewPanel.getByRole("status").waitFor({ state: "hidden" });
+      assert.equal(await previewPanel.getByRole("alert").count(), 0);
+      assert.ok(
+        (await previewPanel.locator(".preview li").count()) > weekCount,
+      );
+      await planningTab.click();
+      await page.getByRole("button", { name: "Discard and reload" }).waitFor();
+      await page.getByRole("button", { name: "Discard and reload" }).click();
+      await page
+        .getByRole("button", { name: "Discard and reload" })
+        .waitFor({ state: "hidden" });
+    }
+    if (history) {
+      await page.getByRole("tab", { name: "History" }).click();
+      await page.getByText("Start · turn on", { exact: false }).waitFor();
+      assert.equal(await dashboardSummary.isVisible(), true);
+      assert.equal(await page.locator(".log-history ha-selector").count(), 1);
+      assert.equal(
+        await page
+          .locator(".log-history ha-button")
+          .filter({ hasText: "Refresh" })
+          .count(),
+        1,
+      );
+    }
     await page.locator("casper-panel").evaluate((panel) => {
       const header = panel.shadowRoot?.querySelector("header");
       if (!header) throw new Error("CASPER header not found");
       header.style.position = "static";
     });
-    const calendar = section.locator(".calendar-scroll");
-    await calendar.waitFor();
-    await calendar.evaluate((element) => {
-      element.scrollTop = 260;
-    });
-    if (mobile) await section.locator(".calendar-touch-toggle").tap();
+    if (!dashboard && !history) {
+      const calendar = section.locator(".calendar-scroll");
+      await calendar.waitFor();
+      await calendar.evaluate((element) => {
+        element.scrollTop = 260;
+      });
+      if (mobile) await section.locator(".calendar-touch-toggle").tap();
+    }
     await page.evaluate(() => document.fonts.ready);
     if (await section.locator(".notice.error").count())
       throw new Error(
         "CASPER reported an error while rendering the screenshot",
       );
-    await section.screenshot({
+    await (
+      history
+        ? page.locator("casper-panel .log-history")
+        : dashboard
+          ? page.locator("casper-panel .dashboard")
+          : section
+    ).screenshot({
       path: output,
       animations: "disabled",
       caret: "hide",
@@ -386,15 +507,31 @@ try {
   await seedPlan(base, auth.tokens.access_token);
   console.log("Waiting for Home Assistant to finish starting...");
   await waitForRunning(base, auth.tokens.access_token);
+  await post(
+    base,
+    "/api/events/logbook_entry",
+    {
+      name: "C.A.S.P.E.R.",
+      message: "ran the scheduled start action (light.turn_on)",
+      entity_id: "light.demo_living_room",
+    },
+    auth.tokens.access_token,
+  );
   browser = await chromium.launch();
   const desktop = join(temp, "casper-overview.png");
   const mobile = join(temp, "casper-mobile-calendar.png");
+  const dashboard = join(temp, "casper-dashboard.png");
+  const history = join(temp, "casper-history.png");
   await capture(browser, base, auth, desktop, false);
   await capture(browser, base, auth, mobile, true);
+  await capture(browser, base, auth, dashboard, false, true);
+  await capture(browser, base, auth, history, false, false, true);
   const destination = join(root, "docs", "images");
   await mkdir(destination, { recursive: true });
   await copyFile(desktop, join(destination, "casper-overview.png"));
   await copyFile(mobile, join(destination, "casper-mobile-calendar.png"));
+  await copyFile(dashboard, join(destination, "casper-dashboard.png"));
+  await copyFile(history, join(destination, "casper-history.png"));
   console.log(
     "Screenshots generated in docs/images. Review them before committing.",
   );

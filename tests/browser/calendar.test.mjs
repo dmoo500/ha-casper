@@ -128,6 +128,21 @@ test("locked touch scrolls over entries and handles, including into the page", a
   }
 });
 
+test("calendar entries expose their configured probability", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(url);
+    await page.evaluate(() => {
+      window.calendarFixture.entry.value.probability = 75;
+    });
+    const entry = page.locator(".event-move").first();
+    assert.match(await entry.innerText(), /75%/);
+    assert.match(await entry.getAttribute("aria-label"), /Probability: 75%/);
+  } finally {
+    await page.close();
+  }
+});
+
 test("touch editing is explicit, reversible and supports tap, move and resize", async () => {
   const context = await browser.newContext({
     hasTouch: true,

@@ -26,7 +26,12 @@ def _manager(hass: HomeAssistant):
     return manager
 
 
-@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/get"})
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): f"{DOMAIN}/get",
+        vol.Optional("preview_days", default=7): vol.In((7, 30)),
+    }
+)
 @websocket_api.require_admin
 @websocket_api.async_response
 async def get_plan(hass, connection, msg):
@@ -47,7 +52,7 @@ async def get_plan(hass, connection, msg):
             "revision": data["revision"],
             "last_error": data["last_error"],
             "last_action": data.get("last_action"),
-            "preview": manager.preview(datetime.now(UTC)),
+            "preview": manager.preview(datetime.now(UTC), msg["preview_days"]),
         },
     )
 

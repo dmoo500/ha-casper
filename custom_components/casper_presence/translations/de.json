@@ -2,15 +2,25 @@
   "config_panel": {
     "days": {"monday": "Mo", "tuesday": "Di", "wednesday": "Mi", "thursday": "Do", "friday": "Fr", "saturday": "Sa", "sunday": "So"},
     "retry": "Erneut versuchen", "loading": "Lade C.A.S.P.E.R.…", "menu": "Menü öffnen",
-    "enable": "Simulation einschalten", "disable": "Simulation ausschalten",
+    "tabs_label": "CASPER-Bereiche", "tab_overview": "Übersicht", "tab_planning": "Planung", "tab_preview": "Vorschau", "tab_history": "Verlauf",
+    "log_about": "Über diesen Verlauf", "log_help": "CASPER-Aktionen aus dem Home-Assistant-Protokoll. Die Verfügbarkeit hängt von den Recorder- und Protokoll-Einstellungen ab; ein erfolgreicher Aufruf garantiert keine Geräteänderung.",
+    "log_period": "Zeitraum", "log_seven_days": "Letzte 7 Tage", "log_thirty_days": "Letzte 30 Tage", "log_refresh": "Aktualisieren",
+    "log_loading": "Verlauf wird geladen…", "log_error": "Das Home-Assistant-Protokoll konnte nicht geladen werden: {error}", "log_unknown_error": "Unbekannter Fehler",
+    "log_empty": "Keine CASPER-Protokolleinträge gefunden.", "log_limit": "Die 200 neuesten Einträge werden angezeigt.", "log_action_unknown": "Aktion nicht aufgezeichnet",
+    "enable": "Steuerung fortsetzen", "disable": "Steuerung pausieren",
     "last_error": "Letzter Ausführungsfehler: {error}",
     "last_action": "Letzte Aktion: {entity} · {phase} · {result} · {time}",
     "action_start": "Start", "action_end": "Ende", "action_success": "ausgeführt", "action_failed": "fehlgeschlagen",
     "action_on": "Einschalten", "action_off": "Ausschalten", "action_open": "Öffnen", "action_close": "Schliessen", "action_script": "Script starten", "action_play": "Medium abspielen", "action_stop": "Wiedergabe stoppen",
     "unsaved": "Ungespeicherte Änderungen.", "save": "Änderungen speichern", "discard": "Verwerfen und neu laden",
-    "control_on": "Simulation: aktiv", "control_off": "Simulation: inaktiv",
-    "schedule_on": "Der Zeitplan ist eingeschaltet.", "schedule_off": "Der Zeitplan ist pausiert; es werden keine Geräte geschaltet.",
-    "schedule_enable": "Zeitplan einschalten", "schedule_disable": "Zeitplan ausschalten",
+    "control_on": "Steuerung: aktiv", "control_off": "Steuerung: inaktiv",
+    "dashboard_title": "Deine Anwesenheitsübersicht", "dashboard_intro": "Deine Zeitpläne und die Anwesenheitssteuerung auf einen Blick.",
+    "dashboard_simulation": "Anwesenheitssteuerung", "dashboard_active": "Aktiv", "dashboard_inactive": "Inaktiv",
+    "dashboard_in_period": "Ein Aktivierungszeitraum läuft.", "dashboard_outside_period": "Die Steuerung ist zurzeit nicht aktiv.",
+    "dashboard_schedule": "Freigabe", "dashboard_enabled": "Freigegeben", "dashboard_paused": "Pausiert",
+    "dashboard_skipped": "Ausgelassen: {count}", "dashboard_preview_note": "Nur eine Vorschau; die Ausführung ist nicht garantiert.",
+    "schedule_on": "Die Steuerung ist freigegeben und läuft während aktivierter Zeiträume.", "schedule_off": "Die Steuerung ist pausiert; es werden keine Geräte geschaltet.",
+    "schedule_enable": "Steuerung fortsetzen", "schedule_disable": "Steuerung pausieren", "activation_periods": "Aktivierungszeiträume",
     "control_help": "Geräteaktionen laufen nur zu ihren geplanten Zeiten innerhalb eines aktiven Aktivierungszeitraums. Verpasste Aktionen werden nicht nachgeholt. Beim Pausieren oder am Ende eines Aktivierungszeitraums werden Geräte nicht verändert.",
     "inactive": "(inaktiv)", "edit": "Bearbeiten", "delete": "Löschen",
     "profiles": "Profile", "profile": "Profil", "edit_profile": "Zu bearbeitendes Profil",
@@ -57,7 +67,7 @@
     "start_minus": "Start −5", "start_plus": "Start +5", "duration_minus": "Dauer −5", "duration_plus": "Dauer +5",
     "jitter": "Zufallsabweichung ± Minuten", "jitter_label": "Zufallsabweichung {minutes} Minuten",
     "random_timing": "Zufallsabweichung ±5 Minuten",
-    "probability": "Häufigkeit", "probability_always": "Immer", "probability_very_often": "Sehr oft", "probability_often": "Oft", "probability_half": "50–50", "probability_error": "Bitte wähle eine gültige Häufigkeit aus.",
+    "probability": "Häufigkeit", "probability_always": "Immer (100 %)", "probability_very_often": "Sehr oft (90 %)", "probability_often": "Oft (75 %)", "probability_half": "50–50 (50 %)", "probability_error": "Bitte wähle eine gültige Häufigkeit aus.",
     "actions": "Aktionen", "on_start": "Beim Start",
     "power_on": "Gerät einschalten / öffnen", "play_media": "Medium abspielen", "run_script": "Home-Assistant-Script ausführen",
     "cover_action": "Cover steuern", "cover_start": "Cover beim Start", "cover_open": "Öffnen", "cover_close": "Schliessen",
@@ -71,7 +81,7 @@
     "history_entity_missing": "Die ausgewertete Entity kann nicht bestätigt werden. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.",
     "history_coverage": "Vollständig vergangene Tage mit bekannten Zuständen werden für die Häufigkeit verwendet. Prüfe Recorder-Aufbewahrung und Ausschlüsse, falls weniger Tage als erwartet auswertbar sind.",
     "history_partial": "Tage mit teilweiser Aufzeichnung und vollständigen Intervallen: {days}. Sie zählen nur für tatsächlich beobachtete Intervalle; die Wahrscheinlichkeiten können deshalb weniger aussagekräftig sein.",
-    "history_help": "Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere Simulationen werden berücksichtigt; C.A.S.P.E.R. unterscheidet deren Ursachen nicht.",
+    "history_help": "Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere CASPER-Aktionen werden berücksichtigt; C.A.S.P.E.R. unterscheidet deren Ursachen nicht.",
     "history_diagnostics": "Historien-Diagnose",
     "history_diagnostics_help": "Zur Fehlersuche kannst du diese Zusammenfassung kopieren und teilen. Sie enthält Datumsangaben, die Zeitzone, tägliche Zustandsanzahlen und Ausgangszustände, aber keinen Entity-Namen und keine genauen Schaltzeiten. Prüfe sie vor dem Teilen; es wird nichts automatisch übertragen.",
     "history_diagnostics_missing": "Die Diagnose ist nicht verfügbar. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.",
@@ -84,10 +94,11 @@
     "group_by": "Kalender gruppieren nach", "group_all": "Keine Gruppierung", "group_area": "Bereich", "group_label": "Label",
     "group_unassigned": "Ohne Zuordnung", "group_registry_unavailable": "Bereiche und Labels sind noch nicht verfügbar. Bitte warte auf Home Assistant oder wähle keine Gruppierung.",
     "labels_loading": "Lade Labels…", "labels_error": "Die Home-Assistant-Labels konnten nicht geladen werden.", "labels_refresh": "Labels aktualisieren",
-    "preview": "Vorschau der nächsten sieben Tage", "saved_preview": "Die Vorschau zeigt den zuletzt gespeicherten Plan.",
+    "preview": "Vorschau der nächsten sieben Tage", "open_preview": "Vorschau öffnen", "saved_preview": "Die Vorschau zeigt den zuletzt gespeicherten Plan.",
+    "preview_seven_days": "Nächste 7 Tage", "preview_thirty_days": "Nächste 30 Tage", "preview_loading": "Vorschau wird geladen…", "preview_error": "Die Vorschau konnte nicht geladen werden: {error}",
     "selected": "ausgewählt", "skipped": "diesmal ausgelassen", "no_preview": "Keine geplanten Einträge.",
     "preview_start": "Beginn", "preview_end": "Ende",
-    "skip_reason_schedule_paused": "Zeitplan pausiert", "skip_reason_no_activation_period": "kein passender Aktivierungszeitraum", "skip_reason_random": "zufällig nicht ausgewählt",
+    "skip_reason_schedule_paused": "Steuerung pausiert", "skip_reason_no_activation_period": "kein passender Aktivierungszeitraum", "skip_reason_random": "zufällig nicht ausgewählt",
     "not_connected": "Home Assistant ist nicht verbunden",
     "invalid_entry": "Bitte gültige Zeiten, Dauer und Zufallswerte eingeben.",
     "invalid_media": "Bitte Medien-ID und Medientyp eingeben.", "invalid_script": "Bitte ein Script auswählen.",
@@ -95,19 +106,21 @@
     "error_invalid_plan": "Der Plan konnte nicht gespeichert werden", "error_not_ready": "C.A.S.P.E.R. ist nicht bereit", "error_history": "Die Historie konnte nicht ausgewertet werden"
   },
   "entity": {
-    "switch": {"schedule": {"name": "Zeitplan"}},
+    "switch": {"schedule": {"name": "Anwesenheitssteuerung"}},
     "calendar": {"activation_periods": {"name": "Aktivierungszeiträume"}},
     "sensor": {
       "next_activation": {"name": "Nächste Aktivierung"},
       "next_deactivation": {"name": "Nächste Deaktivierung"},
-      "next_device_action": {"name": "Nächste geplante Geräteaktion"}
+      "next_device_action": {"name": "Nächste geplante Geräteaktion"},
+      "last_action": {"name": "Letzte Geräteaktion"},
+      "last_error": {"name": "Zuletzt aufgezeichneter Fehler", "state": {"none": "Kein Fehler aufgezeichnet", "recorded": "Fehler aufgezeichnet"}}
     }
   },
   "config": {
     "step": {
       "user": {
         "title": "CASPER",
-        "description": "CASPER einrichten. Die Simulation startet ausgeschaltet."
+        "description": "CASPER einrichten. Die Anwesenheitssteuerung ist zunächst inaktiv."
       }
     },
     "abort": {

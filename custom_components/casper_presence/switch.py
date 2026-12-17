@@ -28,6 +28,11 @@ class CasperScheduleSwitch(CasperEntity, SwitchEntity):
         super().__init__(entry, manager, "schedule")
 
     @property
+    def suggested_object_id(self) -> str:
+        """Preserve the default entity ID after renaming the switch."""
+        return "schedule"
+
+    @property
     def is_on(self) -> bool:
         return self.manager.data["schedule_enabled"]
 

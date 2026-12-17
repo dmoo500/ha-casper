@@ -25,6 +25,58 @@ def hass_config_dir(hass_tmp_config_dir):
     return str(root)
 
 
+async def test_last_action_and_error_entities(
+    recorder_mock, enable_custom_integrations, hass, monkeypatch, hass_config_dir
+):
+    import custom_components
+
+    monkeypatch.setattr(
+        custom_components, "__path__", [str(Path(hass.config.config_dir) / "custom_components")]
+    )
+    entry = MockConfigEntry(domain="casper_presence", title="CASPER", unique_id="casper_presence")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    action_entity = "sensor.casper_last_device_action"
+    error_entity = "sensor.casper_last_recorded_error"
+    assert hass.states.get(action_entity).state == "unknown"
+    assert hass.states.get(error_entity).state == "none"
+
+    manager = hass.data["casper_presence"]["manager"]
+    action = {
+        "time": "2026-01-02T03:04:05+00:00",
+        "entity_id": "light.test",
+        "phase": "start",
+        "result": "success",
+        "action": "light.turn_on",
+    }
+    message = "light.test: " + "error " * 60
+    await manager._save(manager.data | {"last_action": action, "last_error": message})
+    await hass.async_block_till_done()
+    state = hass.states.get(action_entity)
+    assert state.state == action["time"]
+    assert {key: state.attributes[key] for key in ("entity_id", "phase", "result", "action")} == {
+        key: action[key] for key in ("entity_id", "phase", "result", "action")
+    }
+    state = hass.states.get(error_entity)
+    assert state.state == "recorded"
+    assert state.attributes["message"] == message
+
+    failed = {key: value for key, value in action.items() if key != "action"} | {"result": "failed"}
+    await manager._save(manager.data | {"last_action": failed})
+    await hass.async_block_till_done()
+    state = hass.states.get(action_entity)
+    assert state.attributes["result"] == "failed"
+    assert "action" not in state.attributes
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(action_entity).state == action["time"]
+    assert hass.states.get(error_entity).attributes["message"] == message
+
+
 async def test_setup_switch_and_websocket(
     recorder_mock,
     enable_custom_integrations,
@@ -63,6 +115,12 @@ async def test_setup_switch_and_websocket(
     assert response["success"]
     assert response["result"]["enabled"] is False
     assert response["result"]["entries"] == []
+
+    preview_client = await hass_ws_client(hass)
+    await preview_client.send_json({"id": 1, "type": "casper_presence/get", "preview_days": 30})
+    assert (await preview_client.receive_json())["success"]
+    await preview_client.send_json({"id": 2, "type": "casper_presence/get", "preview_days": 31})
+    assert not (await preview_client.receive_json())["success"]
 
     await client.send_json({"id": 2, "type": "casper_presence/set_enabled", "enabled": True})
     response = await client.receive_json()

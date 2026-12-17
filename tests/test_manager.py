@@ -215,6 +215,20 @@ async def test_preview_explains_all_reasons_for_skipping(manager):
     assert item["skip_reasons"] == []
 
 
+async def test_preview_supports_30_days_without_changing_the_first_week(manager):
+    now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
+    entry = make_entry(now + timedelta(minutes=1))
+    await manager.async_save_plan([entry], [window_for(now)], 0)
+    week = manager.preview(now)
+    month = manager.preview(now, 30)
+    assert len(week) == 1
+    assert len(month) == 5
+    assert month[: len(week)] == week
+    assert all(
+        now <= datetime.fromisoformat(item["start"]) < now + timedelta(days=30) for item in month
+    )
+
+
 async def test_preview_shows_entries_without_period_when_multiple_profiles_exist(manager):
     now = dt_util.now().replace(hour=5, minute=30, second=0, microsecond=0)
     other_id = str(uuid4())
@@ -394,6 +408,7 @@ async def test_last_action_is_persistent_and_linked_to_logbook_context(manager, 
     await hass.async_block_till_done()
     (event,) = log_events
     assert event.data["name"] == "C.A.S.P.E.R."
+    assert event.data["message"] == "ran the scheduled start action (light.turn_on)"
     assert event.data["entity_id"] == "light.test"
     assert event.context.id == hass.services.async_call.await_args.kwargs["context"].id
     assert manager.data["last_action"]["result"] == "success"

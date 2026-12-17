@@ -6,11 +6,11 @@ These diagrams supplement the [README](../README.md); see its activation rules, 
 
 ```mermaid
 flowchart TD
-    A[Choose or create a profile] --> B[Add a test device]
+    A[Open Planning and choose or create a profile] --> B[Add a test device]
     B --> C[Add entries or review history suggestions]
-    C --> D[Save and inspect the preview]
+    C --> D[Save and inspect the Preview tab]
     D --> E[Add an enabled activation period for the profile]
-    E --> F[Save the period and enable the schedule]
+    E --> F[Save the period and resume control if paused]
     F --> G[Check preview; scheduled actions can run during the matching period]
 ```
 
