@@ -31,7 +31,15 @@ const plan = reactive<Plan>({
   profiles: [],
   revision: 1,
   last_error: null,
-  preview: [preview, { ...preview, selected: false, skip_reasons: ["random"] }],
+  preview: [
+    preview,
+    {
+      ...preview,
+      entry_id: "random",
+      selected: false,
+      skip_reasons: ["random"],
+    },
+  ],
 });
 const dirty = ref(false);
 const previewFail = ref(false);

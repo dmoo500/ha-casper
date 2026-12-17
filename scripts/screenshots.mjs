@@ -384,13 +384,40 @@ async function capture(
         .getByText("The preview shows the last saved plan.")
         .waitFor();
       const previewPanel = page.getByRole("tabpanel", { name: "Preview" });
-      const weekCount = await previewPanel.locator(".preview li").count();
+      const weekCount = await previewPanel
+        .locator(".preview-table tbody tr")
+        .count();
+      assert.ok(weekCount > 0);
+      if (process.env.CASPER_PREVIEW_SCREENSHOTS) {
+        await previewPanel.screenshot({
+          path: join(
+            process.env.CASPER_PREVIEW_SCREENSHOTS,
+            mobile ? "preview-mobile.png" : "preview-desktop.png",
+          ),
+        });
+      }
+      await previewPanel.locator(".preview-info").first().click();
+      const details = page.getByRole("dialog", { name: "Preview details" });
+      await details.getByText("control paused", { exact: true }).waitFor();
+      await details
+        .getByText("no matching activation period", { exact: true })
+        .waitFor();
+      if (process.env.CASPER_PREVIEW_SCREENSHOTS && !mobile) {
+        await page.screenshot({
+          path: join(
+            process.env.CASPER_PREVIEW_SCREENSHOTS,
+            "preview-details.png",
+          ),
+        });
+      }
+      await details.getByRole("button", { name: "Close" }).click();
       await previewPanel.locator("ha-selector").getByRole("button").click();
       await page.getByText("Next 30 days", { exact: true }).click();
       await previewPanel.getByRole("status").waitFor({ state: "hidden" });
       assert.equal(await previewPanel.getByRole("alert").count(), 0);
       assert.ok(
-        (await previewPanel.locator(".preview li").count()) > weekCount,
+        (await previewPanel.locator(".preview-table tbody tr").count()) >
+          weekCount,
       );
       await planningTab.click();
       await page.getByRole("button", { name: "Discard and reload" }).waitFor();
@@ -522,9 +549,21 @@ try {
   const mobile = join(temp, "casper-mobile-calendar.png");
   const dashboard = join(temp, "casper-dashboard.png");
   const history = join(temp, "casper-history.png");
+  if (process.env.CASPER_PREVIEW_SCREENSHOTS)
+    await mkdir(process.env.CASPER_PREVIEW_SCREENSHOTS, { recursive: true });
   await capture(browser, base, auth, desktop, false);
   await capture(browser, base, auth, mobile, true);
   await capture(browser, base, auth, dashboard, false, true);
+  if (process.env.CASPER_PREVIEW_SCREENSHOTS) {
+    await capture(
+      browser,
+      base,
+      auth,
+      join(temp, "preview-capture.png"),
+      true,
+      true,
+    );
+  }
   await capture(browser, base, auth, history, false, false, true);
   const destination = join(root, "docs", "images");
   await mkdir(destination, { recursive: true });

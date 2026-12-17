@@ -112,7 +112,7 @@ Random timing can be switched on per entry to shift both its start and end by th
 
 Choose how often each entry runs: always (100%), very often (90%), often (75%) or 50–50 (50%). Existing intermediate percentages and history suggestions are rounded to the closest option; a 0% entry is disabled rather than activated. Random selection remains stable for each occurrence across restarts.
 
-The seven-day preview can show more than one reason why an entry is skipped:
+In the preview, select the info button next to a skipped entry to see its reasons. More than one reason may apply:
 
 | Reason | Meaning |
 | --- | --- |

@@ -8001,14 +8001,50 @@ var vg = { class: "muted" }, yg = {
 	role: "alert"
 }, kg = {
 	key: 0,
-	class: "list preview"
-}, Ag = { class: "preview-start" }, jg = { class: "preview-end" }, Mg = {
+	class: "preview"
+}, Ag = ["aria-label"], jg = { role: "rowgroup" }, Mg = { role: "row" }, Ng = {
+	role: "columnheader",
+	scope: "col"
+}, Pg = {
+	role: "columnheader",
+	scope: "col"
+}, Fg = {
+	role: "columnheader",
+	scope: "col"
+}, Ig = {
+	role: "columnheader",
+	scope: "col"
+}, Lg = { role: "rowgroup" }, Rg = {
+	class: "preview-device",
+	role: "cell"
+}, zg = { class: "preview-profile" }, Bg = {
+	class: "preview-time",
+	role: "cell"
+}, Vg = {
+	class: "preview-mobile-label",
+	"aria-hidden": "true"
+}, Hg = { class: "preview-time-value" }, Ug = ["datetime"], Wg = {
+	class: "preview-time",
+	role: "cell"
+}, Gg = {
+	class: "preview-mobile-label",
+	"aria-hidden": "true"
+}, Kg = { class: "preview-time-value" }, qg = ["datetime"], Jg = {
+	class: "preview-status",
+	role: "cell"
+}, Yg = { class: "preview-status-content" }, Xg = ["aria-label"], Zg = {
+	viewBox: "0 0 24 24",
+	"aria-hidden": "true"
+}, Qg = {
 	key: 0,
-	class: "preview-selected"
-}, Ng = {
+	d: "m8 12 3 3 5-6"
+}, $g = {
 	key: 1,
-	class: "preview-skipped"
-}, Pg = { key: 1 }, Fg = /* @__PURE__ */ di({
+	d: "M8 12h8"
+}, e_ = ["aria-label"], t_ = {
+	viewBox: "0 0 24 24",
+	"aria-hidden": "true"
+}, n_ = ["aria-label", "onClick"], r_ = { key: 1 }, i_ = { id: "preview-details-title" }, a_ = { class: "preview-details-reasons" }, o_ = /* @__PURE__ */ di({
 	__name: "PreviewList",
 	props: {
 		plan: {},
@@ -8019,8 +8055,10 @@ var vg = { class: "muted" }, yg = {
 		formatError: { type: Function }
 	},
 	setup(e) {
-		let t = e, { t: n } = Rp(), r = /* @__PURE__ */ L("7"), i = /* @__PURE__ */ L([]), a = /* @__PURE__ */ L(!1), o = /* @__PURE__ */ L(""), s = /* @__PURE__ */ L(0);
-		return ei([
+		let t = e, { t: n } = Rp(), r = /* @__PURE__ */ L("7"), i = /* @__PURE__ */ L([]), a = /* @__PURE__ */ L(!1), o = /* @__PURE__ */ L(""), s = /* @__PURE__ */ L(0), c = /* @__PURE__ */ L(null);
+		return ei(() => t.active, (e) => {
+			e || (c.value = null);
+		}), ei([
 			() => t.active,
 			r,
 			() => t.plan.preview,
@@ -8048,15 +8086,15 @@ var vg = { class: "muted" }, yg = {
 					}
 				}
 			}
-		}, { immediate: !0 }), (t, c) => {
-			let l = Ii("ha-button");
+		}, { immediate: !0 }), (t, l) => {
+			let u = Ii("ha-button");
 			return V(), H("section", null, [
 				U("h2", null, F(R(n)("tab_preview")), 1),
 				U("p", Tg, F(R(n)("dashboard_preview_note")), 1),
 				e.dirty ? (V(), H("p", Eg, F(R(n)("saved_preview")), 1)) : K("", !0),
 				W(sm, {
 					modelValue: r.value,
-					"onUpdate:modelValue": c[0] ||= (e) => r.value = e,
+					"onUpdate:modelValue": l[0] ||= (e) => r.value = e,
 					class: "period-controls",
 					hass: e.hass,
 					label: R(n)("log_period"),
@@ -8073,25 +8111,127 @@ var vg = { class: "muted" }, yg = {
 					"label",
 					"options"
 				]),
-				a.value ? (V(), H("p", Dg, F(R(n)("preview_loading")), 1)) : o.value ? (V(), H("p", Og, [G(F(R(n)("preview_error", { error: o.value })) + " ", 1), W(l, { onClick: c[1] ||= (e) => s.value++ }, {
+				a.value ? (V(), H("p", Dg, F(R(n)("preview_loading")), 1)) : o.value ? (V(), H("p", Og, [G(F(R(n)("preview_error", { error: o.value })) + " ", 1), W(u, { onClick: l[1] ||= (e) => s.value++ }, {
 					default: z(() => [G(F(R(n)("retry")), 1)]),
 					_: 1
-				})])) : (V(), H(B, { key: 3 }, [i.value.length ? (V(), H("ul", kg, [(V(!0), H(B, null, Bi(i.value, (t) => (V(), H("li", { key: `${t.entry_id}:${t.source_date}` }, [U("span", null, [
-					G(F(e.entityName(t.entity_id)) + " · " + F(e.plan.profiles.find((e) => e.id === t.profile_id)?.name) + " · ", 1),
-					U("span", Ag, F(R(n)("preview_start")), 1),
-					G(" " + F(new Date(t.start).toLocaleString(e.hass?.language.replaceAll("_", "-"), { timeZone: e.hass?.config.time_zone })) + " – ", 1),
-					U("span", jg, F(R(n)("preview_end")), 1),
-					G(" " + F(new Date(t.end).toLocaleString(e.hass?.language.replaceAll("_", "-"), { timeZone: e.hass?.config.time_zone })), 1)
-				]), t.selected ? (V(), H("span", Mg, F(R(n)("selected")), 1)) : (V(), H("span", Ng, F(R(n)("skipped")) + ": " + F(t.skip_reasons.map((e) => R(n)(`skip_reason_${e}`)).join(", ")), 1))]))), 128))])) : (V(), H("p", Pg, F(R(n)("no_preview")), 1))], 64))
+				})])) : (V(), H(B, { key: 3 }, [i.value.length ? (V(), H("div", kg, [U("table", {
+					class: "preview-table",
+					role: "table",
+					"aria-label": R(n)("tab_preview")
+				}, [U("thead", jg, [U("tr", Mg, [
+					U("th", Ng, F(R(n)("device")), 1),
+					U("th", Pg, F(R(n)("preview_start")), 1),
+					U("th", Fg, F(R(n)("preview_end")), 1),
+					U("th", Ig, F(R(n)("preview_status")), 1)
+				])]), U("tbody", Lg, [(V(!0), H(B, null, Bi(i.value, (t) => (V(), H("tr", {
+					key: `${t.entry_id}:${t.source_date}`,
+					role: "row"
+				}, [
+					U("td", Rg, [U("strong", null, F(e.entityName(t.entity_id)), 1), U("span", zg, F(R(n)("profile")) + ": " + F(e.plan.profiles.find((e) => e.id === t.profile_id)?.name ?? t.profile_id), 1)]),
+					U("td", Bg, [U("span", Vg, F(R(n)("preview_start")), 1), U("span", Hg, [l[4] ||= U("svg", {
+						viewBox: "0 0 24 24",
+						"aria-hidden": "true"
+					}, [U("circle", {
+						cx: "12",
+						cy: "12",
+						r: "9"
+					}), U("path", { d: "M8 12h8m-3-3 3 3-3 3" })], -1), U("time", { datetime: t.start }, F(new Date(t.start).toLocaleString(e.hass?.language.replaceAll("_", "-"), {
+						timeZone: e.hass?.config.time_zone,
+						dateStyle: "medium",
+						timeStyle: "short"
+					})), 9, Ug)])]),
+					U("td", Wg, [U("span", Gg, F(R(n)("preview_end")), 1), U("span", Kg, [l[5] ||= U("svg", {
+						viewBox: "0 0 24 24",
+						"aria-hidden": "true"
+					}, [U("circle", {
+						cx: "12",
+						cy: "12",
+						r: "9"
+					}), U("rect", {
+						x: "9",
+						y: "9",
+						width: "6",
+						height: "6",
+						rx: "1"
+					})], -1), U("time", { datetime: t.end }, F(new Date(t.end).toLocaleString(e.hass?.language.replaceAll("_", "-"), {
+						timeZone: e.hass?.config.time_zone,
+						dateStyle: "medium",
+						timeStyle: "short"
+					})), 9, qg)])]),
+					U("td", Jg, [U("div", Yg, [
+						U("span", {
+							class: yt(["preview-status-heading", { "is-selected": t.selected }]),
+							role: "img",
+							"aria-label": R(n)(t.selected ? "selected" : "skipped")
+						}, [(V(), H("svg", Zg, [l[6] ||= U("circle", {
+							cx: "12",
+							cy: "12",
+							r: "9"
+						}, null, -1), t.selected ? (V(), H("path", Qg)) : (V(), H("path", $g))]))], 10, Xg),
+						(V(!0), H(B, null, Bi(t.selected ? [] : t.skip_reasons, (e) => (V(), H("span", {
+							key: e,
+							class: "preview-reason",
+							role: "img",
+							"aria-label": R(n)(`skip_reason_${e}`)
+						}, [(V(), H("svg", t_, [e === "schedule_paused" ? (V(), H(B, { key: 0 }, [l[7] ||= U("circle", {
+							cx: "12",
+							cy: "12",
+							r: "9"
+						}, null, -1), l[8] ||= U("path", { d: "M10 9v6m4-6v6" }, null, -1)], 64)) : e === "no_activation_period" ? (V(), H(B, { key: 1 }, [l[9] ||= U("rect", {
+							x: "4",
+							y: "5",
+							width: "16",
+							height: "15",
+							rx: "2"
+						}, null, -1), l[10] ||= U("path", { d: "M8 3v4m8-4v4M4 10h16M8 14l8 3" }, null, -1)], 64)) : (V(), H(B, { key: 2 }, [l[11] ||= U("rect", {
+							x: "4",
+							y: "4",
+							width: "16",
+							height: "16",
+							rx: "3"
+						}, null, -1), l[12] ||= U("path", { d: "M8 8h.01M12 12h.01M16 16h.01" }, null, -1)], 64))]))], 8, e_))), 128)),
+						t.selected ? K("", !0) : (V(), H("button", {
+							key: 0,
+							type: "button",
+							class: "preview-info",
+							"aria-label": R(n)("preview_info_for", { name: e.entityName(t.entity_id) }),
+							onClick: (e) => c.value = t
+						}, [...l[13] ||= [U("svg", {
+							viewBox: "0 0 24 24",
+							"aria-hidden": "true"
+						}, [U("circle", {
+							cx: "12",
+							cy: "12",
+							r: "9"
+						}), U("path", { d: "M12 11v5M12 8h.01" })], -1)]], 8, n_))
+					])])
+				]))), 128))])], 8, Ag)])) : (V(), H("p", r_, F(R(n)("no_preview")), 1))], 64)),
+				c.value ? (V(), go(Zp, {
+					key: 4,
+					class: "preview-details",
+					labelledby: "preview-details-title",
+					onClose: l[3] ||= (e) => c.value = null
+				}, {
+					default: z(() => [
+						U("h3", i_, F(R(n)("preview_details")), 1),
+						U("p", null, F(e.entityName(c.value.entity_id)) + ": " + F(R(n)("skipped")), 1),
+						U("ul", a_, [(V(!0), H(B, null, Bi(c.value.skip_reasons, (e) => (V(), H("li", { key: e }, F(R(n)(`skip_reason_${e}`)), 1))), 128))]),
+						W(u, { onClick: l[2] ||= (e) => c.value = null }, {
+							default: z(() => [G(F(R(n)("close")), 1)]),
+							_: 1
+						})
+					]),
+					_: 1
+				})) : K("", !0)
 			]);
 		};
 	}
-}), Ig = {
+}), s_ = {
 	days: 731,
 	weeks: 104,
 	months: 24
 };
-function Lg(e, t = /* @__PURE__ */ new Date()) {
+function c_(e, t = /* @__PURE__ */ new Date()) {
 	let n;
 	try {
 		n = new Intl.DateTimeFormat("en-US", {
@@ -8106,7 +8246,7 @@ function Lg(e, t = /* @__PURE__ */ new Date()) {
 	let r = (e) => Number(n.find((t) => t.type === e)?.value), i = r("year"), a = r("month") - 1, o = r("day"), s = i - 2, c = new Date(Date.UTC(s, a + 1, 0)).getUTCDate();
 	return (Date.UTC(i, a, o) - Date.UTC(s, a, Math.min(o, c))) / 864e5;
 }
-var Rg = {
+var l_ = {
 	week: {
 		amount: 1,
 		unit: "weeks"
@@ -8132,22 +8272,22 @@ var Rg = {
 		unit: "months"
 	}
 };
-function zg(e, t, n, r) {
-	return e === "custom" ? typeof t == "number" && Number.isInteger(t) && t >= 1 && t <= (n === "days" ? r : Ig[n]) ? {
+function u_(e, t, n, r) {
+	return e === "custom" ? typeof t == "number" && Number.isInteger(t) && t >= 1 && t <= (n === "days" ? r : s_[n]) ? {
 		amount: t,
 		unit: n
-	} : null : Rg[e] ?? null;
+	} : null : l_[e] ?? null;
 }
 // frontend/components/ScheduleDialog.vue?vue&type=script&setup=true&lang.ts
-var Bg = { id: "schedule-dialog-title" }, Vg = {
+var d_ = { id: "schedule-dialog-title" }, f_ = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, Hg = { class: "row" }, Ug = { key: 1 }, Wg = { class: "muted" }, Gg = { class: "muted" }, Kg = {
+}, p_ = { class: "row" }, m_ = { key: 1 }, h_ = { class: "muted" }, g_ = { class: "muted" }, __ = {
 	key: 1,
 	class: "notice",
 	role: "note"
-}, qg = { key: 3 }, Jg = { id: "clear-entries-title" }, Yg = { class: "row" }, Xg = /* @__PURE__ */ di({
+}, v_ = { key: 3 }, y_ = { id: "clear-entries-title" }, b_ = { class: "row" }, x_ = /* @__PURE__ */ di({
 	__name: "ScheduleDialog",
 	props: {
 		hass: {},
@@ -8181,7 +8321,7 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 			set: (e) => {
 				(e === "days" || e === "weeks" || e === "months") && (s.value = e);
 			}
-		}), f = q(() => n.hass ? Lg(n.hass.config.time_zone) : 0), p = q(() => zg(a.value, o.value, s.value, f.value)), m = q(() => n.entries.filter((e) => e.entity_id === n.entity));
+		}), f = q(() => n.hass ? c_(n.hass.config.time_zone) : 0), p = q(() => u_(a.value, o.value, s.value, f.value)), m = q(() => n.entries.filter((e) => e.entity_id === n.entity));
 		function h() {
 			p.value && r("learn", p.value, n.entity.startsWith("cover.") ? c.value : void 0);
 		}
@@ -8196,9 +8336,9 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 				onClose: n[12] ||= (e) => r("close")
 			}, {
 				default: z(() => [
-					U("h2", Bg, F(R(i)("device_schedule")), 1),
-					e.error ? (V(), H("p", Vg, F(e.error), 1)) : K("", !0),
-					U("div", Hg, [
+					U("h2", d_, F(R(i)("device_schedule")), 1),
+					e.error ? (V(), H("p", f_, F(e.error), 1)) : K("", !0),
+					U("div", p_, [
 						e.newEntity ? (V(), go(Nm, {
 							key: 0,
 							"model-value": e.entity,
@@ -8215,7 +8355,7 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 							"domains",
 							"exclude",
 							"disabled"
-						])) : (V(), H("strong", Ug, F(e.entityName), 1)),
+						])) : (V(), H("strong", m_, F(e.entityName), 1)),
 						W(c, {
 							class: "icon-button",
 							".label": R(i)("add_entry"),
@@ -8309,7 +8449,7 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 							min: "1",
 							".label": R(i)("history_amount"),
 							".value": String(o.value),
-							".max": s.value === "days" ? f.value : R(Ig)[s.value],
+							".max": s.value === "days" ? f.value : R(s_)[s.value],
 							".disabled": e.busy,
 							onInput: g
 						}, null, 40, [
@@ -8357,16 +8497,16 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 							_: 1
 						}, 40, [".label", ".disabled"])
 					]),
-					U("p", Wg, F(R(i)("history_period_help")), 1),
-					U("p", Gg, F(R(i)("calendar_help")), 1),
-					e.entity ? (V(), H("p", Kg, F(R(i)("automation_warning")), 1)) : K("", !0),
+					U("p", h_, F(R(i)("history_period_help")), 1),
+					U("p", g_, F(R(i)("calendar_help")), 1),
+					e.entity ? (V(), H("p", __, F(R(i)("automation_warning")), 1)) : K("", !0),
 					e.entity ? (V(), go(gg, {
 						key: 2,
 						entries: m.value,
 						days: e.days,
 						onUpdate: n[6] ||= (e) => r("update", e),
 						onEdit: n[7] ||= (e) => r("edit", e)
-					}, null, 8, ["entries", "days"])) : (V(), H("p", qg, F(R(i)("choose_device")), 1)),
+					}, null, 8, ["entries", "days"])) : (V(), H("p", v_, F(R(i)("choose_device")), 1)),
 					W(v, {
 						appearance: "plain",
 						onClick: n[8] ||= (e) => r("close")
@@ -8380,9 +8520,9 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 						onClose: n[11] ||= (e) => l.value = !1
 					}, {
 						default: z(() => [
-							U("h3", Jg, F(R(i)("clear_entity_entries")), 1),
+							U("h3", y_, F(R(i)("clear_entity_entries")), 1),
 							U("p", null, F(R(i)("clear_entity_entries_confirm", { name: e.entityName })), 1),
-							U("div", Yg, [W(v, {
+							U("div", b_, [W(v, {
 								variant: "danger",
 								appearance: "accent",
 								onClick: n[9] ||= (e) => {
@@ -8408,7 +8548,7 @@ var Bg = { id: "schedule-dialog-title" }, Vg = {
 	}
 });
 // frontend/composables/usePlan.ts
-function Zg(e, t, n) {
+function S_(e, t, n) {
 	let r = /* @__PURE__ */ L(null), i = /* @__PURE__ */ L(!1), a = /* @__PURE__ */ L(""), o = /* @__PURE__ */ L(!1), s = /* @__PURE__ */ L([]), c;
 	async function l(n, r = {}) {
 		if (!e.hass) throw Error(t("not_connected"));
@@ -8500,35 +8640,35 @@ function Zg(e, t, n) {
 	};
 }
 // frontend/helpers/history-merge.ts
-var Qg = 1440, $g = 7 * Qg;
-function e_(e, t, n) {
-	let r = n.day * Qg + n.start, i = Math.floor((e - r - n.duration) / $g) + 1, a = Math.ceil((t - r) / $g) - 1;
+var C_ = 1440, w_ = 7 * C_;
+function T_(e, t, n) {
+	let r = n.day * C_ + n.start, i = Math.floor((e - r - n.duration) / w_) + 1, a = Math.ceil((t - r) / w_) - 1;
 	if (i > a) return null;
 	let o = (e) => Math.max(i, Math.min(a, e));
 	return [
 		i,
 		a,
-		o(Math.floor((e - r) / $g)),
-		o(Math.ceil((e - r) / $g)),
-		o(Math.ceil((t - r - n.duration) / $g))
+		o(Math.floor((e - r) / w_)),
+		o(Math.ceil((e - r) / w_)),
+		o(Math.ceil((t - r - n.duration) / w_))
 	].map((i) => {
-		let a = r + i * $g;
+		let a = r + i * w_;
 		return {
 			bounds: [Math.min(e, a), Math.max(t, a + n.duration)],
 			distance: Math.abs(a - e)
 		};
 	}).sort((e, t) => e.bounds[1] - e.bounds[0] - (t.bounds[1] - t.bounds[0]) || e.distance - t.distance || e.bounds[0] - t.bounds[0])[0]?.bounds ?? null;
 }
-function t_(e, t) {
+function E_(e, t) {
 	let n = new Map(e.map((e, t) => [e.id, t])), r = [...e];
 	for (let e of t) {
-		let t = e.day * Qg + e.start, i = t + e.duration, a = e, o = 1e400, s = r.length, c = !0;
+		let t = e.day * C_ + e.start, i = t + e.duration, a = e, o = 1e400, s = r.length, c = !0;
 		for (; c;) {
 			c = !1;
 			for (let l = 0; l < r.length; l++) {
 				let u = r[l];
 				if (u.entity_id !== e.entity_id) continue;
-				let d = e_(t, i, u);
+				let d = T_(t, i, u);
 				if (!d) continue;
 				if ([t, i] = d, i - t > 524160) throw RangeError("Merged duration exceeds 52 weeks");
 				let f = n.get(u.id) ?? 1e400;
@@ -8536,76 +8676,76 @@ function t_(e, t) {
 				break;
 			}
 		}
-		let l = (t % $g + $g) % $g;
+		let l = (t % w_ + w_) % w_;
 		r.splice(s, 0, {
 			...a,
-			day: Math.floor(l / Qg),
-			start: l % Qg,
+			day: Math.floor(l / C_),
+			start: l % C_,
 			duration: i - t
 		});
 	}
 	return r;
 }
 // frontend/components/CasperApp.vue?vue&type=script&setup=true&lang.ts
-var n_ = { key: 0 }, r_ = {
+var D_ = { key: 0 }, O_ = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, i_ = {
+}, k_ = {
 	key: 1,
 	class: "muted",
 	role: "status"
-}, a_ = { key: 1 }, o_ = {
+}, A_ = { key: 1 }, j_ = {
 	class: "notice error",
 	role: "alert"
-}, s_ = { key: 1 }, c_ = ["src"], l_ = {
+}, M_ = { key: 1 }, N_ = ["src"], P_ = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, u_ = {
+}, F_ = {
 	key: 1,
 	class: "notice error",
 	role: "status"
-}, d_ = {
+}, I_ = {
 	key: 2,
 	class: "notice",
 	role: "status"
-}, f_ = {
+}, L_ = {
 	key: 3,
 	class: "notice"
-}, p_ = ["aria-label"], m_ = [
+}, R_ = ["aria-label"], z_ = [
 	"id",
 	"aria-controls",
 	"aria-selected",
 	"tabindex",
 	"onClick"
-], h_ = {
+], B_ = {
 	id: "casper-preview",
 	role: "tabpanel",
 	"aria-labelledby": "casper-preview-tab",
 	tabindex: "0"
-}, g_ = {
+}, V_ = {
 	id: "casper-planning",
 	role: "tabpanel",
 	"aria-labelledby": "casper-planning-tab",
 	tabindex: "0"
-}, __ = { class: "muted" }, v_ = { class: "row profile-actions" }, y_ = {
+}, H_ = { class: "muted" }, U_ = { class: "row profile-actions" }, W_ = {
 	key: 0,
 	class: "muted"
-}, b_ = { id: "profile-dialog-title" }, x_ = {
+}, G_ = { id: "profile-dialog-title" }, K_ = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, S_ = { key: 2 }, C_ = { class: "row" }, w_ = {
+}, q_ = { key: 2 }, J_ = { class: "row" }, Y_ = {
 	key: 0,
 	class: "notice error",
 	role: "alert"
-}, T_ = {
+}, X_ = {
 	id: "casper-history",
 	role: "tabpanel",
 	"aria-labelledby": "casper-history-tab",
 	tabindex: "0"
-}, E_ = /* @__PURE__ */ di({
+}, Z_ = /* @__PURE__ */ di({
 	__name: "CasperApp",
 	props: {
 		state: {},
@@ -8659,7 +8799,7 @@ var n_ = { key: 0 }, r_ = {
 			"switch",
 			"cover",
 			"media_player"
-		])], p = /* @__PURE__ */ L(""), m = /* @__PURE__ */ L(!1), h = /* @__PURE__ */ L(!1), g = /* @__PURE__ */ L(null), _ = /* @__PURE__ */ L(null), v = /* @__PURE__ */ L(""), y = /* @__PURE__ */ L(null), b = /* @__PURE__ */ L(""), x = /* @__PURE__ */ L(cm), S = /* @__PURE__ */ L(null), C = /* @__PURE__ */ L(""), ee = /* @__PURE__ */ L(!1), te = /* @__PURE__ */ L(""), { plan: w, busy: ne, error: T, dirty: re, cancelActiveProfileEntities: E, request: D, message: ie, load: ae, save: oe, toggleSchedule: se } = Zg(t.state, (e) => n(e), () => !!g.value || !!_.value || m.value || !!S.value);
+		])], p = /* @__PURE__ */ L(""), m = /* @__PURE__ */ L(!1), h = /* @__PURE__ */ L(!1), g = /* @__PURE__ */ L(null), _ = /* @__PURE__ */ L(null), v = /* @__PURE__ */ L(""), y = /* @__PURE__ */ L(null), b = /* @__PURE__ */ L(""), x = /* @__PURE__ */ L(cm), S = /* @__PURE__ */ L(null), C = /* @__PURE__ */ L(""), ee = /* @__PURE__ */ L(!1), te = /* @__PURE__ */ L(""), { plan: w, busy: ne, error: T, dirty: re, cancelActiveProfileEntities: E, request: D, message: ie, load: ae, save: oe, toggleSchedule: se } = S_(t.state, (e) => n(e), () => !!g.value || !!_.value || m.value || !!S.value);
 		ei(() => w.value?.profiles, (e) => {
 			e?.length && !e.some((e) => e.id === x.value) && (x.value = e[0].id);
 		}, { immediate: !0 });
@@ -8838,7 +8978,7 @@ var n_ = { key: 0 }, r_ = {
 		function De(e) {
 			if (w.value) {
 				try {
-					O.value = t_(O.value, e);
+					O.value = E_(O.value, e);
 				} catch (e) {
 					if (!(e instanceof RangeError)) throw e;
 					b.value = n("history_merge_error");
@@ -8883,18 +9023,18 @@ var n_ = { key: 0 }, r_ = {
 				U("img", {
 					src: e.iconUrl,
 					alt: ""
-				}, null, 8, c_),
+				}, null, 8, N_),
 				E[20] ||= U("h1", null, "C.A.S.P.E.R.", -1)
 			]), U("main", null, [
-				R(T) ? (V(), H("p", l_, F(R(T)), 1)) : K("", !0),
-				R(w).last_error ? (V(), H("p", u_, F(R(n)("last_error", { error: R(w).last_error })), 1)) : K("", !0),
-				R(w).last_action ? (V(), H("p", d_, F(R(n)("last_action", {
+				R(T) ? (V(), H("p", P_, F(R(T)), 1)) : K("", !0),
+				R(w).last_error ? (V(), H("p", F_, F(R(n)("last_error", { error: R(w).last_error })), 1)) : K("", !0),
+				R(w).last_action ? (V(), H("p", I_, F(R(n)("last_action", {
 					entity: pe(R(w).last_action.entity_id),
 					phase: [R(n)(R(w).last_action.phase === "start" ? "action_start" : "action_end"), me(R(w).last_action.action)].filter(Boolean).join(" – "),
 					result: R(n)(R(w).last_action.result === "success" ? "action_success" : "action_failed"),
 					time: new Date(R(w).last_action.time).toLocaleString(e.state.hass?.language.replaceAll("_", "-"), { timeZone: e.state.hass?.config.time_zone })
 				})), 1)) : K("", !0),
-				R(re) ? (V(), H("div", f_, [
+				R(re) ? (V(), H("div", L_, [
 					G(F(R(n)("unsaved")) + " ", 1),
 					W(D, {
 						appearance: "accent",
@@ -8934,8 +9074,8 @@ var n_ = { key: 0 }, r_ = {
 					"aria-selected": i.value === e,
 					tabindex: i.value === e ? 0 : -1,
 					onClick: (t) => i.value = e
-				}, F(R(n)(`tab_${e}`)), 9, m_)), 64))], 40, p_),
-				qr(U("div", h_, [W(Fg, {
+				}, F(R(n)(`tab_${e}`)), 9, z_)), 64))], 40, R_),
+				qr(U("div", B_, [W(o_, {
 					plan: R(w),
 					dirty: R(re),
 					active: i.value === "preview",
@@ -8949,7 +9089,7 @@ var n_ = { key: 0 }, r_ = {
 					"hass",
 					"format-error"
 				])], 512), [[ds, i.value === "preview"]]),
-				qr(U("div", g_, [
+				qr(U("div", V_, [
 					W(gm, {
 						draft: _.value,
 						"onUpdate:draft": E[0] ||= (e) => _.value = e,
@@ -8979,7 +9119,7 @@ var n_ = { key: 0 }, r_ = {
 					]),
 					U("section", null, [
 						U("h2", null, F(R(n)("profiles")), 1),
-						U("p", __, F(R(n)("profiles_help")), 1),
+						U("p", H_, F(R(n)("profiles_help")), 1),
 						W(sm, {
 							modelValue: x.value,
 							"onUpdate:modelValue": E[1] ||= (e) => x.value = e,
@@ -8992,7 +9132,7 @@ var n_ = { key: 0 }, r_ = {
 							"label",
 							"options"
 						]),
-						U("div", v_, [
+						U("div", U_, [
 							W(D, { onClick: E[2] ||= (e) => ue("new") }, {
 								default: z(() => [G(F(R(n)("profile_new")), 1)]),
 								_: 1
@@ -9010,7 +9150,7 @@ var n_ = { key: 0 }, r_ = {
 								_: 1
 							}, 8, ["disabled"])
 						]),
-						le.value || R(w).profiles.length <= 1 ? (V(), H("p", y_, F(R(n)("profile_delete_blocked")), 1)) : K("", !0)
+						le.value || R(w).profiles.length <= 1 ? (V(), H("p", W_, F(R(n)("profile_delete_blocked")), 1)) : K("", !0)
 					]),
 					S.value ? (V(), go(Zp, {
 						key: 0,
@@ -9018,9 +9158,9 @@ var n_ = { key: 0 }, r_ = {
 						onClose: E[8] ||= (e) => S.value = null
 					}, {
 						default: z(() => [
-							U("h3", b_, F(R(n)(S.value === "new" ? "profile_new" : S.value === "rename" ? "profile_rename" : "profile_delete")), 1),
-							te.value ? (V(), H("p", x_, F(te.value), 1)) : K("", !0),
-							S.value === "delete" ? (V(), H("p", S_, F(R(n)("profile_delete_confirm", { name: R(w).profiles.find((e) => e.id === x.value)?.name })), 1)) : (V(), H(B, { key: 1 }, [W(Ne, {
+							U("h3", G_, F(R(n)(S.value === "new" ? "profile_new" : S.value === "rename" ? "profile_rename" : "profile_delete")), 1),
+							te.value ? (V(), H("p", K_, F(te.value), 1)) : K("", !0),
+							S.value === "delete" ? (V(), H("p", q_, F(R(n)("profile_delete_confirm", { name: R(w).profiles.find((e) => e.id === x.value)?.name })), 1)) : (V(), H(B, { key: 1 }, [W(Ne, {
 								".label": R(n)("profile_name"),
 								".value": C.value,
 								onInput: E[5] ||= (e) => C.value = R(tm)(e)
@@ -9032,7 +9172,7 @@ var n_ = { key: 0 }, r_ = {
 								default: z(() => [G(F(R(n)("profile_copy")), 1)]),
 								_: 1
 							}, 40, [".checked"])) : K("", !0)], 64)),
-							U("div", C_, [W(D, {
+							U("div", J_, [W(D, {
 								appearance: "accent",
 								onClick: de
 							}, {
@@ -9048,7 +9188,7 @@ var n_ = { key: 0 }, r_ = {
 						]),
 						_: 1
 					})) : K("", !0),
-					m.value ? (V(), go(Xg, {
+					m.value ? (V(), go(x_, {
 						key: 1,
 						hass: e.state.hass,
 						entity: p.value,
@@ -9083,7 +9223,7 @@ var n_ = { key: 0 }, r_ = {
 						labelledby: "entry-dialog-title",
 						onClose: E[14] ||= (e) => g.value = null
 					}, {
-						default: z(() => [R(T) ? (V(), H("p", w_, F(R(T)), 1)) : K("", !0), W(oh, {
+						default: z(() => [R(T) ? (V(), H("p", Y_, F(R(T)), 1)) : K("", !0), W(oh, {
 							draft: g.value,
 							"onUpdate:draft": E[11] ||= (e) => g.value = e,
 							name: pe(g.value.entity_id),
@@ -9135,7 +9275,7 @@ var n_ = { key: 0 }, r_ = {
 						"active"
 					])
 				], 512), [[ds, i.value === "planning"]]),
-				qr(U("div", T_, [W(Hh, {
+				qr(U("div", X_, [W(Hh, {
 					hass: e.state.hass,
 					active: i.value === "history",
 					"entity-name": pe,
@@ -9146,14 +9286,14 @@ var n_ = { key: 0 }, r_ = {
 					"active",
 					"format-error"
 				])], 512), [[ds, i.value === "history"]])
-			])], 64)) : (V(), H("main", a_, [U("section", null, [E[18] ||= U("h2", null, "C.A.S.P.E.R.", -1), R(T) ? (V(), H(B, { key: 0 }, [U("p", o_, F(R(T)), 1), W(D, { onClick: R(ae) }, {
+			])], 64)) : (V(), H("main", A_, [U("section", null, [E[18] ||= U("h2", null, "C.A.S.P.E.R.", -1), R(T) ? (V(), H(B, { key: 0 }, [U("p", j_, F(R(T)), 1), W(D, { onClick: R(ae) }, {
 				default: z(() => [G(F(R(n)("retry")), 1)]),
 				_: 1
-			}, 8, ["onClick"])], 64)) : (V(), H("p", s_, F(R(n)("loading")), 1))])])) : (V(), H("main", n_, [U("section", null, [l.value ? (V(), H("p", r_, [G(F(R(n)("controls_error")) + " ", 1), U("button", { onClick: u }, F(R(n)("retry")), 1)])) : (V(), H("p", i_, F(R(n)("controls_loading")), 1))])]));
+			}, 8, ["onClick"])], 64)) : (V(), H("p", M_, F(R(n)("loading")), 1))])])) : (V(), H("main", D_, [U("section", null, [l.value ? (V(), H("p", O_, [G(F(R(n)("controls_error")) + " ", 1), U("button", { onClick: u }, F(R(n)("retry")), 1)])) : (V(), H("p", k_, F(R(n)("controls_loading")), 1))])]));
 		};
 	}
-}), D_ = {
-	config_panel: /* @__PURE__ */ JSON.parse("{\"days\":{\"monday\":\"Mo\",\"tuesday\":\"Di\",\"wednesday\":\"Mi\",\"thursday\":\"Do\",\"friday\":\"Fr\",\"saturday\":\"Sa\",\"sunday\":\"So\"},\"retry\":\"Erneut versuchen\",\"loading\":\"Lade C.A.S.P.E.R.…\",\"menu\":\"Menü öffnen\",\"tabs_label\":\"CASPER-Bereiche\",\"tab_overview\":\"Übersicht\",\"tab_planning\":\"Planung\",\"tab_preview\":\"Vorschau\",\"tab_history\":\"Verlauf\",\"log_about\":\"Über diesen Verlauf\",\"log_help\":\"CASPER-Aktionen aus dem Home-Assistant-Protokoll. Die Verfügbarkeit hängt von den Recorder- und Protokoll-Einstellungen ab; ein erfolgreicher Aufruf garantiert keine Geräteänderung.\",\"log_period\":\"Zeitraum\",\"log_seven_days\":\"Letzte 7 Tage\",\"log_thirty_days\":\"Letzte 30 Tage\",\"log_refresh\":\"Aktualisieren\",\"log_loading\":\"Verlauf wird geladen…\",\"log_error\":\"Das Home-Assistant-Protokoll konnte nicht geladen werden: {error}\",\"log_unknown_error\":\"Unbekannter Fehler\",\"log_empty\":\"Keine CASPER-Protokolleinträge gefunden.\",\"log_limit\":\"Die 200 neuesten Einträge werden angezeigt.\",\"log_action_unknown\":\"Aktion nicht aufgezeichnet\",\"enable\":\"Steuerung fortsetzen\",\"disable\":\"Steuerung pausieren\",\"last_error\":\"Letzter Ausführungsfehler: {error}\",\"last_action\":\"Letzte Aktion: {entity} · {phase} · {result} · {time}\",\"action_start\":\"Start\",\"action_end\":\"Ende\",\"action_success\":\"ausgeführt\",\"action_failed\":\"fehlgeschlagen\",\"action_on\":\"Einschalten\",\"action_off\":\"Ausschalten\",\"action_open\":\"Öffnen\",\"action_close\":\"Schliessen\",\"action_script\":\"Script starten\",\"action_play\":\"Medium abspielen\",\"action_stop\":\"Wiedergabe stoppen\",\"unsaved\":\"Ungespeicherte Änderungen.\",\"save\":\"Änderungen speichern\",\"discard\":\"Verwerfen und neu laden\",\"control_on\":\"Steuerung: aktiv\",\"control_off\":\"Steuerung: inaktiv\",\"dashboard_title\":\"Deine Anwesenheitsübersicht\",\"dashboard_intro\":\"Deine Zeitpläne und die Anwesenheitssteuerung auf einen Blick.\",\"dashboard_simulation\":\"Anwesenheitssteuerung\",\"dashboard_active\":\"Aktiv\",\"dashboard_inactive\":\"Inaktiv\",\"dashboard_in_period\":\"Ein Aktivierungszeitraum läuft.\",\"dashboard_outside_period\":\"Die Steuerung ist zurzeit nicht aktiv.\",\"dashboard_schedule\":\"Freigabe\",\"dashboard_enabled\":\"Freigegeben\",\"dashboard_paused\":\"Pausiert\",\"dashboard_skipped\":\"Ausgelassen: {count}\",\"dashboard_preview_note\":\"Nur eine Vorschau; die Ausführung ist nicht garantiert.\",\"schedule_on\":\"Die Steuerung ist freigegeben und läuft während aktivierter Zeiträume.\",\"schedule_off\":\"Die Steuerung ist pausiert; es werden keine Geräte geschaltet.\",\"schedule_enable\":\"Steuerung fortsetzen\",\"schedule_disable\":\"Steuerung pausieren\",\"activation_periods\":\"Aktivierungszeiträume\",\"control_help\":\"Geräteaktionen laufen nur zu ihren geplanten Zeiten innerhalb eines aktiven Aktivierungszeitraums. Verpasste Aktionen werden nicht nachgeholt. Beim Pausieren oder am Ende eines Aktivierungszeitraums werden Geräte nicht verändert.\",\"inactive\":\"(inaktiv)\",\"edit\":\"Bearbeiten\",\"delete\":\"Löschen\",\"profiles\":\"Profile\",\"profile\":\"Profil\",\"edit_profile\":\"Zu bearbeitendes Profil\",\"profiles_help\":\"Jedes Profil hat einen eigenen Wochenplan. Wähle für jeden Aktivierungszeitraum ein Profil. Die Auswahl hier ändert nur die Bearbeitungsansicht.\",\"profile_new\":\"Neues Profil\",\"profile_rename\":\"Profil umbenennen\",\"profile_delete\":\"Profil löschen\",\"profile_name\":\"Profilname\",\"profile_copy\":\"Einträge aus dem ausgewählten Profil kopieren\",\"profile_name_error\":\"Gib einen eindeutigen Namen mit höchstens 100 Zeichen ein.\",\"profile_limit\":\"Es sind höchstens 100 Profile möglich.\",\"profile_entries_limit\":\"Durch das Kopieren würde die Grenze von 2.000 Einträgen über alle Profile hinweg überschritten.\",\"profile_delete_blocked\":\"Mindestens ein Profil muss erhalten bleiben. Ein Profil mit zugeordnetem Aktivierungszeitraum kann nicht gelöscht werden.\",\"profile_delete_confirm\":\"{name} und alle zugehörigen Wocheneinträge löschen? Die Änderung wird beim Speichern wirksam.\",\"add_window\":\"Aktivierungszeitraum hinzufügen\",\"edit_window\":\"Aktivierungszeitraum bearbeiten\",\"timezone\":\"Zeitzone von Home Assistant: {zone}\",\"start\":\"Start\",\"end\":\"Ende\",\"active\":\"Aktiv\",\"apply\":\"Übernehmen\",\"cancel\":\"Abbrechen\",\"device_schedule\":\"Geräte-Wochenplan\",\"device\":\"Gerät\",\"select_device\":\"Gerät auswählen\",\"entity_picker_loading\":\"Lade Entity-Auswahl…\",\"entity_picker_error\":\"Die Home-Assistant-Entity-Auswahl konnte nicht geladen werden.\",\"controls_loading\":\"Lade Home-Assistant-Bedienelemente…\",\"controls_error\":\"Die Home-Assistant-Bedienelemente konnten nicht geladen werden.\",\"diagnostics_control_error\":\"Das Home-Assistant-Diagnosefeld konnte nicht geladen werden.\",\"selection_error\":\"Bitte wähle eine gültige Option aus.\",\"action_picker_error\":\"Bitte wähle eine gültige Aktion aus.\",\"add_entity\":\"Neue Entity hinzufügen\",\"add_entry\":\"Eintrag hinzufügen\",\"clear_entity_entries\":\"Alle Einträge dieser Entity entfernen\",\"clear_entity_entries_confirm\":\"Alle Einträge für {name} entfernen? Beim Speichern werden auch vorgemerkte Endaktionen gelöscht, ohne das Gerät zu schalten. Andere Entities und Aktivierungszeiträume bleiben unverändert.\",\"add_entry_for\":\"Eintrag für {name} hinzufügen\",\"schedule_for\":\"Wochenplan für {name} öffnen\",\"history_period\":\"Historienzeitraum\",\"learn\":\"Historie auswerten\",\"history_week\":\"Letzte Woche\",\"history_two_weeks\":\"Letzte 2 Wochen\",\"history_month\":\"Letzter Monat\",\"history_three_months\":\"Letzte 3 Monate\",\"history_six_months\":\"Letztes halbes Jahr\",\"history_year\":\"Letztes Jahr\",\"history_custom\":\"Benutzerdefiniert\",\"history_amount\":\"Anzahl\",\"history_unit\":\"Einheit\",\"history_unit_days\":\"Tage\",\"history_unit_weeks\":\"Wochen\",\"history_unit_months\":\"Monate\",\"history_period_help\":\"Rückblickend ab heute; ausgewertet werden vollständig vergangene Tage. Maximal zwei Jahre. Die Recorder-Aufbewahrung kann den Zeitraum einschränken.\",\"calendar_help\":\"Einträge verschieben oder am oberen und unteren Rand deren Start und Ende ändern. Per Tastatur: Eintrag öffnen und Zeiten oder Knöpfe verwenden. Dargestellt ist je ein exemplarischer Termin; er wiederholt sich wöchentlich.\",\"automation_warning\":\"Andere Automatisierungen können diese Entity auch während C.A.S.P.E.R. verändern. Prüfe deren Zeitpläne auf Konflikte; C.A.S.P.E.R. deaktiviert sie nicht.\",\"time\":\"Zeit\",\"week_label\":\"{day}, Woche {week}\",\"week_heading\":\"Woche {week}\",\"add_day\":\"Tag hinzufügen\",\"add_week\":\"Woche hinzufügen\",\"calendar_touch_edit\":\"Ziehen und Anpassen\",\"calendar_touch_on\":\"an\",\"calendar_touch_off\":\"aus\",\"event_label\":\"{day} {time}, {duration} Minuten; bearbeiten\",\"resize_label\":\"Dauer von {day} {time} ändern; alternativ Eintrag bearbeiten\",\"start_resize_label\":\"Start von {day} {time} ändern; alternativ Eintrag bearbeiten\",\"entity_event_label\":\"{name}, {day} {time}, {duration} Minuten; bearbeiten\",\"entity_resize_label\":\"Dauer von {name}, {day} {time} ändern; alternativ Eintrag bearbeiten\",\"entity_start_resize_label\":\"Start von {name}, {day} {time} ändern; alternativ Eintrag bearbeiten\",\"calendar_icon_error\":\"Die Home-Assistant-Icons konnten nicht vollständig geladen werden.\",\"calendar_clock_error\":\"Die aktuelle Zeit in der Home-Assistant-Zeitzone kann nicht angezeigt werden.\",\"current_time\":\"Aktuelle Zeit: {time}\",\"choose_device\":\"Wähle ein Gerät aus.\",\"entry\":\"Eintrag: {name}\",\"weekday\":\"Wochentag\",\"duration\":\"Dauer\",\"duration_error\":\"Bitte eine Dauer zwischen einer Minute und 52 Wochen eingeben.\",\"earlier\":\"Start fünf Minuten früher\",\"later\":\"Start fünf Minuten später\",\"shorter\":\"Dauer fünf Minuten kürzer\",\"longer\":\"Dauer fünf Minuten länger\",\"start_minus\":\"Start −5\",\"start_plus\":\"Start +5\",\"duration_minus\":\"Dauer −5\",\"duration_plus\":\"Dauer +5\",\"jitter\":\"Zufallsabweichung ± Minuten\",\"jitter_label\":\"Zufallsabweichung {minutes} Minuten\",\"random_timing\":\"Zufallsabweichung ±5 Minuten\",\"probability\":\"Häufigkeit\",\"probability_always\":\"Immer (100 %)\",\"probability_very_often\":\"Sehr oft (90 %)\",\"probability_often\":\"Oft (75 %)\",\"probability_half\":\"50–50 (50 %)\",\"probability_error\":\"Bitte wähle eine gültige Häufigkeit aus.\",\"actions\":\"Aktionen\",\"on_start\":\"Beim Start\",\"power_on\":\"Gerät einschalten / öffnen\",\"play_media\":\"Medium abspielen\",\"run_script\":\"Home-Assistant-Script ausführen\",\"cover_action\":\"Cover steuern\",\"cover_start\":\"Cover beim Start\",\"cover_open\":\"Öffnen\",\"cover_close\":\"Schliessen\",\"history_cover_start\":\"Intervalle auswerten, die beginnen mit\",\"media_id\":\"Medien-ID\",\"media_type\":\"Medientyp\",\"script\":\"Script\",\"select\":\"Bitte auswählen\",\"on_end\":\"Am Ende\",\"power_off\":\"Gerät ausschalten / schliessen\",\"stop_media\":\"Wiedergabe stoppen\",\"no_action\":\"Keine Aktion\",\"jitter_help\":\"Die Zufallsabweichung verschiebt Start und Ende gemeinsam. Bei Script-Aktionen steuert das Script das Gerät selbst.\",\"history_title\":\"Historienvorschläge\",\"history_usable_days\":\"Auswertbare Tage: {days}\",\"history_merge_error\":\"Überlappende Einträge können nicht zusammengeführt werden, weil die gemeinsame Dauer 52 Wochen überschreitet.\",\"history_entity\":\"Ausgewertete Entity: {entity}\",\"history_entity_missing\":\"Die ausgewertete Entity kann nicht bestätigt werden. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.\",\"history_coverage\":\"Vollständig vergangene Tage mit bekannten Zuständen werden für die Häufigkeit verwendet. Prüfe Recorder-Aufbewahrung und Ausschlüsse, falls weniger Tage als erwartet auswertbar sind.\",\"history_partial\":\"Tage mit teilweiser Aufzeichnung und vollständigen Intervallen: {days}. Sie zählen nur für tatsächlich beobachtete Intervalle; die Wahrscheinlichkeiten können deshalb weniger aussagekräftig sein.\",\"history_help\":\"Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere CASPER-Aktionen werden berücksichtigt; C.A.S.P.E.R. unterscheidet deren Ursachen nicht.\",\"history_diagnostics\":\"Historien-Diagnose\",\"history_diagnostics_help\":\"Zur Fehlersuche kannst du diese Zusammenfassung kopieren und teilen. Sie enthält Datumsangaben, die Zeitzone, tägliche Zustandsanzahlen und Ausgangszustände, aber keinen Entity-Namen und keine genauen Schaltzeiten. Prüfe sie vor dem Teilen; es wird nichts automatisch übertragen.\",\"history_diagnostics_missing\":\"Die Diagnose ist nicht verfügbar. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.\",\"history_probability\":\"Wahrscheinlichkeit: {probability} %\",\"history_observed\":\"{observed} von {total} Tagen\",\"next_day\":\"(nächster Tag)\",\"apply_selected\":\"Ausgewählte übernehmen\",\"no_history\":\"Keine vollständigen passenden Intervalle gefunden.\",\"close\":\"Schliessen\",\"overview_title\":\"Alle Einträge\",\"overview_help\":\"Wochenplan aller Entities, einschliesslich ungespeicherter Änderungen. Die Auswahl blendet Entities nur in dieser Ansicht ein oder aus. Farbige Lampen zeigen ihre aktuelle Lichtfarbe, falls verfügbar; andere Farben werden automatisch zugewiesen.\",\"overview_empty\":\"Noch keine Einträge vorhanden.\",\"overview_hidden\":\"Alle Entities sind in dieser Ansicht ausgeblendet.\",\"entity_info_for\":\"Informationen zu {name} anzeigen\",\"group_by\":\"Kalender gruppieren nach\",\"group_all\":\"Keine Gruppierung\",\"group_area\":\"Bereich\",\"group_label\":\"Label\",\"group_unassigned\":\"Ohne Zuordnung\",\"group_registry_unavailable\":\"Bereiche und Labels sind noch nicht verfügbar. Bitte warte auf Home Assistant oder wähle keine Gruppierung.\",\"labels_loading\":\"Lade Labels…\",\"labels_error\":\"Die Home-Assistant-Labels konnten nicht geladen werden.\",\"labels_refresh\":\"Labels aktualisieren\",\"preview\":\"Vorschau der nächsten sieben Tage\",\"open_preview\":\"Vorschau öffnen\",\"saved_preview\":\"Die Vorschau zeigt den zuletzt gespeicherten Plan.\",\"preview_seven_days\":\"Nächste 7 Tage\",\"preview_thirty_days\":\"Nächste 30 Tage\",\"preview_loading\":\"Vorschau wird geladen…\",\"preview_error\":\"Die Vorschau konnte nicht geladen werden: {error}\",\"selected\":\"ausgewählt\",\"skipped\":\"diesmal ausgelassen\",\"no_preview\":\"Keine geplanten Einträge.\",\"preview_start\":\"Beginn\",\"preview_end\":\"Ende\",\"skip_reason_schedule_paused\":\"Steuerung pausiert\",\"skip_reason_no_activation_period\":\"kein passender Aktivierungszeitraum\",\"skip_reason_random\":\"zufällig nicht ausgewählt\",\"not_connected\":\"Home Assistant ist nicht verbunden\",\"invalid_entry\":\"Bitte gültige Zeiten, Dauer und Zufallswerte eingeben.\",\"invalid_media\":\"Bitte Medien-ID und Medientyp eingeben.\",\"invalid_script\":\"Bitte ein Script auswählen.\",\"invalid_window\":\"Bitte einen gültigen Start und ein späteres Ende eingeben.\",\"error_invalid_plan\":\"Der Plan konnte nicht gespeichert werden\",\"error_not_ready\":\"C.A.S.P.E.R. ist nicht bereit\",\"error_history\":\"Die Historie konnte nicht ausgewertet werden\"}"),
+}), Q_ = {
+	config_panel: /* @__PURE__ */ JSON.parse("{\"days\":{\"monday\":\"Mo\",\"tuesday\":\"Di\",\"wednesday\":\"Mi\",\"thursday\":\"Do\",\"friday\":\"Fr\",\"saturday\":\"Sa\",\"sunday\":\"So\"},\"retry\":\"Erneut versuchen\",\"loading\":\"Lade C.A.S.P.E.R.…\",\"menu\":\"Menü öffnen\",\"tabs_label\":\"CASPER-Bereiche\",\"tab_overview\":\"Übersicht\",\"tab_planning\":\"Planung\",\"tab_preview\":\"Vorschau\",\"tab_history\":\"Verlauf\",\"log_about\":\"Über diesen Verlauf\",\"log_help\":\"CASPER-Aktionen aus dem Home-Assistant-Protokoll. Die Verfügbarkeit hängt von den Recorder- und Protokoll-Einstellungen ab; ein erfolgreicher Aufruf garantiert keine Geräteänderung.\",\"log_period\":\"Zeitraum\",\"log_seven_days\":\"Letzte 7 Tage\",\"log_thirty_days\":\"Letzte 30 Tage\",\"log_refresh\":\"Aktualisieren\",\"log_loading\":\"Verlauf wird geladen…\",\"log_error\":\"Das Home-Assistant-Protokoll konnte nicht geladen werden: {error}\",\"log_unknown_error\":\"Unbekannter Fehler\",\"log_empty\":\"Keine CASPER-Protokolleinträge gefunden.\",\"log_limit\":\"Die 200 neuesten Einträge werden angezeigt.\",\"log_action_unknown\":\"Aktion nicht aufgezeichnet\",\"enable\":\"Steuerung fortsetzen\",\"disable\":\"Steuerung pausieren\",\"last_error\":\"Letzter Ausführungsfehler: {error}\",\"last_action\":\"Letzte Aktion: {entity} · {phase} · {result} · {time}\",\"action_start\":\"Start\",\"action_end\":\"Ende\",\"action_success\":\"ausgeführt\",\"action_failed\":\"fehlgeschlagen\",\"action_on\":\"Einschalten\",\"action_off\":\"Ausschalten\",\"action_open\":\"Öffnen\",\"action_close\":\"Schliessen\",\"action_script\":\"Script starten\",\"action_play\":\"Medium abspielen\",\"action_stop\":\"Wiedergabe stoppen\",\"unsaved\":\"Ungespeicherte Änderungen.\",\"save\":\"Änderungen speichern\",\"discard\":\"Verwerfen und neu laden\",\"control_on\":\"Steuerung: aktiv\",\"control_off\":\"Steuerung: inaktiv\",\"dashboard_title\":\"Deine Anwesenheitsübersicht\",\"dashboard_intro\":\"Deine Zeitpläne und die Anwesenheitssteuerung auf einen Blick.\",\"dashboard_simulation\":\"Anwesenheitssteuerung\",\"dashboard_active\":\"Aktiv\",\"dashboard_inactive\":\"Inaktiv\",\"dashboard_in_period\":\"Ein Aktivierungszeitraum läuft.\",\"dashboard_outside_period\":\"Die Steuerung ist zurzeit nicht aktiv.\",\"dashboard_schedule\":\"Freigabe\",\"dashboard_enabled\":\"Freigegeben\",\"dashboard_paused\":\"Pausiert\",\"dashboard_skipped\":\"Ausgelassen: {count}\",\"dashboard_preview_note\":\"Nur eine Vorschau; die Ausführung ist nicht garantiert.\",\"schedule_on\":\"Die Steuerung ist freigegeben und läuft während aktivierter Zeiträume.\",\"schedule_off\":\"Die Steuerung ist pausiert; es werden keine Geräte geschaltet.\",\"schedule_enable\":\"Steuerung fortsetzen\",\"schedule_disable\":\"Steuerung pausieren\",\"activation_periods\":\"Aktivierungszeiträume\",\"control_help\":\"Geräteaktionen laufen nur zu ihren geplanten Zeiten innerhalb eines aktiven Aktivierungszeitraums. Verpasste Aktionen werden nicht nachgeholt. Beim Pausieren oder am Ende eines Aktivierungszeitraums werden Geräte nicht verändert.\",\"inactive\":\"(inaktiv)\",\"edit\":\"Bearbeiten\",\"delete\":\"Löschen\",\"profiles\":\"Profile\",\"profile\":\"Profil\",\"edit_profile\":\"Zu bearbeitendes Profil\",\"profiles_help\":\"Jedes Profil hat einen eigenen Wochenplan. Wähle für jeden Aktivierungszeitraum ein Profil. Die Auswahl hier ändert nur die Bearbeitungsansicht.\",\"profile_new\":\"Neues Profil\",\"profile_rename\":\"Profil umbenennen\",\"profile_delete\":\"Profil löschen\",\"profile_name\":\"Profilname\",\"profile_copy\":\"Einträge aus dem ausgewählten Profil kopieren\",\"profile_name_error\":\"Gib einen eindeutigen Namen mit höchstens 100 Zeichen ein.\",\"profile_limit\":\"Es sind höchstens 100 Profile möglich.\",\"profile_entries_limit\":\"Durch das Kopieren würde die Grenze von 2.000 Einträgen über alle Profile hinweg überschritten.\",\"profile_delete_blocked\":\"Mindestens ein Profil muss erhalten bleiben. Ein Profil mit zugeordnetem Aktivierungszeitraum kann nicht gelöscht werden.\",\"profile_delete_confirm\":\"{name} und alle zugehörigen Wocheneinträge löschen? Die Änderung wird beim Speichern wirksam.\",\"add_window\":\"Aktivierungszeitraum hinzufügen\",\"edit_window\":\"Aktivierungszeitraum bearbeiten\",\"timezone\":\"Zeitzone von Home Assistant: {zone}\",\"start\":\"Start\",\"end\":\"Ende\",\"active\":\"Aktiv\",\"apply\":\"Übernehmen\",\"cancel\":\"Abbrechen\",\"device_schedule\":\"Geräte-Wochenplan\",\"device\":\"Gerät\",\"select_device\":\"Gerät auswählen\",\"entity_picker_loading\":\"Lade Entity-Auswahl…\",\"entity_picker_error\":\"Die Home-Assistant-Entity-Auswahl konnte nicht geladen werden.\",\"controls_loading\":\"Lade Home-Assistant-Bedienelemente…\",\"controls_error\":\"Die Home-Assistant-Bedienelemente konnten nicht geladen werden.\",\"diagnostics_control_error\":\"Das Home-Assistant-Diagnosefeld konnte nicht geladen werden.\",\"selection_error\":\"Bitte wähle eine gültige Option aus.\",\"action_picker_error\":\"Bitte wähle eine gültige Aktion aus.\",\"add_entity\":\"Neue Entity hinzufügen\",\"add_entry\":\"Eintrag hinzufügen\",\"clear_entity_entries\":\"Alle Einträge dieser Entity entfernen\",\"clear_entity_entries_confirm\":\"Alle Einträge für {name} entfernen? Beim Speichern werden auch vorgemerkte Endaktionen gelöscht, ohne das Gerät zu schalten. Andere Entities und Aktivierungszeiträume bleiben unverändert.\",\"add_entry_for\":\"Eintrag für {name} hinzufügen\",\"schedule_for\":\"Wochenplan für {name} öffnen\",\"history_period\":\"Historienzeitraum\",\"learn\":\"Historie auswerten\",\"history_week\":\"Letzte Woche\",\"history_two_weeks\":\"Letzte 2 Wochen\",\"history_month\":\"Letzter Monat\",\"history_three_months\":\"Letzte 3 Monate\",\"history_six_months\":\"Letztes halbes Jahr\",\"history_year\":\"Letztes Jahr\",\"history_custom\":\"Benutzerdefiniert\",\"history_amount\":\"Anzahl\",\"history_unit\":\"Einheit\",\"history_unit_days\":\"Tage\",\"history_unit_weeks\":\"Wochen\",\"history_unit_months\":\"Monate\",\"history_period_help\":\"Rückblickend ab heute; ausgewertet werden vollständig vergangene Tage. Maximal zwei Jahre. Die Recorder-Aufbewahrung kann den Zeitraum einschränken.\",\"calendar_help\":\"Einträge verschieben oder am oberen und unteren Rand deren Start und Ende ändern. Per Tastatur: Eintrag öffnen und Zeiten oder Knöpfe verwenden. Dargestellt ist je ein exemplarischer Termin; er wiederholt sich wöchentlich.\",\"automation_warning\":\"Andere Automatisierungen können diese Entity auch während C.A.S.P.E.R. verändern. Prüfe deren Zeitpläne auf Konflikte; C.A.S.P.E.R. deaktiviert sie nicht.\",\"time\":\"Zeit\",\"week_label\":\"{day}, Woche {week}\",\"week_heading\":\"Woche {week}\",\"add_day\":\"Tag hinzufügen\",\"add_week\":\"Woche hinzufügen\",\"calendar_touch_edit\":\"Ziehen und Anpassen\",\"calendar_touch_on\":\"an\",\"calendar_touch_off\":\"aus\",\"event_label\":\"{day} {time}, {duration} Minuten; bearbeiten\",\"resize_label\":\"Dauer von {day} {time} ändern; alternativ Eintrag bearbeiten\",\"start_resize_label\":\"Start von {day} {time} ändern; alternativ Eintrag bearbeiten\",\"entity_event_label\":\"{name}, {day} {time}, {duration} Minuten; bearbeiten\",\"entity_resize_label\":\"Dauer von {name}, {day} {time} ändern; alternativ Eintrag bearbeiten\",\"entity_start_resize_label\":\"Start von {name}, {day} {time} ändern; alternativ Eintrag bearbeiten\",\"calendar_icon_error\":\"Die Home-Assistant-Icons konnten nicht vollständig geladen werden.\",\"calendar_clock_error\":\"Die aktuelle Zeit in der Home-Assistant-Zeitzone kann nicht angezeigt werden.\",\"current_time\":\"Aktuelle Zeit: {time}\",\"choose_device\":\"Wähle ein Gerät aus.\",\"entry\":\"Eintrag: {name}\",\"weekday\":\"Wochentag\",\"duration\":\"Dauer\",\"duration_error\":\"Bitte eine Dauer zwischen einer Minute und 52 Wochen eingeben.\",\"earlier\":\"Start fünf Minuten früher\",\"later\":\"Start fünf Minuten später\",\"shorter\":\"Dauer fünf Minuten kürzer\",\"longer\":\"Dauer fünf Minuten länger\",\"start_minus\":\"Start −5\",\"start_plus\":\"Start +5\",\"duration_minus\":\"Dauer −5\",\"duration_plus\":\"Dauer +5\",\"jitter\":\"Zufallsabweichung ± Minuten\",\"jitter_label\":\"Zufallsabweichung {minutes} Minuten\",\"random_timing\":\"Zufallsabweichung ±5 Minuten\",\"probability\":\"Häufigkeit\",\"probability_always\":\"Immer (100 %)\",\"probability_very_often\":\"Sehr oft (90 %)\",\"probability_often\":\"Oft (75 %)\",\"probability_half\":\"50–50 (50 %)\",\"probability_error\":\"Bitte wähle eine gültige Häufigkeit aus.\",\"actions\":\"Aktionen\",\"on_start\":\"Beim Start\",\"power_on\":\"Gerät einschalten / öffnen\",\"play_media\":\"Medium abspielen\",\"run_script\":\"Home-Assistant-Script ausführen\",\"cover_action\":\"Cover steuern\",\"cover_start\":\"Cover beim Start\",\"cover_open\":\"Öffnen\",\"cover_close\":\"Schliessen\",\"history_cover_start\":\"Intervalle auswerten, die beginnen mit\",\"media_id\":\"Medien-ID\",\"media_type\":\"Medientyp\",\"script\":\"Script\",\"select\":\"Bitte auswählen\",\"on_end\":\"Am Ende\",\"power_off\":\"Gerät ausschalten / schliessen\",\"stop_media\":\"Wiedergabe stoppen\",\"no_action\":\"Keine Aktion\",\"jitter_help\":\"Die Zufallsabweichung verschiebt Start und Ende gemeinsam. Bei Script-Aktionen steuert das Script das Gerät selbst.\",\"history_title\":\"Historienvorschläge\",\"history_usable_days\":\"Auswertbare Tage: {days}\",\"history_merge_error\":\"Überlappende Einträge können nicht zusammengeführt werden, weil die gemeinsame Dauer 52 Wochen überschreitet.\",\"history_entity\":\"Ausgewertete Entity: {entity}\",\"history_entity_missing\":\"Die ausgewertete Entity kann nicht bestätigt werden. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.\",\"history_coverage\":\"Vollständig vergangene Tage mit bekannten Zuständen werden für die Häufigkeit verwendet. Prüfe Recorder-Aufbewahrung und Ausschlüsse, falls weniger Tage als erwartet auswertbar sind.\",\"history_partial\":\"Tage mit teilweiser Aufzeichnung und vollständigen Intervallen: {days}. Sie zählen nur für tatsächlich beobachtete Intervalle; die Wahrscheinlichkeiten können deshalb weniger aussagekräftig sein.\",\"history_help\":\"Bitte prüfen: Die Wahrscheinlichkeit entspricht der beobachteten Häufigkeit. Aufgezeichnete Änderungen durch Automatisierungen und frühere CASPER-Aktionen werden berücksichtigt; C.A.S.P.E.R. unterscheidet deren Ursachen nicht.\",\"history_diagnostics\":\"Historien-Diagnose\",\"history_diagnostics_help\":\"Zur Fehlersuche kannst du diese Zusammenfassung kopieren und teilen. Sie enthält Datumsangaben, die Zeitzone, tägliche Zustandsanzahlen und Ausgangszustände, aber keinen Entity-Namen und keine genauen Schaltzeiten. Prüfe sie vor dem Teilen; es wird nichts automatisch übertragen.\",\"history_diagnostics_missing\":\"Die Diagnose ist nicht verfügbar. Starte Home Assistant nach dem C.A.S.P.E.R.-Update neu und lade diese Seite erneut.\",\"history_probability\":\"Wahrscheinlichkeit: {probability} %\",\"history_observed\":\"{observed} von {total} Tagen\",\"next_day\":\"(nächster Tag)\",\"apply_selected\":\"Ausgewählte übernehmen\",\"no_history\":\"Keine vollständigen passenden Intervalle gefunden.\",\"close\":\"Schliessen\",\"overview_title\":\"Alle Einträge\",\"overview_help\":\"Wochenplan aller Entities, einschliesslich ungespeicherter Änderungen. Die Auswahl blendet Entities nur in dieser Ansicht ein oder aus. Farbige Lampen zeigen ihre aktuelle Lichtfarbe, falls verfügbar; andere Farben werden automatisch zugewiesen.\",\"overview_empty\":\"Noch keine Einträge vorhanden.\",\"overview_hidden\":\"Alle Entities sind in dieser Ansicht ausgeblendet.\",\"entity_info_for\":\"Informationen zu {name} anzeigen\",\"group_by\":\"Kalender gruppieren nach\",\"group_all\":\"Keine Gruppierung\",\"group_area\":\"Bereich\",\"group_label\":\"Label\",\"group_unassigned\":\"Ohne Zuordnung\",\"group_registry_unavailable\":\"Bereiche und Labels sind noch nicht verfügbar. Bitte warte auf Home Assistant oder wähle keine Gruppierung.\",\"labels_loading\":\"Lade Labels…\",\"labels_error\":\"Die Home-Assistant-Labels konnten nicht geladen werden.\",\"labels_refresh\":\"Labels aktualisieren\",\"preview\":\"Vorschau der nächsten sieben Tage\",\"open_preview\":\"Vorschau öffnen\",\"saved_preview\":\"Die Vorschau zeigt den zuletzt gespeicherten Plan.\",\"preview_seven_days\":\"Nächste 7 Tage\",\"preview_thirty_days\":\"Nächste 30 Tage\",\"preview_loading\":\"Vorschau wird geladen…\",\"preview_error\":\"Die Vorschau konnte nicht geladen werden: {error}\",\"selected\":\"ausgewählt\",\"skipped\":\"diesmal ausgelassen\",\"no_preview\":\"Keine geplanten Einträge.\",\"preview_start\":\"Beginn\",\"preview_end\":\"Ende\",\"preview_status\":\"Status\",\"preview_details\":\"Vorschau-Details\",\"preview_info_for\":\"Vorschau-Details für {name}\",\"skip_reason_schedule_paused\":\"Steuerung pausiert\",\"skip_reason_no_activation_period\":\"kein passender Aktivierungszeitraum\",\"skip_reason_random\":\"zufällig nicht ausgewählt\",\"not_connected\":\"Home Assistant ist nicht verbunden\",\"invalid_entry\":\"Bitte gültige Zeiten, Dauer und Zufallswerte eingeben.\",\"invalid_media\":\"Bitte Medien-ID und Medientyp eingeben.\",\"invalid_script\":\"Bitte ein Script auswählen.\",\"invalid_window\":\"Bitte einen gültigen Start und ein späteres Ende eingeben.\",\"error_invalid_plan\":\"Der Plan konnte nicht gespeichert werden\",\"error_not_ready\":\"C.A.S.P.E.R. ist nicht bereit\",\"error_history\":\"Die Historie konnte nicht ausgewertet werden\"}"),
 	entity: {
 		switch: { schedule: { name: "Anwesenheitssteuerung" } },
 		calendar: { activation_periods: { name: "Aktivierungszeiträume" } },
@@ -9178,8 +9318,8 @@ var n_ = { key: 0 }, r_ = {
 		} },
 		abort: { already_configured: "CASPER ist bereits eingerichtet." }
 	}
-}, O_ = {
-	config_panel: /* @__PURE__ */ JSON.parse("{\"days\":{\"monday\":\"Mon\",\"tuesday\":\"Tue\",\"wednesday\":\"Wed\",\"thursday\":\"Thu\",\"friday\":\"Fri\",\"saturday\":\"Sat\",\"sunday\":\"Sun\"},\"retry\":\"Retry\",\"loading\":\"Loading C.A.S.P.E.R.…\",\"menu\":\"Open menu\",\"tabs_label\":\"CASPER sections\",\"tab_overview\":\"Overview\",\"tab_planning\":\"Planning\",\"tab_preview\":\"Preview\",\"tab_history\":\"History\",\"log_about\":\"About this history\",\"log_help\":\"CASPER actions from the Home Assistant logbook. Availability depends on Recorder and Logbook settings; a successful call does not guarantee a device changed.\",\"log_period\":\"Period\",\"log_seven_days\":\"Last 7 days\",\"log_thirty_days\":\"Last 30 days\",\"log_refresh\":\"Refresh\",\"log_loading\":\"Loading history…\",\"log_error\":\"Unable to load the Home Assistant logbook: {error}\",\"log_unknown_error\":\"Unknown error\",\"log_empty\":\"No CASPER logbook entries found.\",\"log_limit\":\"Showing the 200 most recent entries.\",\"log_action_unknown\":\"Action details unavailable\",\"enable\":\"Resume control\",\"disable\":\"Pause control\",\"last_error\":\"Last execution error: {error}\",\"last_action\":\"Last action: {entity} · {phase} · {result} · {time}\",\"action_start\":\"Start\",\"action_end\":\"End\",\"action_success\":\"completed\",\"action_failed\":\"failed\",\"action_on\":\"turn on\",\"action_off\":\"turn off\",\"action_open\":\"open\",\"action_close\":\"close\",\"action_script\":\"run script\",\"action_play\":\"play media\",\"action_stop\":\"stop playback\",\"unsaved\":\"Unsaved changes.\",\"save\":\"Save changes\",\"discard\":\"Discard and reload\",\"control_on\":\"Control: active\",\"control_off\":\"Control: inactive\",\"dashboard_title\":\"Your presence overview\",\"dashboard_intro\":\"Your schedules and presence control at a glance.\",\"dashboard_simulation\":\"Presence control\",\"dashboard_active\":\"Active\",\"dashboard_inactive\":\"Inactive\",\"dashboard_in_period\":\"An activation period is in progress.\",\"dashboard_outside_period\":\"Control is not active right now.\",\"dashboard_schedule\":\"Control availability\",\"dashboard_enabled\":\"Enabled\",\"dashboard_paused\":\"Paused\",\"dashboard_skipped\":\"Skipped: {count}\",\"dashboard_preview_note\":\"Preview only; execution is not guaranteed.\",\"schedule_on\":\"Control is enabled and runs during enabled activation periods.\",\"schedule_off\":\"Control is paused; no device actions will run.\",\"schedule_enable\":\"Resume control\",\"schedule_disable\":\"Pause control\",\"activation_periods\":\"Activation periods\",\"control_help\":\"Devices are controlled only at scheduled times inside an enabled activation period. Missed actions are not replayed. Pausing the schedule or ending an activation period does not change devices.\",\"inactive\":\"(inactive)\",\"edit\":\"Edit\",\"delete\":\"Delete\",\"profiles\":\"Profiles\",\"profile\":\"Profile\",\"edit_profile\":\"Profile to edit\",\"profiles_help\":\"Each profile has its own weekly schedule. Choose a profile for each activation period. Selecting a profile here only changes what you edit.\",\"profile_new\":\"New profile\",\"profile_rename\":\"Rename profile\",\"profile_delete\":\"Delete profile\",\"profile_name\":\"Profile name\",\"profile_copy\":\"Copy entries from the selected profile\",\"profile_name_error\":\"Enter a unique name of up to 100 characters.\",\"profile_limit\":\"At most 100 profiles are allowed.\",\"profile_entries_limit\":\"Copying these entries would exceed the limit of 2,000 entries across all profiles.\",\"profile_delete_blocked\":\"Keep at least one profile. A profile assigned to an activation period cannot be deleted.\",\"profile_delete_confirm\":\"Delete {name} and all its weekly entries? This change takes effect when you save.\",\"add_window\":\"Add activation period\",\"edit_window\":\"Edit activation period\",\"timezone\":\"Home Assistant time zone: {zone}\",\"start\":\"Start\",\"end\":\"End\",\"active\":\"Active\",\"apply\":\"Apply\",\"cancel\":\"Cancel\",\"device_schedule\":\"Device weekly schedule\",\"device\":\"Device\",\"select_device\":\"Select a device\",\"entity_picker_loading\":\"Loading entity selector…\",\"entity_picker_error\":\"Unable to load the Home Assistant entity selector.\",\"controls_loading\":\"Loading Home Assistant controls…\",\"controls_error\":\"Unable to load Home Assistant controls.\",\"diagnostics_control_error\":\"Unable to load the Home Assistant diagnostics field.\",\"selection_error\":\"Please choose a valid option.\",\"action_picker_error\":\"Please select a valid action.\",\"add_entity\":\"Add new entity\",\"add_entry\":\"Add entry\",\"clear_entity_entries\":\"Remove all entries for this entity\",\"clear_entity_entries_confirm\":\"Remove all entries for {name}? Saving also cancels its pending end actions without changing the device. Other entities and activation periods are not affected.\",\"add_entry_for\":\"Add entry for {name}\",\"schedule_for\":\"Open weekly schedule for {name}\",\"history_period\":\"History period\",\"learn\":\"Analyse history\",\"history_week\":\"Last week\",\"history_two_weeks\":\"Last 2 weeks\",\"history_month\":\"Last month\",\"history_three_months\":\"Last 3 months\",\"history_six_months\":\"Last 6 months\",\"history_year\":\"Last year\",\"history_custom\":\"Custom\",\"history_amount\":\"Amount\",\"history_unit\":\"Unit\",\"history_unit_days\":\"Days\",\"history_unit_weeks\":\"Weeks\",\"history_unit_months\":\"Months\",\"history_period_help\":\"Looking back from today; only fully elapsed days are analysed. Maximum two years. Recorder retention may limit the available history.\",\"calendar_help\":\"Drag entries to move them, or drag their top and bottom edges to change the start and end. With a keyboard, open an entry and use the fields or buttons. Each displayed entry is an example of a weekly recurrence.\",\"automation_warning\":\"Other automations can also change this entity while C.A.S.P.E.R. is running. Review their schedules to avoid conflicts; C.A.S.P.E.R. does not disable them.\",\"time\":\"Time\",\"week_label\":\"{day}, week {week}\",\"week_heading\":\"Week {week}\",\"add_day\":\"Add day\",\"add_week\":\"Add week\",\"calendar_touch_edit\":\"Drag and resize\",\"calendar_touch_on\":\"on\",\"calendar_touch_off\":\"off\",\"event_label\":\"{day} {time}, {duration} minutes; edit\",\"resize_label\":\"Change duration of {day} {time}; alternatively edit the entry\",\"start_resize_label\":\"Change start of {day} {time}; alternatively edit the entry\",\"entity_event_label\":\"{name}, {day} {time}, {duration} minutes; edit\",\"entity_resize_label\":\"Change duration of {name}, {day} {time}; alternatively edit the entry\",\"entity_start_resize_label\":\"Change start of {name}, {day} {time}; alternatively edit the entry\",\"calendar_icon_error\":\"Unable to load all Home Assistant icons.\",\"calendar_clock_error\":\"Unable to display the current time in the Home Assistant time zone.\",\"current_time\":\"Current time: {time}\",\"choose_device\":\"Choose a device.\",\"entry\":\"Entry: {name}\",\"weekday\":\"Day of week\",\"duration\":\"Duration\",\"duration_error\":\"Enter a duration between one minute and 52 weeks.\",\"earlier\":\"Start five minutes earlier\",\"later\":\"Start five minutes later\",\"shorter\":\"Duration five minutes shorter\",\"longer\":\"Duration five minutes longer\",\"start_minus\":\"Start −5\",\"start_plus\":\"Start +5\",\"duration_minus\":\"Duration −5\",\"duration_plus\":\"Duration +5\",\"jitter\":\"Random variation ± minutes\",\"jitter_label\":\"Random variation {minutes} minutes\",\"random_timing\":\"Random time variation ±5 minutes\",\"probability\":\"Frequency\",\"probability_always\":\"Always (100%)\",\"probability_very_often\":\"Very often (90%)\",\"probability_often\":\"Often (75%)\",\"probability_half\":\"50–50 (50%)\",\"probability_error\":\"Select a valid frequency.\",\"actions\":\"Actions\",\"on_start\":\"At start\",\"power_on\":\"Turn on / open device\",\"play_media\":\"Play media\",\"run_script\":\"Run Home Assistant script\",\"cover_action\":\"Control cover\",\"cover_start\":\"Cover at start\",\"cover_open\":\"Open\",\"cover_close\":\"Close\",\"history_cover_start\":\"Analyse intervals starting with\",\"media_id\":\"Media ID\",\"media_type\":\"Media type\",\"script\":\"Script\",\"select\":\"Please select\",\"on_end\":\"At end\",\"power_off\":\"Turn off / close device\",\"stop_media\":\"Stop playback\",\"no_action\":\"No action\",\"jitter_help\":\"Random variation shifts the start and end together. For script actions, the script controls the device.\",\"history_title\":\"History suggestions\",\"history_usable_days\":\"Usable days: {days}\",\"history_merge_error\":\"Overlapping entries cannot be merged because the combined duration exceeds 52 weeks.\",\"history_entity\":\"Analysed entity: {entity}\",\"history_entity_missing\":\"The analysed entity cannot be confirmed. Restart Home Assistant after updating C.A.S.P.E.R. and reload this page.\",\"history_coverage\":\"Complete past days with known states are used for frequency estimates. Check Recorder retention and exclusions if fewer days are usable than expected.\",\"history_partial\":\"Partially recorded days with complete intervals: {days}. They count only for intervals actually observed, so probabilities can be less representative.\",\"history_help\":\"Please review: probability reflects observed frequency. Recorded changes from automations and earlier CASPER actions are included; C.A.S.P.E.R. does not distinguish their causes.\",\"history_diagnostics\":\"History diagnostics\",\"history_diagnostics_help\":\"For troubleshooting, you can copy and share this summary. It contains dates, the time zone, daily state counts and starting states, but no entity name or exact switching times. Review it before sharing; nothing is sent automatically.\",\"history_diagnostics_missing\":\"Diagnostics are unavailable. Restart Home Assistant after updating C.A.S.P.E.R. and reload this page.\",\"history_probability\":\"Probability: {probability}%\",\"history_observed\":\"{observed} of {total} days\",\"next_day\":\"(next day)\",\"apply_selected\":\"Apply selected\",\"no_history\":\"No complete matching intervals found.\",\"close\":\"Close\",\"overview_title\":\"All entries\",\"overview_help\":\"Weekly schedule for all entities, including unsaved changes. Selecting entities only changes this view. Colour-capable lights use their current light colour when available; other colours are assigned automatically.\",\"overview_empty\":\"No entries yet.\",\"overview_hidden\":\"All entities are hidden in this view.\",\"entity_info_for\":\"Show information for {name}\",\"group_by\":\"Group calendars by\",\"group_all\":\"No grouping\",\"group_area\":\"Area\",\"group_label\":\"Label\",\"group_unassigned\":\"Unassigned\",\"group_registry_unavailable\":\"Areas and labels are not available yet. Wait for Home Assistant or choose no grouping.\",\"labels_loading\":\"Loading labels…\",\"labels_error\":\"Unable to load Home Assistant labels.\",\"labels_refresh\":\"Refresh labels\",\"preview\":\"Next seven days\",\"open_preview\":\"Open preview\",\"saved_preview\":\"The preview shows the last saved plan.\",\"preview_seven_days\":\"Next 7 days\",\"preview_thirty_days\":\"Next 30 days\",\"preview_loading\":\"Loading preview…\",\"preview_error\":\"Unable to load the preview: {error}\",\"selected\":\"selected\",\"skipped\":\"skipped this time\",\"no_preview\":\"No scheduled entries.\",\"preview_start\":\"Start\",\"preview_end\":\"End\",\"skip_reason_schedule_paused\":\"control paused\",\"skip_reason_no_activation_period\":\"no matching activation period\",\"skip_reason_random\":\"not selected randomly\",\"not_connected\":\"Home Assistant is not connected\",\"invalid_entry\":\"Enter valid times, duration and randomisation values.\",\"invalid_media\":\"Enter a media ID and media type.\",\"invalid_script\":\"Select a script.\",\"invalid_window\":\"Enter a valid start and a later end.\",\"error_invalid_plan\":\"Unable to save the plan\",\"error_not_ready\":\"C.A.S.P.E.R. is not ready\",\"error_history\":\"Unable to analyse history\"}"),
+}, $_ = {
+	config_panel: /* @__PURE__ */ JSON.parse("{\"days\":{\"monday\":\"Mon\",\"tuesday\":\"Tue\",\"wednesday\":\"Wed\",\"thursday\":\"Thu\",\"friday\":\"Fri\",\"saturday\":\"Sat\",\"sunday\":\"Sun\"},\"retry\":\"Retry\",\"loading\":\"Loading C.A.S.P.E.R.…\",\"menu\":\"Open menu\",\"tabs_label\":\"CASPER sections\",\"tab_overview\":\"Overview\",\"tab_planning\":\"Planning\",\"tab_preview\":\"Preview\",\"tab_history\":\"History\",\"log_about\":\"About this history\",\"log_help\":\"CASPER actions from the Home Assistant logbook. Availability depends on Recorder and Logbook settings; a successful call does not guarantee a device changed.\",\"log_period\":\"Period\",\"log_seven_days\":\"Last 7 days\",\"log_thirty_days\":\"Last 30 days\",\"log_refresh\":\"Refresh\",\"log_loading\":\"Loading history…\",\"log_error\":\"Unable to load the Home Assistant logbook: {error}\",\"log_unknown_error\":\"Unknown error\",\"log_empty\":\"No CASPER logbook entries found.\",\"log_limit\":\"Showing the 200 most recent entries.\",\"log_action_unknown\":\"Action details unavailable\",\"enable\":\"Resume control\",\"disable\":\"Pause control\",\"last_error\":\"Last execution error: {error}\",\"last_action\":\"Last action: {entity} · {phase} · {result} · {time}\",\"action_start\":\"Start\",\"action_end\":\"End\",\"action_success\":\"completed\",\"action_failed\":\"failed\",\"action_on\":\"turn on\",\"action_off\":\"turn off\",\"action_open\":\"open\",\"action_close\":\"close\",\"action_script\":\"run script\",\"action_play\":\"play media\",\"action_stop\":\"stop playback\",\"unsaved\":\"Unsaved changes.\",\"save\":\"Save changes\",\"discard\":\"Discard and reload\",\"control_on\":\"Control: active\",\"control_off\":\"Control: inactive\",\"dashboard_title\":\"Your presence overview\",\"dashboard_intro\":\"Your schedules and presence control at a glance.\",\"dashboard_simulation\":\"Presence control\",\"dashboard_active\":\"Active\",\"dashboard_inactive\":\"Inactive\",\"dashboard_in_period\":\"An activation period is in progress.\",\"dashboard_outside_period\":\"Control is not active right now.\",\"dashboard_schedule\":\"Control availability\",\"dashboard_enabled\":\"Enabled\",\"dashboard_paused\":\"Paused\",\"dashboard_skipped\":\"Skipped: {count}\",\"dashboard_preview_note\":\"Preview only; execution is not guaranteed.\",\"schedule_on\":\"Control is enabled and runs during enabled activation periods.\",\"schedule_off\":\"Control is paused; no device actions will run.\",\"schedule_enable\":\"Resume control\",\"schedule_disable\":\"Pause control\",\"activation_periods\":\"Activation periods\",\"control_help\":\"Devices are controlled only at scheduled times inside an enabled activation period. Missed actions are not replayed. Pausing the schedule or ending an activation period does not change devices.\",\"inactive\":\"(inactive)\",\"edit\":\"Edit\",\"delete\":\"Delete\",\"profiles\":\"Profiles\",\"profile\":\"Profile\",\"edit_profile\":\"Profile to edit\",\"profiles_help\":\"Each profile has its own weekly schedule. Choose a profile for each activation period. Selecting a profile here only changes what you edit.\",\"profile_new\":\"New profile\",\"profile_rename\":\"Rename profile\",\"profile_delete\":\"Delete profile\",\"profile_name\":\"Profile name\",\"profile_copy\":\"Copy entries from the selected profile\",\"profile_name_error\":\"Enter a unique name of up to 100 characters.\",\"profile_limit\":\"At most 100 profiles are allowed.\",\"profile_entries_limit\":\"Copying these entries would exceed the limit of 2,000 entries across all profiles.\",\"profile_delete_blocked\":\"Keep at least one profile. A profile assigned to an activation period cannot be deleted.\",\"profile_delete_confirm\":\"Delete {name} and all its weekly entries? This change takes effect when you save.\",\"add_window\":\"Add activation period\",\"edit_window\":\"Edit activation period\",\"timezone\":\"Home Assistant time zone: {zone}\",\"start\":\"Start\",\"end\":\"End\",\"active\":\"Active\",\"apply\":\"Apply\",\"cancel\":\"Cancel\",\"device_schedule\":\"Device weekly schedule\",\"device\":\"Device\",\"select_device\":\"Select a device\",\"entity_picker_loading\":\"Loading entity selector…\",\"entity_picker_error\":\"Unable to load the Home Assistant entity selector.\",\"controls_loading\":\"Loading Home Assistant controls…\",\"controls_error\":\"Unable to load Home Assistant controls.\",\"diagnostics_control_error\":\"Unable to load the Home Assistant diagnostics field.\",\"selection_error\":\"Please choose a valid option.\",\"action_picker_error\":\"Please select a valid action.\",\"add_entity\":\"Add new entity\",\"add_entry\":\"Add entry\",\"clear_entity_entries\":\"Remove all entries for this entity\",\"clear_entity_entries_confirm\":\"Remove all entries for {name}? Saving also cancels its pending end actions without changing the device. Other entities and activation periods are not affected.\",\"add_entry_for\":\"Add entry for {name}\",\"schedule_for\":\"Open weekly schedule for {name}\",\"history_period\":\"History period\",\"learn\":\"Analyse history\",\"history_week\":\"Last week\",\"history_two_weeks\":\"Last 2 weeks\",\"history_month\":\"Last month\",\"history_three_months\":\"Last 3 months\",\"history_six_months\":\"Last 6 months\",\"history_year\":\"Last year\",\"history_custom\":\"Custom\",\"history_amount\":\"Amount\",\"history_unit\":\"Unit\",\"history_unit_days\":\"Days\",\"history_unit_weeks\":\"Weeks\",\"history_unit_months\":\"Months\",\"history_period_help\":\"Looking back from today; only fully elapsed days are analysed. Maximum two years. Recorder retention may limit the available history.\",\"calendar_help\":\"Drag entries to move them, or drag their top and bottom edges to change the start and end. With a keyboard, open an entry and use the fields or buttons. Each displayed entry is an example of a weekly recurrence.\",\"automation_warning\":\"Other automations can also change this entity while C.A.S.P.E.R. is running. Review their schedules to avoid conflicts; C.A.S.P.E.R. does not disable them.\",\"time\":\"Time\",\"week_label\":\"{day}, week {week}\",\"week_heading\":\"Week {week}\",\"add_day\":\"Add day\",\"add_week\":\"Add week\",\"calendar_touch_edit\":\"Drag and resize\",\"calendar_touch_on\":\"on\",\"calendar_touch_off\":\"off\",\"event_label\":\"{day} {time}, {duration} minutes; edit\",\"resize_label\":\"Change duration of {day} {time}; alternatively edit the entry\",\"start_resize_label\":\"Change start of {day} {time}; alternatively edit the entry\",\"entity_event_label\":\"{name}, {day} {time}, {duration} minutes; edit\",\"entity_resize_label\":\"Change duration of {name}, {day} {time}; alternatively edit the entry\",\"entity_start_resize_label\":\"Change start of {name}, {day} {time}; alternatively edit the entry\",\"calendar_icon_error\":\"Unable to load all Home Assistant icons.\",\"calendar_clock_error\":\"Unable to display the current time in the Home Assistant time zone.\",\"current_time\":\"Current time: {time}\",\"choose_device\":\"Choose a device.\",\"entry\":\"Entry: {name}\",\"weekday\":\"Day of week\",\"duration\":\"Duration\",\"duration_error\":\"Enter a duration between one minute and 52 weeks.\",\"earlier\":\"Start five minutes earlier\",\"later\":\"Start five minutes later\",\"shorter\":\"Duration five minutes shorter\",\"longer\":\"Duration five minutes longer\",\"start_minus\":\"Start −5\",\"start_plus\":\"Start +5\",\"duration_minus\":\"Duration −5\",\"duration_plus\":\"Duration +5\",\"jitter\":\"Random variation ± minutes\",\"jitter_label\":\"Random variation {minutes} minutes\",\"random_timing\":\"Random time variation ±5 minutes\",\"probability\":\"Frequency\",\"probability_always\":\"Always (100%)\",\"probability_very_often\":\"Very often (90%)\",\"probability_often\":\"Often (75%)\",\"probability_half\":\"50–50 (50%)\",\"probability_error\":\"Select a valid frequency.\",\"actions\":\"Actions\",\"on_start\":\"At start\",\"power_on\":\"Turn on / open device\",\"play_media\":\"Play media\",\"run_script\":\"Run Home Assistant script\",\"cover_action\":\"Control cover\",\"cover_start\":\"Cover at start\",\"cover_open\":\"Open\",\"cover_close\":\"Close\",\"history_cover_start\":\"Analyse intervals starting with\",\"media_id\":\"Media ID\",\"media_type\":\"Media type\",\"script\":\"Script\",\"select\":\"Please select\",\"on_end\":\"At end\",\"power_off\":\"Turn off / close device\",\"stop_media\":\"Stop playback\",\"no_action\":\"No action\",\"jitter_help\":\"Random variation shifts the start and end together. For script actions, the script controls the device.\",\"history_title\":\"History suggestions\",\"history_usable_days\":\"Usable days: {days}\",\"history_merge_error\":\"Overlapping entries cannot be merged because the combined duration exceeds 52 weeks.\",\"history_entity\":\"Analysed entity: {entity}\",\"history_entity_missing\":\"The analysed entity cannot be confirmed. Restart Home Assistant after updating C.A.S.P.E.R. and reload this page.\",\"history_coverage\":\"Complete past days with known states are used for frequency estimates. Check Recorder retention and exclusions if fewer days are usable than expected.\",\"history_partial\":\"Partially recorded days with complete intervals: {days}. They count only for intervals actually observed, so probabilities can be less representative.\",\"history_help\":\"Please review: probability reflects observed frequency. Recorded changes from automations and earlier CASPER actions are included; C.A.S.P.E.R. does not distinguish their causes.\",\"history_diagnostics\":\"History diagnostics\",\"history_diagnostics_help\":\"For troubleshooting, you can copy and share this summary. It contains dates, the time zone, daily state counts and starting states, but no entity name or exact switching times. Review it before sharing; nothing is sent automatically.\",\"history_diagnostics_missing\":\"Diagnostics are unavailable. Restart Home Assistant after updating C.A.S.P.E.R. and reload this page.\",\"history_probability\":\"Probability: {probability}%\",\"history_observed\":\"{observed} of {total} days\",\"next_day\":\"(next day)\",\"apply_selected\":\"Apply selected\",\"no_history\":\"No complete matching intervals found.\",\"close\":\"Close\",\"overview_title\":\"All entries\",\"overview_help\":\"Weekly schedule for all entities, including unsaved changes. Selecting entities only changes this view. Colour-capable lights use their current light colour when available; other colours are assigned automatically.\",\"overview_empty\":\"No entries yet.\",\"overview_hidden\":\"All entities are hidden in this view.\",\"entity_info_for\":\"Show information for {name}\",\"group_by\":\"Group calendars by\",\"group_all\":\"No grouping\",\"group_area\":\"Area\",\"group_label\":\"Label\",\"group_unassigned\":\"Unassigned\",\"group_registry_unavailable\":\"Areas and labels are not available yet. Wait for Home Assistant or choose no grouping.\",\"labels_loading\":\"Loading labels…\",\"labels_error\":\"Unable to load Home Assistant labels.\",\"labels_refresh\":\"Refresh labels\",\"preview\":\"Next seven days\",\"open_preview\":\"Open preview\",\"saved_preview\":\"The preview shows the last saved plan.\",\"preview_seven_days\":\"Next 7 days\",\"preview_thirty_days\":\"Next 30 days\",\"preview_loading\":\"Loading preview…\",\"preview_error\":\"Unable to load the preview: {error}\",\"selected\":\"selected\",\"skipped\":\"skipped this time\",\"no_preview\":\"No scheduled entries.\",\"preview_start\":\"Start\",\"preview_end\":\"End\",\"preview_status\":\"Status\",\"preview_details\":\"Preview details\",\"preview_info_for\":\"Preview details for {name}\",\"skip_reason_schedule_paused\":\"control paused\",\"skip_reason_no_activation_period\":\"no matching activation period\",\"skip_reason_random\":\"not selected randomly\",\"not_connected\":\"Home Assistant is not connected\",\"invalid_entry\":\"Enter valid times, duration and randomisation values.\",\"invalid_media\":\"Enter a media ID and media type.\",\"invalid_script\":\"Select a script.\",\"invalid_window\":\"Enter a valid start and a later end.\",\"error_invalid_plan\":\"Unable to save the plan\",\"error_not_ready\":\"C.A.S.P.E.R. is not ready\",\"error_history\":\"Unable to analyse history\"}"),
 	entity: {
 		switch: { schedule: { name: "Presence control" } },
 		calendar: { activation_periods: { name: "Activation periods" } },
@@ -9206,41 +9346,41 @@ var n_ = { key: 0 }, r_ = {
 	}
 };
 // frontend/i18n.ts
-function k_() {
+function e1() {
 	return Lp({
 		legacy: !1,
 		locale: "en",
 		fallbackLocale: "en",
 		messages: {
-			de: D_.config_panel,
-			en: O_.config_panel
+			de: Q_.config_panel,
+			en: $_.config_panel
 		}
 	});
 }
-function A_(e) {
+function t1(e) {
 	return e.toLowerCase().split(/[-_]/)[0] === "de" ? "de" : "en";
 }
 // frontend/style.css?inline
-var j_ = ":host{--primary-color:#18787b;--text-primary-color:#fff;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}ha-button{--wa-color-brand-fill-loud:var(--primary-color);--ha-color-fill-primary-loud-hover:#115c5f;--ha-color-fill-primary-loud-active:#0e4e50;--ha-button-height:38px;--ha-button-border-radius:8px}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}.panel-tabs{border:1px solid var(--divider-color,#888);background:var(--card-background-color);border-radius:12px;gap:6px;width:fit-content;max-width:100%;margin:0 auto 18px;padding:5px;display:flex;overflow-x:auto}.panel-tabs button{border:0;border-radius:8px;padding:10px 18px;font-weight:600}.panel-tabs button[aria-selected=true]{color:#fff;background:var(--primary-color)}.panel-tabs button:focus-visible{outline-color:#e7a12d}[role=tabpanel]:focus-visible{outline-offset:3px;outline:2px solid #18787b}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.dashboard{padding:0;overflow:hidden}.dashboard-hero{color:#fff;background:radial-gradient(circle at 90% 10%,#1b7b83 0,#0000 38%),linear-gradient(120deg,#102e57,#174a70);flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;padding:28px;display:flex;position:relative}.dashboard-hero h2{margin:0 0 6px;font-size:1.65rem}.dashboard-hero p{color:#e4f2f5;margin:0}.dashboard-hero .dashboard-eyebrow{color:#ffcf69;letter-spacing:.14em;margin-bottom:8px;font-size:.75rem;font-weight:700}.dashboard-hero-status{background:#102e57a6;border:1px solid #ffffff70;border-radius:999px;align-items:center;gap:8px;padding:8px 12px;font-size:.9rem;font-weight:600;display:flex}.dashboard-status-dot{background:#ffc15a;border-radius:50%;flex:0 0 10px;width:10px;height:10px}.dashboard-status-dot.active{background:#70e4d6}.dashboard-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;display:grid}.dashboard-card{border:1px solid var(--divider-color,#888);background:var(--card-background-color);overflow-wrap:anywhere;border-top:4px solid #238e91;border-radius:10px;min-width:0;padding:16px}.dashboard-card h3{color:var(--secondary-text-color);margin:0 0 10px;font-size:.85rem}.dashboard-card strong{font-size:1.25rem;display:block}.dashboard-card strong span{font-size:.9rem}.dashboard-card p{color:var(--secondary-text-color);margin:8px 0 0;font-size:.9rem;line-height:1.4}.dashboard-schedule{border-top-color:#e7a12d}.dashboard-preview{border-top-color:#4a80b8}.dashboard-card .dashboard-note{font-size:.8rem}.dashboard-link{margin-top:12px;font-size:.9rem;font-weight:600}.period-controls{width:fit-content;max-width:100%;margin:14px 0}.log-help summary{color:var(--secondary-text-color);cursor:pointer;font-size:.9rem}.log-entry{align-items:center;gap:8px;min-width:0;display:flex}.list .log-result{color:var(--success-color,#2e7d32);flex:0 0 22px;display:inline-flex}.log-result.failed{color:var(--error-color,#b22)}.log-result svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}.log-history time{color:var(--secondary-text-color);font-size:.9rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.profile-actions{margin-top:12px}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}.ha-field{min-width:180px;max-width:100%}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.history-coverage{background:var(--secondary-background-color);border-radius:6px;padding:5px 9px;font-weight:600;display:inline-block}.history-actions{margin-top:16px}.proposal-groups{gap:12px;margin:16px 0;display:grid}.proposal-group{border:1px solid var(--divider-color);border-radius:8px;min-width:0;padding:8px}.proposal-group legend{padding:0 6px;font-weight:600}.proposal{cursor:pointer;border-radius:6px;align-items:flex-start;gap:10px;padding:9px;display:flex}.proposal+.proposal{border-top:1px solid var(--divider-color)}.proposal::part(base){align-items:flex-start}.proposal-content{gap:3px;min-width:0;display:grid}.calendar-legend{flex-wrap:wrap;gap:8px 14px;margin:12px 0;display:flex}.grouping-control{width:fit-content;margin:12px 0}.calendar-group+.calendar-group{margin-top:20px}.legend-item{overflow-wrap:anywhere;border:1px solid var(--divider-color,#888);border-radius:8px;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:6px;display:flex}.legend-label{align-items:center;gap:6px;display:inline-flex}.legend-icon{border-radius:6px;flex:0 0 28px;justify-content:center;align-items:center;height:28px;display:inline-flex}.legend-icon ha-icon,.legend-icon ha-state-icon,.event-move ha-icon,.event-move ha-state-icon{--mdc-icon-size:18px;width:18px;height:18px}.icon-button{--ha-icon-button-size:40px}.icon-button svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar-scroll.touch-editing{outline:3px solid var(--primary-color,#03a9f4);outline-offset:-3px}.calendar-touch-toggle{display:none}.calendar-touch-toggle.active{border-color:var(--primary-color);box-shadow:inset 0 0 0 1px var(--primary-color)}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.current-time{background:var(--error-color,#db4437);z-index:2;pointer-events:none;height:2px;position:absolute;left:0;right:0}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-probability{float:right;background:#0002;border-radius:4px;margin-left:3px;padding:1px 3px;font-size:.7rem;font-weight:700}.event-move ha-icon,.event-move ha-state-icon{vertical-align:middle}.event-name{text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;max-width:calc(100% - 20px);font-weight:600;display:inline-block;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}@media (any-pointer:coarse){.calendar-touch-toggle{display:inline-block}.calendar-scroll:not(.touch-editing) .event-move,.calendar-scroll:not(.touch-editing) .event-resize{touch-action:auto}}.preview{max-height:300px;overflow:auto}.preview-start,.preview-selected{color:var(--success-color,#2e7d32);font-weight:600}.preview-end,.preview-skipped{color:var(--warning-color,#a15c00);font-weight:600}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}.panel-tabs{width:100%}.panel-tabs button{flex:1;padding:10px 6px;font-size:.85rem}.dashboard{padding:0}.dashboard-hero{padding:20px}.dashboard-cards{grid-template-columns:1fr;padding:12px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", M_ = new URL("icon.png", import.meta.url).href, N_ = class extends Me {
+var n1 = ":host{--primary-color:#18787b;--text-primary-color:#fff;color:var(--primary-text-color);background:var(--primary-background-color);min-height:100vh;display:block}*{box-sizing:border-box}ha-button{--wa-color-brand-fill-loud:var(--primary-color);--ha-color-fill-primary-loud-hover:#115c5f;--ha-color-fill-primary-loud-active:#0e4e50;--ha-button-height:38px;--ha-button-border-radius:8px}header{background:var(--app-header-background-color,var(--card-background-color));z-index:3;align-items:center;gap:12px;padding:14px 20px;display:flex;position:sticky;top:0}header h1{flex:1;margin:0;font-size:1.4rem}header img{border-radius:9px;width:42px;height:42px}main{max-width:1500px;margin:auto;padding:20px}section{background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 1px 5px #0002);border-radius:12px;margin-bottom:16px;padding:18px}.panel-tabs{border:1px solid var(--divider-color,#888);background:var(--card-background-color);border-radius:12px;gap:6px;width:fit-content;max-width:100%;margin:0 auto 18px;padding:5px;display:flex;overflow-x:auto}.panel-tabs button{border:0;border-radius:8px;padding:10px 18px;font-weight:600}.panel-tabs button[aria-selected=true]{color:#fff;background:var(--primary-color)}.panel-tabs button:focus-visible{outline-color:#e7a12d}[role=tabpanel]:focus-visible{outline-offset:3px;outline:2px solid #18787b}h2{margin:0 0 12px;font-size:1.15rem}h3{margin:16px 0 10px;font-size:1rem}.dashboard{padding:0;overflow:hidden}.dashboard-hero{color:#fff;background:radial-gradient(circle at 90% 10%,#1b7b83 0,#0000 38%),linear-gradient(120deg,#102e57,#174a70);flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px;padding:28px;display:flex;position:relative}.dashboard-hero h2{margin:0 0 6px;font-size:1.65rem}.dashboard-hero p{color:#e4f2f5;margin:0}.dashboard-hero .dashboard-eyebrow{color:#ffcf69;letter-spacing:.14em;margin-bottom:8px;font-size:.75rem;font-weight:700}.dashboard-hero-status{background:#102e57a6;border:1px solid #ffffff70;border-radius:999px;align-items:center;gap:8px;padding:8px 12px;font-size:.9rem;font-weight:600;display:flex}.dashboard-status-dot{background:#ffc15a;border-radius:50%;flex:0 0 10px;width:10px;height:10px}.dashboard-status-dot.active{background:#70e4d6}.dashboard-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px;display:grid}.dashboard-card{border:1px solid var(--divider-color,#888);background:var(--card-background-color);overflow-wrap:anywhere;border-top:4px solid #238e91;border-radius:10px;min-width:0;padding:16px}.dashboard-card h3{color:var(--secondary-text-color);margin:0 0 10px;font-size:.85rem}.dashboard-card strong{font-size:1.25rem;display:block}.dashboard-card strong span{font-size:.9rem}.dashboard-card p{color:var(--secondary-text-color);margin:8px 0 0;font-size:.9rem;line-height:1.4}.dashboard-schedule{border-top-color:#e7a12d}.dashboard-preview{border-top-color:#4a80b8}.dashboard-card .dashboard-note{font-size:.8rem}.dashboard-link{margin-top:12px;font-size:.9rem;font-weight:600}.period-controls{width:fit-content;max-width:100%;margin:14px 0}.log-help summary{color:var(--secondary-text-color);cursor:pointer;font-size:.9rem}.log-entry{align-items:center;gap:8px;min-width:0;display:flex}.list .log-result{color:var(--success-color,#2e7d32);flex:0 0 22px;display:inline-flex}.log-result.failed{color:var(--error-color,#b22)}.log-result svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px}.log-history time{color:var(--secondary-text-color);font-size:.9rem}.row{flex-wrap:wrap;align-items:end;gap:10px;display:flex}.profile-actions{margin-top:12px}.entity-picker{flex:280px;min-width:0;max-width:100%}.entity-picker ha-selector{width:100%;display:block}.ha-field{min-width:180px;max-width:100%}label{gap:4px;font-size:.9rem;display:grid}input,select,button{font:inherit;border:1px solid var(--divider-color,#888);color:var(--primary-text-color);background:var(--card-background-color);border-radius:6px;padding:7px 9px}input[type=checkbox]{width:18px;height:18px}button{cursor:pointer;min-height:38px}button:disabled{cursor:not-allowed;opacity:.55}button.primary{color:var(--text-primary-color,white);background:var(--primary-color);border-color:var(--primary-color)}button.danger{color:var(--error-color,#b22)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--primary-color);outline-offset:2px}.notice{border-left:4px solid var(--warning-color,#efb000);background:var(--secondary-background-color);margin-bottom:12px;padding:12px}.error{border-color:var(--error-color,#b22)}dialog{box-sizing:border-box;width:min(800px,100vw - 24px);max-height:calc(100dvh - 24px);color:var(--primary-text-color);background:var(--card-background-color);box-shadow:var(--ha-card-box-shadow,0 4px 20px #0005);border:0;border-radius:12px;padding:20px;overflow:auto}dialog::backdrop{background:#0008}dialog h3:first-child{margin-top:0}.muted{color:var(--secondary-text-color);font-size:.9rem}.history-diagnostics{box-sizing:border-box;width:100%;max-width:100%;color:var(--primary-text-color);background:var(--secondary-background-color)}.history-coverage{background:var(--secondary-background-color);border-radius:6px;padding:5px 9px;font-weight:600;display:inline-block}.history-actions{margin-top:16px}.proposal-groups{gap:12px;margin:16px 0;display:grid}.proposal-group{border:1px solid var(--divider-color);border-radius:8px;min-width:0;padding:8px}.proposal-group legend{padding:0 6px;font-weight:600}.proposal{cursor:pointer;border-radius:6px;align-items:flex-start;gap:10px;padding:9px;display:flex}.proposal+.proposal{border-top:1px solid var(--divider-color)}.proposal::part(base){align-items:flex-start}.proposal-content{gap:3px;min-width:0;display:grid}.calendar-legend{flex-wrap:wrap;gap:8px 14px;margin:12px 0;display:flex}.grouping-control{width:fit-content;margin:12px 0}.calendar-group+.calendar-group{margin-top:20px}.legend-item{overflow-wrap:anywhere;border:1px solid var(--divider-color,#888);border-radius:8px;flex-wrap:wrap;align-items:center;gap:6px;min-width:0;padding:6px;display:flex}.legend-label{align-items:center;gap:6px;display:inline-flex}.legend-icon{border-radius:6px;flex:0 0 28px;justify-content:center;align-items:center;height:28px;display:inline-flex}.legend-icon ha-icon,.legend-icon ha-state-icon,.event-move ha-icon,.event-move ha-state-icon{--mdc-icon-size:18px;width:18px;height:18px}.icon-button{--ha-icon-button-size:40px}.icon-button svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}.list{margin:0;padding:0;list-style:none}.list li{border-bottom:1px solid var(--divider-color);flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;display:flex}.list li span{flex:1}.calendar-scroll{border:1px solid var(--divider-color);border-radius:8px;max-height:72vh;overflow:auto}.calendar-scroll.touch-editing{outline:3px solid var(--primary-color,#03a9f4);outline-offset:-3px}.calendar-touch-toggle{display:none}.calendar-touch-toggle.active{border-color:var(--primary-color);box-shadow:inset 0 0 0 1px var(--primary-color)}.calendar{--calendar-header-height:36px;grid-template-columns:55px repeat(7,minmax(110px,1fr));min-width:825px;display:grid}.time-heading,.week-heading,.day-heading{background:var(--card-background-color);text-align:center;border-bottom:1px solid var(--divider-color);padding:8px;position:sticky}.time-heading{z-index:4;grid-row:span 2;top:0}.week-heading{z-index:3;height:var(--calendar-header-height);border-left:1px solid var(--divider-color);font-weight:600;top:0}.day-heading{top:var(--calendar-header-height);z-index:2;height:var(--calendar-header-height)}.hours,.day-column{height:1056px;position:relative}.hours span{color:var(--secondary-text-color);font-size:.75rem;position:absolute;right:6px;transform:translateY(-50%)}.day-column{border-left:1px solid var(--divider-color);background:repeating-linear-gradient(to bottom, transparent 0, transparent 43px, var(--divider-color) 43px, var(--divider-color) 44px)}.current-time{background:var(--error-color,#db4437);z-index:2;pointer-events:none;height:2px;position:absolute;left:0;right:0}.event{background:var(--primary-color);color:var(--text-primary-color,white);z-index:1;border-radius:6px;flex-direction:column;min-height:22px;font-size:.78rem;display:flex;position:absolute;left:3px;right:3px;overflow:hidden;box-shadow:0 1px 4px #0004}.event.disabled{opacity:.5}.event-move{color:inherit;text-align:left;touch-action:none;cursor:grab;background:0 0;border:0;border-radius:0;flex:1;min-height:0;padding:3px 4px;overflow:hidden}.event-probability{float:right;background:#0002;border-radius:4px;margin-left:3px;padding:1px 3px;font-size:.7rem;font-weight:700}.event-move ha-icon,.event-move ha-state-icon{vertical-align:middle}.event-name{text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;max-width:calc(100% - 20px);font-weight:600;display:inline-block;overflow:hidden}.event-resize{color:inherit;cursor:ns-resize;touch-action:none;background:#0003;border:0;border-radius:0;height:10px;min-height:10px;padding:0;line-height:10px}@media (any-pointer:coarse){.calendar-touch-toggle{display:inline-block}.calendar-scroll:not(.touch-editing) .event-move,.calendar-scroll:not(.touch-editing) .event-resize{touch-action:auto}}.preview{border:1px solid var(--divider-color,#888);border-radius:8px;max-height:min(60vh,560px);overflow:auto}.preview-table{border-collapse:collapse;table-layout:fixed;text-align:left;width:100%}.preview-table th{z-index:1;background:var(--secondary-background-color);color:var(--secondary-text-color);font-size:.85rem;position:sticky;top:0}.preview-table th,.preview-table td{vertical-align:top;border-bottom:1px solid var(--divider-color,#888);overflow-wrap:anywhere;padding:12px}.preview-table tr:last-child td{border-bottom:0}.preview-table th:first-child{width:29%}.preview-table th:nth-child(2),.preview-table th:nth-child(3){width:19%}.preview-profile{color:var(--secondary-text-color);margin-top:4px;font-size:.85rem;display:block}.preview-time-value{align-items:flex-start;gap:7px;display:flex}.preview-status-content{flex-wrap:wrap;align-items:center;gap:8px;display:flex}.preview-time-value svg,.preview-status svg{fill:none;stroke:currentColor;stroke-width:2px;stroke-linecap:round;stroke-linejoin:round;flex:0 0 18px;width:18px;height:18px}.preview-time-value svg{color:var(--secondary-text-color)}.preview-status-heading,.preview-reason{display:inline-flex}.preview-status-heading svg,.preview-reason svg{color:color-mix(in srgb, var(--warning-color,#a15c00) 55%, var(--primary-text-color) 45%)}.preview-status-heading.is-selected svg{color:color-mix(in srgb, var(--success-color,#2e7d32) 55%, var(--primary-text-color) 45%)}.preview-info{width:44px;height:44px;color:color-mix(in srgb, var(--primary-color) 55%, var(--primary-text-color) 45%);background:0 0;border:0;border-radius:50%;justify-content:center;align-items:center;padding:0;display:inline-flex}.preview-info:hover{background:var(--secondary-background-color)}.preview-details{width:min(440px,100vw - 24px)}.preview-details-reasons{line-height:1.6}.preview-mobile-label{display:none}@media (width<=700px){.preview{border:0;max-height:65vh}.preview-table,.preview-table tbody,.preview-table tr,.preview-table td{display:block}.preview-table thead{clip:rect(0, 0, 0, 0);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.preview-table tr{border:1px solid var(--divider-color,#888);border-radius:8px;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:10px;padding:14px;display:grid}.preview-table td{border:0;min-width:0;padding:0}.preview-device,.preview-status{grid-column:1/-1}.preview-mobile-label{color:var(--secondary-text-color);margin-bottom:4px;font-size:.8rem;display:block}}@media (width<=600px){main{padding:10px}section{padding:12px}header{padding:10px}.panel-tabs{width:100%}.panel-tabs button{flex:1;padding:10px 6px;font-size:.85rem}.dashboard{padding:0}.dashboard-hero{padding:20px}.dashboard-cards{grid-template-columns:1fr;padding:12px}}@media (width<=420px){header{flex-wrap:wrap}header .primary{flex:100%}}", r1 = new URL("icon.png", import.meta.url).href, i1 = class extends Me {
 	static properties = {
 		hass: { attribute: !1 },
 		narrow: { type: Boolean }
 	};
-	static styles = a(j_);
+	static styles = a(n1);
 	state = /* @__PURE__ */ Xn({
 		hass: null,
 		narrow: !1
 	});
 	app = null;
-	i18n = k_();
+	i18n = e1();
 	connectedCallback() {
 		super.connectedCallback(), this.updateComplete.then(() => {
 			if (this.isConnected && !this.app) {
 				let e = this.renderRoot.querySelector("#app");
 				if (!e) throw Error("CASPER panel container is missing");
-				this.app = Ks(E_, {
+				this.app = Ks(Z_, {
 					state: this.state,
-					iconUrl: M_
+					iconUrl: r1
 				}), this.app.use(this.i18n), this.app.mount(e);
 			}
 		});
@@ -9249,10 +9389,10 @@ var j_ = ":host{--primary-color:#18787b;--text-primary-color:#fff;color:var(--pr
 		this.app?.unmount(), this.app = null, super.disconnectedCallback();
 	}
 	willUpdate() {
-		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = A_(this.hass?.language ?? "en");
+		this.state.hass = this.hass ?? null, this.state.narrow = !!this.narrow, this.i18n.global.locale.value = t1(this.hass?.language ?? "en");
 	}
 	render() {
 		return he`<div id="app"></div>`;
 	}
 };
-customElements.define("casper-panel", N_);
+customElements.define("casper-panel", i1);

@@ -97,7 +97,7 @@
     "preview": "Vorschau der nächsten sieben Tage", "open_preview": "Vorschau öffnen", "saved_preview": "Die Vorschau zeigt den zuletzt gespeicherten Plan.",
     "preview_seven_days": "Nächste 7 Tage", "preview_thirty_days": "Nächste 30 Tage", "preview_loading": "Vorschau wird geladen…", "preview_error": "Die Vorschau konnte nicht geladen werden: {error}",
     "selected": "ausgewählt", "skipped": "diesmal ausgelassen", "no_preview": "Keine geplanten Einträge.",
-    "preview_start": "Beginn", "preview_end": "Ende",
+    "preview_start": "Beginn", "preview_end": "Ende", "preview_status": "Status", "preview_details": "Vorschau-Details", "preview_info_for": "Vorschau-Details für {name}",
     "skip_reason_schedule_paused": "Steuerung pausiert", "skip_reason_no_activation_period": "kein passender Aktivierungszeitraum", "skip_reason_random": "zufällig nicht ausgewählt",
     "not_connected": "Home Assistant ist nicht verbunden",
     "invalid_entry": "Bitte gültige Zeiten, Dauer und Zufallswerte eingeben.",

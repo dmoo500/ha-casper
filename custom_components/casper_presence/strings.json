@@ -97,7 +97,7 @@
     "preview": "Next seven days", "open_preview": "Open preview", "saved_preview": "The preview shows the last saved plan.",
     "preview_seven_days": "Next 7 days", "preview_thirty_days": "Next 30 days", "preview_loading": "Loading preview…", "preview_error": "Unable to load the preview: {error}",
     "selected": "selected", "skipped": "skipped this time", "no_preview": "No scheduled entries.",
-    "preview_start": "Start", "preview_end": "End",
+    "preview_start": "Start", "preview_end": "End", "preview_status": "Status", "preview_details": "Preview details", "preview_info_for": "Preview details for {name}",
     "skip_reason_schedule_paused": "control paused", "skip_reason_no_activation_period": "no matching activation period", "skip_reason_random": "not selected randomly",
     "not_connected": "Home Assistant is not connected",
     "invalid_entry": "Enter valid times, duration and randomisation values.",
