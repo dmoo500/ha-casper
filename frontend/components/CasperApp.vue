@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { loadHaComponents } from "@kipk/load-ha-components";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import ActivationPeriods from "./ActivationPeriods.vue";
+import DashboardSummary from "./DashboardSummary.vue";
 import EntryEditor from "./EntryEditor.vue";
 import HistoryDialog from "./HistoryDialog.vue";
 import HaSelect from "./HaSelect.vue";
+import LogHistory from "./LogHistory.vue";
 import ModalDialog from "./ModalDialog.vue";
 import OverviewSection from "./OverviewSection.vue";
+import PreviewList from "./PreviewList.vue";
 import ScheduleDialog from "./ScheduleDialog.vue";
 import { entityLabels } from "../helpers/calendar-appearance";
 import { usePlan } from "../composables/usePlan";
@@ -25,6 +28,35 @@ import {
 
 const props = defineProps<{ state: PanelState; iconUrl: string }>();
 const { t } = useI18n();
+const tabs = ["planning", "preview", "history"] as const;
+const activeTab = ref<(typeof tabs)[number]>("planning");
+const tablist = ref<HTMLElement | null>(null);
+function openPreview(): void {
+  activeTab.value = "preview";
+  void nextTick(() =>
+    tablist.value
+      ?.querySelector<HTMLButtonElement>("#casper-preview-tab")
+      ?.focus(),
+  );
+}
+function navigateTabs(event: KeyboardEvent): void {
+  const tablist = event.currentTarget as HTMLElement;
+  if (event.key === "Home") activeTab.value = "planning";
+  else if (event.key === "End") activeTab.value = "history";
+  else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const offset = event.key === "ArrowRight" ? 1 : -1;
+    activeTab.value =
+      tabs[
+        (tabs.indexOf(activeTab.value) + offset + tabs.length) % tabs.length
+      ]!;
+  } else return;
+  event.preventDefault();
+  void nextTick(() =>
+    tablist
+      .querySelector<HTMLButtonElement>('[role="tab"][aria-selected="true"]')
+      ?.focus(),
+  );
+}
 const controlsReady = ref(false);
 const controlsError = ref(false);
 async function loadControls(): Promise<void> {
@@ -506,9 +538,6 @@ function toggleMenu(event: Event): void {
       </ha-icon-button>
       <img :src="iconUrl" alt="" />
       <h1>C.A.S.P.E.R.</h1>
-      <span class="simulation-status" role="status">
-        {{ t(plan.enabled ? "control_on" : "control_off") }}
-      </span>
     </header>
     <main>
       <p v-if="error" class="notice error" role="alert">{{ error }}</p>
@@ -550,204 +579,222 @@ function toggleMenu(event: Event): void {
           {{ t("discard") }}
         </ha-button>
       </div>
-      <ActivationPeriods
-        v-model:draft="windowDraft"
-        :enabled="plan.enabled"
-        :schedule-enabled="plan.schedule_enabled"
-        :busy="busy"
-        :windows="plan.windows"
-        :profiles="plan.profiles"
-        :hass="state.hass"
-        :timezone="state.hass?.config.time_zone ?? ''"
-        :error="windowError"
-        @add="newWindow"
-        @edit="editWindow"
-        @delete="deleteWindow"
-        @apply="applyWindow"
-        @cancel="cancelWindow"
-        @toggle-schedule="toggleSchedule"
+      <DashboardSummary
+        :plan="plan"
+        :dirty="dirty"
+        @open-preview="openPreview"
       />
-      <section>
-        <h2>{{ t("profiles") }}</h2>
-        <p class="muted">{{ t("profiles_help") }}</p>
-        <HaSelect
-          v-model="selectedProfile"
-          :hass="state.hass"
-          :label="t('edit_profile')"
-          :options="profileOptions"
-        />
-        <div class="row">
-          <ha-button @click="openProfileDialog('new')">{{
-            t("profile_new")
-          }}</ha-button>
-          <ha-button @click="openProfileDialog('rename')">{{
-            t("profile_rename")
-          }}</ha-button>
-          <ha-button
-            variant="danger"
-            :disabled="profileUsed || plan.profiles.length <= 1"
-            @click="openProfileDialog('delete')"
-            >{{ t("profile_delete") }}</ha-button
-          >
-        </div>
-        <p v-if="profileUsed || plan.profiles.length <= 1" class="muted">
-          {{ t("profile_delete_blocked") }}
-        </p>
-      </section>
-      <ModalDialog
-        v-if="profileDialog"
-        labelledby="profile-dialog-title"
-        @close="profileDialog = null"
+      <nav
+        ref="tablist"
+        class="panel-tabs"
+        role="tablist"
+        :aria-label="t('tabs_label')"
+        @keydown="navigateTabs"
       >
-        <h3 id="profile-dialog-title">
-          {{
-            t(
-              profileDialog === "new"
-                ? "profile_new"
-                : profileDialog === "rename"
-                  ? "profile_rename"
-                  : "profile_delete",
-            )
-          }}
-        </h3>
-        <p v-if="profileError" class="notice error" role="alert">
-          {{ profileError }}
-        </p>
-        <template v-if="profileDialog !== 'delete'">
-          <ha-input
-            :label.prop="t('profile_name')"
-            :value.prop="profileName"
-            @input="profileName = inputValue($event)"
+        <button
+          v-for="tab in tabs"
+          :id="`casper-${tab}-tab`"
+          :key="tab"
+          type="button"
+          role="tab"
+          :aria-controls="`casper-${tab}`"
+          :aria-selected="activeTab === tab"
+          :tabindex="activeTab === tab ? 0 : -1"
+          @click="activeTab = tab"
+        >
+          {{ t(`tab_${tab}`) }}
+        </button>
+      </nav>
+      <div
+        v-show="activeTab === 'preview'"
+        id="casper-preview"
+        role="tabpanel"
+        aria-labelledby="casper-preview-tab"
+        tabindex="0"
+      >
+        <PreviewList
+          :plan="plan"
+          :dirty="dirty"
+          :active="activeTab === 'preview'"
+          :hass="state.hass"
+          :entity-name="name"
+          :format-error="message"
+        />
+      </div>
+      <div
+        v-show="activeTab === 'planning'"
+        id="casper-planning"
+        role="tabpanel"
+        aria-labelledby="casper-planning-tab"
+        tabindex="0"
+      >
+        <ActivationPeriods
+          v-model:draft="windowDraft"
+          :schedule-enabled="plan.schedule_enabled"
+          :busy="busy"
+          :windows="plan.windows"
+          :profiles="plan.profiles"
+          :hass="state.hass"
+          :timezone="state.hass?.config.time_zone ?? ''"
+          :error="windowError"
+          @add="newWindow"
+          @edit="editWindow"
+          @delete="deleteWindow"
+          @apply="applyWindow"
+          @cancel="cancelWindow"
+          @toggle-schedule="toggleSchedule"
+        />
+        <section>
+          <h2>{{ t("profiles") }}</h2>
+          <p class="muted">{{ t("profiles_help") }}</p>
+          <HaSelect
+            v-model="selectedProfile"
+            :hass="state.hass"
+            :label="t('edit_profile')"
+            :options="profileOptions"
           />
-          <ha-checkbox
-            v-if="profileDialog === 'new'"
-            :checked.prop="copyProfile"
-            @change="copyProfile = checkedValue($event)"
-            >{{ t("profile_copy") }}</ha-checkbox
-          >
-        </template>
-        <p v-else>
-          {{
-            t("profile_delete_confirm", {
-              name: plan.profiles.find(
-                (profile) => profile.id === selectedProfile,
-              )?.name,
-            })
-          }}
-        </p>
-        <div class="row">
-          <ha-button appearance="accent" @click="applyProfile">{{
-            t(profileDialog === "delete" ? "delete" : "apply")
-          }}</ha-button>
-          <ha-button appearance="plain" @click="profileDialog = null">{{
-            t("cancel")
-          }}</ha-button>
-        </div>
-      </ModalDialog>
-      <ScheduleDialog
-        v-if="scheduleOpen"
-        :hass="state.hass"
-        :entity="entity"
-        :entity-name="name(entity)"
-        :new-entity="newEntity"
-        :busy="busy"
-        :entries="profileEntries"
-        :days="DAYS"
-        :domains="deviceDomains"
-        :exclude="excludedEntities"
-        :error="error"
-        @select="selectEntity"
-        @add-entry="newEntry"
-        @clear-entries="clearEntityEntries"
-        @learn="learn"
-        @update="updateEntry"
-        @edit="draft = { ...$event }"
-        @close="scheduleOpen = false"
-      />
-      <ModalDialog
-        v-if="draft"
-        labelledby="entry-dialog-title"
-        @close="draft = null"
-      >
-        <p v-if="error" class="notice error" role="alert">{{ error }}</p>
-        <EntryEditor
-          v-model:draft="draft"
-          :name="name(draft.entity_id)"
-          :days="DAYS"
-          :hass="state.hass"
-          @apply="applyEntry"
-          @cancel="draft = null"
-          @delete="deleteEntry(draft.id)"
-        />
-      </ModalDialog>
-      <HistoryDialog
-        v-if="proposals"
-        :proposals="proposals"
-        :entity-name="proposals.entity_id ? name(proposals.entity_id) : ''"
-        :days="DAYS"
-        :error="historyError"
-        @apply="applyProposals"
-        @close="proposals = null"
-      />
-      <OverviewSection
-        :hass="state.hass"
-        :entries="profileEntries"
-        :days="DAYS"
-        :entity-names="labels"
-        :busy="busy"
-        :active="plan.enabled"
-        @add-entity="openSchedule()"
-        @update="updateEntry"
-        @edit="draft = { ...$event }"
-        @add="addForEntity"
-        @schedule="openSchedule"
-      />
-      <section>
-        <h2>{{ t("preview") }}</h2>
-        <p v-if="dirty" class="muted">
-          {{ t("saved_preview") }}
-        </p>
-        <ul class="list preview">
-          <li
-            v-for="item in plan.preview"
-            :key="`${item.entry_id}:${item.source_date}`"
-          >
-            <span
-              >{{ name(item.entity_id) }} ·
-              {{
-                plan.profiles.find((profile) => profile.id === item.profile_id)
-                  ?.name
-              }}
-              · <span class="preview-start">{{ t("preview_start") }}</span>
-              {{
-                new Date(item.start).toLocaleString(
-                  state.hass?.language.replaceAll("_", "-"),
-                  { timeZone: state.hass?.config.time_zone },
-                )
-              }}
-              – <span class="preview-end">{{ t("preview_end") }}</span>
-              {{
-                new Date(item.end).toLocaleString(
-                  state.hass?.language.replaceAll("_", "-"),
-                  { timeZone: state.hass?.config.time_zone },
-                )
-              }}</span
+          <div class="row profile-actions">
+            <ha-button @click="openProfileDialog('new')">{{
+              t("profile_new")
+            }}</ha-button>
+            <ha-button @click="openProfileDialog('rename')">{{
+              t("profile_rename")
+            }}</ha-button>
+            <ha-button
+              variant="danger"
+              :disabled="profileUsed || plan.profiles.length <= 1"
+              @click="openProfileDialog('delete')"
+              >{{ t("profile_delete") }}</ha-button
             >
-            <span v-if="item.selected" class="preview-selected">{{
-              t("selected")
-            }}</span>
-            <span v-else class="preview-skipped">
-              {{ t("skipped") }}:
-              {{
-                item.skip_reasons
-                  .map((reason) => t(`skip_reason_${reason}`))
-                  .join(", ")
-              }}
-            </span>
-          </li>
-        </ul>
-        <p v-if="!plan.preview.length">{{ t("no_preview") }}</p>
-      </section>
+          </div>
+          <p v-if="profileUsed || plan.profiles.length <= 1" class="muted">
+            {{ t("profile_delete_blocked") }}
+          </p>
+        </section>
+        <ModalDialog
+          v-if="profileDialog"
+          labelledby="profile-dialog-title"
+          @close="profileDialog = null"
+        >
+          <h3 id="profile-dialog-title">
+            {{
+              t(
+                profileDialog === "new"
+                  ? "profile_new"
+                  : profileDialog === "rename"
+                    ? "profile_rename"
+                    : "profile_delete",
+              )
+            }}
+          </h3>
+          <p v-if="profileError" class="notice error" role="alert">
+            {{ profileError }}
+          </p>
+          <template v-if="profileDialog !== 'delete'">
+            <ha-input
+              :label.prop="t('profile_name')"
+              :value.prop="profileName"
+              @input="profileName = inputValue($event)"
+            />
+            <ha-checkbox
+              v-if="profileDialog === 'new'"
+              :checked.prop="copyProfile"
+              @change="copyProfile = checkedValue($event)"
+              >{{ t("profile_copy") }}</ha-checkbox
+            >
+          </template>
+          <p v-else>
+            {{
+              t("profile_delete_confirm", {
+                name: plan.profiles.find(
+                  (profile) => profile.id === selectedProfile,
+                )?.name,
+              })
+            }}
+          </p>
+          <div class="row">
+            <ha-button appearance="accent" @click="applyProfile">{{
+              t(profileDialog === "delete" ? "delete" : "apply")
+            }}</ha-button>
+            <ha-button appearance="plain" @click="profileDialog = null">{{
+              t("cancel")
+            }}</ha-button>
+          </div>
+        </ModalDialog>
+        <ScheduleDialog
+          v-if="scheduleOpen"
+          :hass="state.hass"
+          :entity="entity"
+          :entity-name="name(entity)"
+          :new-entity="newEntity"
+          :busy="busy"
+          :entries="profileEntries"
+          :days="DAYS"
+          :domains="deviceDomains"
+          :exclude="excludedEntities"
+          :error="error"
+          @select="selectEntity"
+          @add-entry="newEntry"
+          @clear-entries="clearEntityEntries"
+          @learn="learn"
+          @update="updateEntry"
+          @edit="draft = { ...$event }"
+          @close="scheduleOpen = false"
+        />
+        <ModalDialog
+          v-if="draft"
+          labelledby="entry-dialog-title"
+          @close="draft = null"
+        >
+          <p v-if="error" class="notice error" role="alert">{{ error }}</p>
+          <EntryEditor
+            v-model:draft="draft"
+            :name="name(draft.entity_id)"
+            :days="DAYS"
+            :hass="state.hass"
+            @apply="applyEntry"
+            @cancel="draft = null"
+            @delete="deleteEntry(draft.id)"
+          />
+        </ModalDialog>
+        <HistoryDialog
+          v-if="proposals"
+          :proposals="proposals"
+          :entity-name="proposals.entity_id ? name(proposals.entity_id) : ''"
+          :days="DAYS"
+          :error="historyError"
+          @apply="applyProposals"
+          @close="proposals = null"
+        />
+        <OverviewSection
+          :hass="state.hass"
+          :entries="profileEntries"
+          :days="DAYS"
+          :entity-names="labels"
+          :busy="busy"
+          :active="plan.enabled"
+          @add-entity="openSchedule()"
+          @update="updateEntry"
+          @edit="draft = { ...$event }"
+          @add="addForEntity"
+          @schedule="openSchedule"
+        />
+      </div>
+      <div
+        v-show="activeTab === 'history'"
+        id="casper-history"
+        role="tabpanel"
+        aria-labelledby="casper-history-tab"
+        tabindex="0"
+      >
+        <LogHistory
+          :hass="state.hass"
+          :active="activeTab === 'history'"
+          :entity-name="name"
+          :action-name="actionName"
+          :format-error="message"
+        />
+      </div>
     </main>
   </template>
 </template>

@@ -23,6 +23,8 @@ async def async_setup_entry(
             CasperBoundarySensor(entry, manager, "next_activation", 0),
             CasperBoundarySensor(entry, manager, "next_deactivation", 1),
             CasperDeviceActionSensor(entry, manager),
+            CasperLastActionSensor(entry, manager),
+            CasperLastErrorSensor(entry, manager),
         ]
     )
 
@@ -80,3 +82,48 @@ class CasperDeviceActionSensor(CasperEntity, SensorEntity):
         if not self._action:
             return {}
         return {key: self._action[key] for key in ("entity_id", "entry_id", "phase")}
+
+
+class CasperLastActionSensor(CasperEntity, SensorEntity):
+    """Expose the most recent attempted device action."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_translation_key = "last_action"
+
+    def __init__(self, entry: ConfigEntry, manager: CasperManager) -> None:
+        super().__init__(entry, manager, "last_action")
+
+    @property
+    def native_value(self) -> datetime | None:
+        action = self.manager.data.get("last_action")
+        return datetime.fromisoformat(action["time"]) if action else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        action = self.manager.data.get("last_action")
+        if not action:
+            return {}
+        return {
+            key: action[key] for key in ("entity_id", "phase", "result", "action") if key in action
+        }
+
+
+class CasperLastErrorSensor(CasperEntity, SensorEntity):
+    """Expose whether a historical error was recorded and its full message."""
+
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_translation_key = "last_error"
+    _attr_options = ["none", "recorded"]
+    _attr_icon = "mdi:alert-circle-outline"
+
+    def __init__(self, entry: ConfigEntry, manager: CasperManager) -> None:
+        super().__init__(entry, manager, "last_error")
+
+    @property
+    def native_value(self) -> str:
+        return "recorded" if self.manager.data["last_error"] is not None else "none"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        error = self.manager.data["last_error"]
+        return {"message": error} if error is not None else {}

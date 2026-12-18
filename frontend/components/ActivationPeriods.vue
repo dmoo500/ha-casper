@@ -7,7 +7,6 @@ import { DEFAULT_PROFILE_ID } from "../types";
 import type { ControlWindow, HomeAssistant, Profile } from "../types";
 
 const props = defineProps<{
-  enabled: boolean;
   scheduleEnabled: boolean;
   busy: boolean;
   windows: ControlWindow[];
@@ -37,7 +36,7 @@ function profileName(window: ControlWindow): string {
 
 <template>
   <section>
-    <h2>{{ t(enabled ? "control_on" : "control_off") }}</h2>
+    <h2>{{ t("activation_periods") }}</h2>
     <ha-button
       :aria-pressed="scheduleEnabled"
       :disabled="busy"
