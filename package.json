@@ -19,7 +19,7 @@
     "@kipk/load-ha-components": "2.1.0",
     "lit": "^3.3.2",
     "vue": "3.5.47",
-    "vue-i18n": "11.4.27"
+    "vue-i18n": "11.5.1"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "6.1.1",
