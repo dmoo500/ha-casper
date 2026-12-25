@@ -22,7 +22,7 @@
     "vue-i18n": "11.5.1"
   },
   "devDependencies": {
-    "@vitejs/plugin-vue": "6.1.1",
+    "@vitejs/plugin-vue": "6.1.2",
     "@vue/eslint-config-typescript": "14.9.0",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",
